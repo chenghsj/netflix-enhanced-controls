@@ -1,5 +1,5 @@
-import { DEFAULT_PIP_SETTINGS, normalizeSettings, parseSettingsForBackup } from '@/shared/shortcut-settings'
-import { BACKGROUND_FEATURE, splitBackgroundSettings } from '@/shared/settings-compatibility'
+import { DEFAULT_PIP_SETTINGS, normalizeSettings, parseSettingsForBackup, SHORTCUT_SETTINGS_VERSION } from '@/shared/shortcut-settings'
+import { BACKGROUND_FEATURE, SECONDARY_FEATURE, splitBackgroundSettings } from '@/shared/settings-compatibility'
 import { fitsSyncItem, pipSyncPreset, SETTINGS_STORAGE_KEY, settingsForStorage } from '@/shared/settings-storage-format'
 import { isSubtitleBackgroundPercent } from '@/shared/subtitle-background'
 import type { ShortcutSettings } from '@/shared/shortcut-types'
@@ -78,12 +78,12 @@ const fitsTranslucent = (base: Record<string, unknown>, pip: Record<string, unkn
   }))
 
 export const serializeSettingsBackup = (backup: SettingsBackup): string => {
-  if (backup.settings.version !== 34) return `${JSON.stringify(backup, null, 2)}\n`
-  const { settings, subtitleBackgroundV34 } = splitBackgroundSettings(backup.settings)
+  if (backup.settings.version !== SHORTCUT_SETTINGS_VERSION) return `${JSON.stringify(backup, null, 2)}\n`
+  const { settings, subtitleBackgroundV34, secondarySubtitlesV35 } = splitBackgroundSettings(backup.settings)
   if (subtitleBackgroundV34.pip !== null && fitsTranslucent(settings, settings.pip)) {
     settings.pip.subtitleBackground = DEFAULT_PIP_SETTINGS.subtitleBackground
   }
-  return `${JSON.stringify({ ...backup, settings, subtitleBackgroundV34 }, null, 2)}\n`
+  return `${JSON.stringify({ ...backup, settings, subtitleBackgroundV34, secondarySubtitlesV35 }, null, 2)}\n`
 }
 
 const restoreBackgroundSettings = (base: Record<string, unknown>, extra: unknown) => {
@@ -108,6 +108,22 @@ const restoreBackgroundSettings = (base: Record<string, unknown>, extra: unknown
     subtitleBackground: extra.background,
     subtitleBackgroundCycle: extra.cycle,
     pip: pip === null ? base.pip : { ...base.pip, subtitleBackground: pip },
+  }
+}
+
+const restoreSecondarySettings = (base: Record<string, unknown>, extra: unknown) => {
+  if (base.version !== 34 || !isRecord(extra) || !isRecord(base.bindings) || !Array.isArray(base.hiddenFeatures) ||
+    base.hiddenFeatures.includes(SECONDARY_FEATURE) || 'toggleSecondarySubtitles' in base.bindings ||
+    'secondarySubtitleAppearance' in base || 'secondarySubtitlesEnabled' in base || 'secondarySubtitleLanguage' in base) return null
+  const { hiddenIndex, version } = extra
+  if (typeof version !== 'number' || version < 35 || typeof hiddenIndex !== 'number' ||
+    !Number.isInteger(hiddenIndex) || hiddenIndex < -1 || hiddenIndex > base.hiddenFeatures.length) return null
+  const hiddenFeatures = [...base.hiddenFeatures]
+  if (hiddenIndex >= 0) hiddenFeatures.splice(hiddenIndex, 0, SECONDARY_FEATURE)
+  return {
+    ...base, version, hiddenFeatures, secondarySubtitlesEnabled: extra.enabled,
+    secondarySubtitleLanguage: extra.language, secondarySubtitleAppearance: extra.appearance,
+    bindings: { ...base.bindings, toggleSecondarySubtitles: extra.binding },
   }
 }
 
@@ -141,9 +157,10 @@ export const parseSettingsBackup = (source: string): SettingsBackupParseResult =
     return { ok: false, error: 'missingSettings' }
   }
 
-  const raw = 'subtitleBackgroundV34' in parsed
+  let raw: Record<string, unknown> | null = 'subtitleBackgroundV34' in parsed
     ? restoreBackgroundSettings(parsed.settings, parsed.subtitleBackgroundV34)
     : parsed.settings
+  if (raw && 'secondarySubtitlesV35' in parsed) raw = restoreSecondarySettings(raw, parsed.secondarySubtitlesV35)
   if (!raw) return { ok: false, error: 'invalidSettings' }
   const result = parseSettingsForBackup(raw)
   if (!result.ok) return result

@@ -1,4 +1,4 @@
-import { LOCALES } from './shortcut-types'
+import { LOCALES, type Locale } from './shortcut-types'
 
 // Non-deprecated two-letter language subtags from the IANA Language Subtag Registry,
 // plus the subtitle variants offered by the picker.
@@ -48,7 +48,9 @@ const commonLanguageAliases: Record<string, readonly string[]> = {
   fa: ['Farsi'],
 }
 
-const translatedNames = LOCALES.map(locale => new Intl.DisplayNames(locale, { type: 'language', fallback: 'none' }))
+const translatedNames = new Map(LOCALES.map(locale => [
+  locale, new Intl.DisplayNames(locale, { type: 'language', fallback: 'none' }),
+]))
 
 export const subtitleLanguageCatalog = [...aliasesByLanguage.entries()].map(([value, aliases]) => {
   const [baseLanguage] = value.split('-')
@@ -56,8 +58,31 @@ export const subtitleLanguageCatalog = [...aliasesByLanguage.entries()].map(([va
   return {
     value,
     keywords: [...new Set([
-      ...aliases, ...translatedNames.map(names => names.of(value) ?? ''), nativeNames.of(value) ?? '',
+      ...aliases, ...Array.from(translatedNames.values(), names => names.of(value) ?? ''), nativeNames.of(value) ?? '',
       ...(commonLanguageAliases[baseLanguage] ?? []), ...(commonLanguageAliases[value] ?? []),
     ])].filter(Boolean),
   }
 })
+
+export function getSubtitleLanguageName(language: string, locale: Locale): string {
+  try { return translatedNames.get(locale)?.of(language) ?? translatedNames.get('en')?.of(language) ?? language }
+  catch { return language }
+}
+
+export function getSubtitleLanguageLabel(language: string, locale: Locale): string {
+  const name = getSubtitleLanguageName(language, locale)
+  return name === language ? language : `${name} (${language})`
+}
+
+const keywordsByLanguage = new Map(subtitleLanguageCatalog.map(({ value, keywords }) => [value, keywords]))
+
+export function getSubtitleLanguageOptions(locale: Locale, available?: readonly string[]) {
+  const collator = new Intl.Collator(locale)
+  const languages = available ?? subtitleLanguageCatalog.map(option => option.value)
+  return [...new Set(languages)].map(value => ({
+    value,
+    label: getSubtitleLanguageLabel(value, locale),
+    keywords: keywordsByLanguage.get(value) ?? [],
+  })).filter(option => available !== undefined || option.label !== option.value)
+    .sort((left, right) => collator.compare(left.label, right.label))
+}

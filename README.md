@@ -51,6 +51,7 @@ Ordinary shortcuts and `2x` hold speed are enabled by default. Subtitle navigati
 - Add seek pairs, jumps to a video percentage, and preferred-speed shortcuts; customize the subtitle size and background cycles.
 - Cycle through favorite subtitle and audio tracks in your chosen order, including audio-description variants.
 - Jump to the previous or next subtitle, or replay the current one.
+- Display a second Netflix subtitle language alongside the primary one.
 - Watch in Picture-in-Picture with mirrored Netflix subtitles and playback controls on Chrome and Edge.
 - Hold the Play / Pause key for temporary speed adjustment, then release to restore the original speed.
 - Automatically skip intros and recaps or advance to the next episode; optionally hide Netflix's pause overlay.
@@ -86,6 +87,7 @@ The 23 built-in actions below follow the current Options categories. All playbac
 | Action | Default key | Behavior |
 | --- | --- | --- |
 | Toggle subtitles | `C` | Turn native Netflix subtitles off/on, restoring the last available track. |
+| Dual subtitles | `Shift + V` | Show or hide the configured secondary subtitle. |
 | Cycle subtitle size | `Shift + C` | Cycle 80% → 100% → 125%; starts at 100%, so the first press selects 125%. |
 | Cycle subtitle background | `Shift + B` | 0% → 55% → 80%. Regular playback and PiP remember their selections separately. |
 | Next subtitle language | `Shift + X` | Select the next available subtitle/favorite; wrap at the end. |
@@ -196,6 +198,12 @@ If website access is denied, the feature stays off. Turn it on again to retry. T
 
 Timings load on demand for the current episode and selected subtitle track. While the loading hint is visible, each separate press of `A` or `D` counts. Adjusting the volume keeps those presses queued. Dragging the timeline cancels them. After switching subtitle languages in Netflix, your next press uses the new track.
 
+## Dual Subtitles
+
+In **Options → Subtitles**, expand **Dual subtitles** and click the pencil in the nested row to open **Secondary subtitle**. Choose a language, set the size to **50–300%** of the primary subtitle size, and adjust the black background from **0%** (transparent) to **100%** (solid). Select **Save** to apply the settings.
+
+Turn on dual subtitles using the switch in the main row. Allow Netflix subtitle website access if prompted. Select your primary subtitle in Netflix. The extension displays both languages when the title offers the selected secondary language. While watching, press **Shift + V** to show or hide the secondary subtitle. Edit the shortcut in the main row. The toolbar popup also lets you change the language or turn dual subtitles off.
+
 ## Picture-in-Picture
 
 On Chrome or Edge 116+, press `P` while a Netflix video is open to enter the extension's subtitle-preserving PiP window. Press it again or close the window to return the video to Netflix. Keep the source tab open.
@@ -237,7 +245,7 @@ The interface follows supported browser UI languages automatically, or you can c
 ## Permissions
 
 - **Netflix website access:** run playback shortcuts and read the selected subtitle track.
-- **Optional `https://*.nflxvideo.net/*` access:** download subtitle documents when navigation is requested. Access is requested when you enable subtitle navigation; no content scripts run on this CDN host.
+- **Optional `https://*.nflxvideo.net/*` access:** download subtitle documents for navigation and dual subtitles. Access is requested when you enable subtitle navigation or choose a secondary language; no content scripts run on this CDN host.
 - **Storage, scripting, and active tab:** save settings, execute playback actions, check compatibility, and restore playback focus. The popup reloads Netflix only when you select the recovery action.
 
 Turning subtitle navigation off does not revoke website access already granted. See the [permission details](docs/user-guide.md#permissions) and [troubleshooting guide](docs/troubleshooting.md#subtitle-website-access).

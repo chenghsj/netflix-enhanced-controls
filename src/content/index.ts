@@ -1,3 +1,10 @@
+import { createSecondarySubtitles } from './secondary-subtitles'
+import { SECONDARY_SUBTITLE_TRACKS_MESSAGE } from '@/shared/netflix-api'
+import { NETFLIX_CAPTION_ACCESS_MESSAGE } from '@/shared/netflix-caption-permissions'
+import { SECONDARY_SUBTITLES_COPY } from '@/shared/secondary-subtitles-copy'
+import { resolveLocalePreference } from '@/shared/browser-locale'
+import { getCopy } from '@/shared/i18n'
+import { getHintManager } from './hints/hint-manager'
 import { createSubtitleNavigation } from './subtitle-navigation'
 import { applySubtitleSize } from './subtitle-size'
 import { applySubtitleBackground } from './subtitle-background'
@@ -57,11 +64,49 @@ const savePipSettings = (patch: PipSettingsPatch) => saveSubtitleEdit(current =>
   pip: { ...current.pip, ...patch },
 }))
 
+async function toggleSecondarySubtitles(targetDoc: Document, video: HTMLVideoElement) {
+  const watchPath = document.location.pathname
+  const active = () => settings.enabled && document.location.pathname === watchPath && findVideo(targetDoc) === video
+  const locale = resolveLocalePreference(settings.locale)
+  const copy = SECONDARY_SUBTITLES_COPY[locale]
+  const appCopy = getCopy(locale)
+  const show = (message: string) => getHintManager(targetDoc).show({ type: 'text', label: message })
+  const languageHint = `${copy.title} · ${appCopy.subtitleFavorites.chooseLanguage}`
+  if (!settings.secondarySubtitleLanguage) {
+    show(languageHint)
+    return
+  }
+
+  try {
+    const granted = await chrome.runtime.sendMessage({ type: NETFLIX_CAPTION_ACCESS_MESSAGE }).catch(() => false) === true
+    if (!active()) return
+    if (!granted && !settings.secondarySubtitlesEnabled) {
+      show(copy.permission)
+      return
+    }
+    let message: string | undefined
+    await updateSettings(current => {
+      if (!active() || !current.enabled || !current.bindings.toggleSecondarySubtitles.enabled) return current
+      const enabled = !current.secondarySubtitlesEnabled
+      if (enabled && (!current.secondarySubtitleLanguage || !granted)) {
+        message = current.secondarySubtitleLanguage ? copy.permission : languageHint
+        return current
+      }
+      message = `${copy.title} · ${enabled ? appCopy.status : copy.off}`
+      return { ...current, secondarySubtitlesEnabled: enabled }
+    })
+    if (message && active()) show(message)
+  } catch {
+    if (active()) show(appCopy.settingsSaveError)
+  }
+}
+
 const playbackSession = createNetflixPlaybackSession()
 const recordUserSeek = (request = createShortcutRequest()) => {
   recordPlaybackIntent('seek', request)
   pipManager?.recordUserSeek()
 }
+const secondarySubtitles = createSecondarySubtitles()
 const subtitleNavigation = createSubtitleNavigation(() => settings, playbackSession, recordUserSeek)
 const autoSkip = createAutoSkip(document, () => {
   subtitleNavigation.cancel()
@@ -91,6 +136,7 @@ const commandController = createShortcutCommandController(
       subtitleNavigation.cancel()
       recordUserSeek(request)
     },
+    onSecondarySubtitlesToggle: (targetDoc, video) => { void toggleSecondarySubtitles(targetDoc, video) },
     onSubtitleAppearanceChanged: (patch, targetDoc) => {
       if (isPipDocument(targetDoc)) savePipSettings(patch)
       else saveSubtitleEdit(current => ({ ...current, ...patch }))
@@ -121,6 +167,7 @@ const stopContentListeners = () => {
   commandController.clearHoldSpeedInteraction()
   commandController.cancelPendingAction()
   subtitleNavigation.cancel()
+  secondarySubtitles.updateLanguage(null)
   autoSkip.stop()
   autoNextEpisode.stop()
   applySubtitleSize(document, 'medium')
@@ -185,6 +232,12 @@ const routeKeydown = (
   }
 
   if (!canHandlePlaybackShortcut(targetDoc)) return
+
+  if (action === 'toggleSecondarySubtitles') {
+    if (isPipDocument(targetDoc) || !findVideo(targetDoc)) return
+    if (event.repeat || commandController.execute(action, targetDoc, request)) interceptShortcutEvent(event)
+    return
+  }
 
   if (action === 'previousEpisode' || action === 'nextEpisode' || action === 'toggleSubtitles' ||
     action === 'cycleSubtitleTrack' || action === 'previousSubtitleTrack') subtitleNavigation.cancel()
@@ -344,7 +397,11 @@ const applySettings = (nextSettings: ShortcutSettings) => {
   mediaSessionRouting.sync()
   autoSkip.updateSettings(nextSettings)
   autoNextEpisode.updateSettings(nextSettings)
-  applySubtitleSize(document, nextSettings.enabled ? nextSettings.subtitleSize : 'medium')
+  const primarySize = nextSettings.enabled ? nextSettings.subtitleSize : 'medium'
+  applySubtitleSize(document, primarySize)
+  secondarySubtitles.updateLanguage(nextSettings.enabled && nextSettings.secondarySubtitlesEnabled
+    ? nextSettings.secondarySubtitleLanguage : null)
+  secondarySubtitles.updateAppearance(nextSettings.secondarySubtitleAppearance, primarySize)
   applySubtitleBackground(document, nextSettings.enabled ? nextSettings.subtitleBackground : 'none')
   applyPauseOverlayVisibility(document, nextSettings.enabled && nextSettings.hidePauseOverlay)
   pipManager?.updateSettings(nextSettings)
@@ -365,6 +422,10 @@ void settingsObservation.ready.catch(() => {
 })
 
 chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
+  if (message && typeof message === 'object' && 'type' in message && message.type === SECONDARY_SUBTITLE_TRACKS_MESSAGE) {
+    void secondarySubtitles.readInfo('retry' in message && message.retry === true).then(sendResponse, () => sendResponse(null))
+    return true
+  }
   if (!isCompatibilityDiagnosticsRequest(message)) return false
 
   const bridgeReady =

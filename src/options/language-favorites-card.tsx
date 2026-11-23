@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type DragEvent, type Keyboa
 
 import { Button } from '@/components/app-ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/app-ui/collapsible'
-import { MultiChoiceCombobox } from '@/components/multi-choice-combobox'
+import { LanguagePicker } from '@/components/language-picker'
 import { DragHandle } from '@/components/drag-handle'
 import { cn } from '@/lib/utils'
 import { getCopy } from '@/shared/i18n'
@@ -14,7 +14,7 @@ import {
 import type { Locale } from '@/shared/shortcut-types'
 import { useDragPreview } from '@/shared/use-drag-preview'
 import { useDragReorder } from '@/shared/use-drag-reorder'
-import { subtitleLanguageCatalog } from '@/shared/subtitle-language-catalog'
+import { getSubtitleLanguageName, getSubtitleLanguageOptions } from '@/shared/subtitle-language-catalog'
 
 export type LanguageFavoritesCardProps<T extends SubtitleFavorite> = {
   favorites: readonly T[]
@@ -30,8 +30,6 @@ export type LanguageFavoritesCardProps<T extends SubtitleFavorite> = {
   formatLabel?: (favorite: T, languageLabel: string) => string
 }
 
-const englishNames = new Intl.DisplayNames('en', { type: 'language', fallback: 'none' })
-
 export function LanguageFavoritesCard<T extends SubtitleFavorite>({
   favorites, locale, onChange, defaultOpen = true, collapsible = true, copy, id, maxFavorites,
   favoriteKey, createFavorites, formatLabel,
@@ -45,15 +43,7 @@ export function LanguageFavoritesCard<T extends SubtitleFavorite>({
     keyboardGrip.current?.focus({ preventScroll: true })
     keyboardGrip.current = null
   }, [favorites])
-  const names = useMemo(() => new Intl.DisplayNames(locale, { type: 'language', fallback: 'none' }), [locale])
-  const languages = useMemo(() => {
-    const collator = new Intl.Collator(locale)
-    return subtitleLanguageCatalog.map(({ value, keywords }) => ({
-      value,
-      label: names.of(value) ?? englishNames.of(value) ?? value,
-      keywords,
-    })).filter(option => option.label !== option.value).sort((left, right) => collator.compare(left.label, right.label))
-  }, [locale, names])
+  const languages = useMemo(() => getSubtitleLanguageOptions(locale), [locale])
   const atLimit = favorites.length >= maxFavorites
   const pendingFavorites = selectedFavorites
     .filter(selected => !favorites.some(favorite => sameFavorite(favorite, selected)))
@@ -139,7 +129,7 @@ export function LanguageFavoritesCard<T extends SubtitleFavorite>({
           {favorites.length > 0 && (
             <ol {...sorting.listProps} className="divide-y divide-border border-y border-border">
               {favorites.map((favorite, index) => {
-                const languageLabel = names.of(favorite.language) ?? englishNames.of(favorite.language) ?? favorite.language
+                const languageLabel = getSubtitleLanguageName(favorite.language, locale)
                 const label = formatLabel ? formatLabel(favorite, languageLabel) : languageLabel
                 return (
                   <li key={favoriteKey(favorite)}
@@ -163,14 +153,14 @@ export function LanguageFavoritesCard<T extends SubtitleFavorite>({
             </ol>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <MultiChoiceCombobox value={pendingFavorites.map(favoriteKey)}
+            <LanguagePicker value={pendingFavorites.map(favoriteKey)}
               onChange={(_, option) => setSelectedFavorites(current => current.some(favorite => sameFavorite(favorite, option.favorite))
                 ? current.filter(favorite => !sameFavorite(favorite, option.favorite)) : [...current, option.favorite])}
               label={copy.language}
               open={pickerOpen} onOpenChange={setPickerOpen}
               selectionLabel={copy.selectedCount.replace('{count}', String(pendingFavorites.length))}
               className="min-w-0 flex-1" options={languages.flatMap(option =>
-                createFavorites(option.value).map(favorite => choice(favorite, `${option.label} (${option.value})`, option.keywords)))}
+                createFavorites(option.value).map(favorite => choice(favorite, option.label, option.keywords)))}
               placeholder={copy.chooseLanguage}
               search={{ placeholder: copy.search, empty: copy.noResults }} disabled={atLimit}
               createOptions={query => {

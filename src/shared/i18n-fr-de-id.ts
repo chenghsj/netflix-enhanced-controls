@@ -1,3 +1,4 @@
+import { SECONDARY_SUBTITLES_COPY } from './secondary-subtitles-copy'
 import type { Copy } from './i18n'
 import { EXTENSION_NAME } from './extension-name'
 
@@ -213,6 +214,7 @@ export const FR_COPY: Copy = {
     volumeDown: 'Baisser le volume',
     mute: 'Couper le son',
     toggleSubtitles: 'Afficher ou masquer les sous-titres',
+    toggleSecondarySubtitles: SECONDARY_SUBTITLES_COPY['fr'].title,
     cycleSubtitleTrack: 'Langue de sous-titres suivante',
     previousSubtitleTrack: 'Langue de sous-titres précédente',
     cycleSubtitleSize: 'Changer la taille des sous-titres',
@@ -441,6 +443,7 @@ export const DE_COPY: Copy = {
     volumeDown: 'Leiser',
     mute: 'Stummschalten',
     toggleSubtitles: 'Untertitel ein- oder ausblenden',
+    toggleSecondarySubtitles: SECONDARY_SUBTITLES_COPY['de'].title,
     cycleSubtitleTrack: 'Nächste Untertitelsprache',
     previousSubtitleTrack: 'Vorherige Untertitelsprache',
     cycleSubtitleSize: 'Untertitelgröße wechseln',
@@ -669,6 +672,7 @@ export const ID_COPY: Copy = {
     volumeDown: 'Turunkan volume',
     mute: 'Bisukan',
     toggleSubtitles: 'Tampilkan atau sembunyikan subtitel',
+    toggleSecondarySubtitles: SECONDARY_SUBTITLES_COPY['id'].title,
     cycleSubtitleTrack: 'Bahasa subtitel berikutnya',
     previousSubtitleTrack: 'Bahasa subtitel sebelumnya',
     cycleSubtitleSize: 'Ganti ukuran subtitel',

@@ -57,6 +57,9 @@ const handleRequest = (event: Event) => {
         detail.value,
         detail.action === 'cycleSubtitleTrack' ? normalizeSubtitleFavorites(detail.subtitleFavorites) : undefined,
         detail.action === 'cycleAudioTrack' ? normalizeAudioFavorites(detail.audioFavorites) : undefined,
+        detail.action === 'getSecondaryCaptionMetadata' || detail.action === 'getSecondarySubtitleTracks'
+          ? normalizeSubtitleFavorites([{ language: detail.secondarySubtitleLanguage }])[0]?.language
+          : undefined,
       ),
     })
   } catch (error) {

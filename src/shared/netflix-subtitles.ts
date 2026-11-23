@@ -64,6 +64,29 @@ export function formatVttClock(ms: number): string {
   );
 }
 
+export type SubtitleTiming = { startMs: number; endMs: number }
+export type SubtitleCue = SubtitleTiming & { text: string }
+
+export function readWebVttCues(input: string, decodeText: (text: string) => string): SubtitleCue[] {
+  const parseTimestamp = (raw: string) => {
+    const match = raw.trim().match(/^(?:(\d+):)?([0-5]?\d):([0-5]\d)\.(\d{3})$/)
+    return match ? ((Number(match[1] ?? 0) * 60 + Number(match[2])) * 60 + Number(match[3])) * 1000 + Number(match[4]) : null
+  }
+  return input.replace(/\r\n?/g, '\n').split(/\n[ \t]*\n/).flatMap(block => {
+    const lines = block.trim().split('\n')
+    if (/^(?:WEBVTT|NOTE|STYLE|REGION)(?:\s|$)/.test(lines[0])) return []
+    const timingLine = lines[0].includes('-->') ? 0 : lines[1]?.includes('-->') ? 1 : -1
+    if (timingLine < 0) return []
+    const [start, end] = lines[timingLine].split('-->')
+    const startMs = parseTimestamp(start)
+    const endMs = parseTimestamp(end?.trim().split(/\s+/)[0] ?? '')
+    const text = decodeText(lines.slice(timingLine + 1).join('\n')).trim()
+    return startMs !== null && endMs !== null && endMs > startMs && text
+      ? [{ startMs, endMs, text }]
+      : []
+  })
+}
+
 export function normalizedVttCues(
   cues: readonly { startMs: number; endMs: number; text: string }[],
 ): string {
@@ -82,7 +105,7 @@ export function normalizedVttCues(
       throw new Error("Subtitle text is too long. Select a shorter video.");
     lines.push(
       formatVttClock(Math.round(cue.startMs)) + " --> " + formatVttClock(Math.round(cue.endMs)),
-      text,
+      text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;"),
       "",
     );
   }

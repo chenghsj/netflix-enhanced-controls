@@ -51,7 +51,7 @@ describe('settings backup', () => {
     expect(bytes('translucent')).toBeGreaterThan(8192)
     expect(bytes(shared.pip.subtitleBackground)).toBeLessThanOrEqual(8192)
     expect(shared.pip.subtitleBackground).toBe(preset)
-    expect(parseSettingsBackup(source)).toMatchObject({ ok: true, value: { settingsVersion: 34, settings } })
+    expect(parseSettingsBackup(source)).toMatchObject({ ok: true, value: { settingsVersion: SHORTCUT_SETTINGS_VERSION, settings } })
     shared.pip.subtitleBackground = preset === 'dark' ? 'none' : 'dark'
     expect(parseSettingsBackup(JSON.stringify(file))).toEqual({ ok: false, error: 'invalidSettings' })
   })
@@ -73,8 +73,8 @@ describe('settings backup', () => {
     expect(file.settings.bindings).not.toHaveProperty('cycleSubtitleBackground')
     expect(file.settings).not.toHaveProperty('subtitleBackgroundCycle')
     expect(file.settings).not.toHaveProperty('subtitleBackground')
-    expect(parseSettingsBackup(source)).toMatchObject({ ok: true, value: { settingsVersion: 34, settings } })
-    expect(parseSettingsBackup(JSON.stringify({ ...file, subtitleBackgroundV34: undefined })))
+    expect(parseSettingsBackup(source)).toMatchObject({ ok: true, value: { settingsVersion: SHORTCUT_SETTINGS_VERSION, settings } })
+    expect(parseSettingsBackup(JSON.stringify({ ...file, subtitleBackgroundV34: undefined, secondarySubtitlesV35: undefined })))
       .toMatchObject({ ok: true, value: { settingsVersion: 33, settings: { pip: { subtitleBackground: 'translucent' } } } })
     for (const patch of [
       null, {}, { ...file.subtitleBackgroundV34, cycle: [0, 0] }, { ...file.subtitleBackgroundV34, binding: undefined },
@@ -131,6 +131,55 @@ describe('settings backup', () => {
         .toEqual({ ok: false, error: 'invalidSettings' })
     }
   })
+
+  it('imports background-only v34 files and keeps an existing dual shortcut on Shift+B', () => {
+    const backup = createSettingsBackup(DEFAULT_SETTINGS, { extensionVersion: '0.7.6', exportedAt })
+    const file = JSON.parse(serializeSettingsBackup(backup))
+    delete file.secondarySubtitlesV35
+    expect(parseSettingsBackup(JSON.stringify(file))).toMatchObject({ ok: true, value: { settingsVersion: 34, settings: DEFAULT_SETTINGS } })
+
+    const dual = structuredClone(backup.settings)
+    dual.version = 34
+    dual.bindings.toggleSecondarySubtitles = { enabled: true, key: DEFAULT_SETTINGS.bindings.cycleSubtitleBackground.key }
+    Reflect.deleteProperty(dual.bindings, 'cycleSubtitleBackground')
+    Reflect.deleteProperty(dual, 'subtitleBackground')
+    Reflect.deleteProperty(dual, 'subtitleBackgroundCycle')
+    expect(parseSettingsBackup(JSON.stringify({ ...backup, settings: dual }))).toMatchObject({
+      ok: true, value: { settings: { bindings: {
+        toggleSecondarySubtitles: dual.bindings.toggleSecondarySubtitles,
+        cycleSubtitleBackground: { enabled: false },
+      } } },
+    })
+  })
+
+  it('round-trips dual subtitle appearance and defaults it for earlier backups', () => {
+    const settings = { ...DEFAULT_SETTINGS, secondarySubtitleAppearance: { sizePercent: 75, backgroundOpacityPercent: 55 } }
+    const backup = createSettingsBackup(settings, { extensionVersion: '0.7.3', exportedAt })
+    expect(parseSettingsBackup(serializeSettingsBackup(backup))).toMatchObject({
+      ok: true, value: { settings: { secondarySubtitleAppearance: settings.secondarySubtitleAppearance } },
+    })
+    const earlier = structuredClone(backup)
+    earlier.settings.version = 33
+    Reflect.deleteProperty(earlier.settings.bindings, 'toggleSecondarySubtitles')
+    Reflect.deleteProperty(earlier.settings, 'secondarySubtitlesEnabled')
+    Reflect.deleteProperty(earlier.settings, 'secondarySubtitleLanguage')
+    Reflect.deleteProperty(earlier.settings, 'secondarySubtitleAppearance')
+    expect(parseSettingsBackup(serializeSettingsBackup(earlier))).toMatchObject({
+      ok: true, value: { settings: { secondarySubtitleAppearance: DEFAULT_SETTINGS.secondarySubtitleAppearance } },
+    })
+    backup.settings.secondarySubtitleAppearance.backgroundOpacityPercent = 101
+    expect(parseSettingsBackup(serializeSettingsBackup(backup))).toMatchObject({ ok: false, error: 'invalidSettings' })
+  })
+
+  it.each(['secondarySubtitlesEnabled', 'secondarySubtitleLanguage', 'secondarySubtitleAppearance'])(
+    'rejects a current backup without %s',
+    field => {
+      const settings = { ...DEFAULT_SETTINGS, secondarySubtitleLanguage: 'ja' }
+      const backup = createSettingsBackup(settings, { extensionVersion: '0.7.3', exportedAt })
+      Reflect.deleteProperty(backup.settings, field)
+      expect(parseSettingsBackup(serializeSettingsBackup(backup))).toMatchObject({ ok: false, error: 'invalidSettings' })
+    },
+  )
 
   it.each(['LaunchMediaPlayer', 'Unidentified', 'Dead', 'a'])('can reimport an exported legacy unidentified %s binding', key => {
     const backup = createSettingsBackup(DEFAULT_SETTINGS, { extensionVersion: '0.6.9', exportedAt })

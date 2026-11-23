@@ -1,5 +1,5 @@
 import { getBrowserCapabilities, isShortcutSupported } from './browser-capabilities'
-import { DEFAULT_SETTINGS, LEGACY_PICTURE_IN_PICTURE_BINDING, normalizeSettings, parseSettingsForBackup } from './shortcut-settings'
+import { DEFAULT_SETTINGS, LEGACY_PICTURE_IN_PICTURE_BINDING, normalizeSettings, parseSettingsForRecovery } from './shortcut-settings'
 import { DEFAULT_KEY_BINDINGS, getBindingKeys, isKeyBinding, keyBindingsEqual } from './shortcut-bindings'
 import { createShortcutCatalog } from './shortcut-catalog'
 import { DEFAULT_SUBTITLE_NAVIGATION_BINDINGS } from './subtitle-navigation'
@@ -16,11 +16,29 @@ const PRE_V27_KEY_DEFAULTS: Partial<Record<BuiltinShortcutAction, KeyBinding>> =
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 
+export const SECONDARY_FEATURE = 'general:toggleSecondarySubtitles'
 export const BACKGROUND_FEATURE = 'general:cycleSubtitleBackground'
+
+export const splitSecondarySettings = (settings: ShortcutSettings) => {
+  const { secondarySubtitlesEnabled, secondarySubtitleLanguage, secondarySubtitleAppearance, bindings, hiddenFeatures, ...shared } = settings
+  const { toggleSecondarySubtitles, ...sharedBindings } = bindings
+  return {
+    settings: {
+      ...shared, version: 34, bindings: sharedBindings,
+      hiddenFeatures: hiddenFeatures.filter(id => id !== SECONDARY_FEATURE),
+    },
+    secondarySubtitlesV35: {
+      version: settings.version, enabled: secondarySubtitlesEnabled, language: secondarySubtitleLanguage,
+      appearance: secondarySubtitleAppearance, binding: toggleSecondarySubtitles,
+      hiddenIndex: hiddenFeatures.indexOf(SECONDARY_FEATURE),
+    },
+  }
+}
 
 // The same v33 fields are used by compact sync records and older backup readers.
 export const splitBackgroundSettings = (settings: ShortcutSettings) => {
-  const { subtitleBackground, subtitleBackgroundCycle, bindings, pip, hiddenFeatures, ...shared } = settings
+  const { settings: primary, secondarySubtitlesV35 } = splitSecondarySettings(settings)
+  const { subtitleBackground, subtitleBackgroundCycle, bindings, pip, hiddenFeatures, ...shared } = primary
   const { cycleSubtitleBackground, ...sharedBindings } = bindings
   const customPip = typeof pip.subtitleBackground === 'number' ? pip.subtitleBackground : null
   return {
@@ -29,6 +47,7 @@ export const splitBackgroundSettings = (settings: ShortcutSettings) => {
       hiddenFeatures: hiddenFeatures.filter(id => id !== BACKGROUND_FEATURE),
       pip: customPip === null ? pip : { ...pip, subtitleBackground: pipSyncPreset(customPip) },
     },
+    secondarySubtitlesV35,
     subtitleBackgroundV34: {
       background: subtitleBackground,
       cycle: subtitleBackgroundCycle,
@@ -61,7 +80,7 @@ export const recoverCompatibleSettings = (
   if (!isRecord(raw) || !isRecord(saved)) return normalized
   const version = typeof raw.version === 'number' ? raw.version : 1
   if (typeof saved.version !== 'number' || version >= saved.version) return normalized
-  const parsed = parseSettingsForBackup(saved)
+  const parsed = parseSettingsForRecovery(saved)
   if (!parsed.ok) return normalized
   const retained = parsed.settings
   const canonicalRaw = {
@@ -90,6 +109,10 @@ export const recoverCompatibleSettings = (
     restored.hiddenFeatures = [...restored.hiddenFeatures, BACKGROUND_FEATURE]
   }
   const rawBindings = isRecord(raw.bindings) ? raw.bindings : {}
+  if (!('toggleSecondarySubtitles' in rawBindings) && retained.hiddenFeatures.includes(SECONDARY_FEATURE) &&
+    !restored.hiddenFeatures.includes(SECONDARY_FEATURE)) {
+    restored.hiddenFeatures = [...restored.hiddenFeatures, SECONDARY_FEATURE]
+  }
   if (version < 27) {
     for (const [action, binding] of Object.entries(restored.bindings)) {
       if (retained.bindings[action as ShortcutAction]?.key !== null) continue

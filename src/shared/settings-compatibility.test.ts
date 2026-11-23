@@ -18,16 +18,31 @@ const v33Settings = () => {
   const { bindings, ...saved }: ShortcutSettings = structuredClone(DEFAULT_SETTINGS)
   return {
     ...saved, version: 33, subtitleBackground: undefined, subtitleBackgroundCycle: undefined,
-    bindings: Object.fromEntries(Object.entries(bindings).filter(([action]) => action !== 'cycleSubtitleBackground')),
+    secondarySubtitlesEnabled: undefined, secondarySubtitleLanguage: undefined, secondarySubtitleAppearance: undefined,
+    bindings: Object.fromEntries(Object.entries(bindings).filter(([action]) => action !== 'cycleSubtitleBackground' && action !== 'toggleSecondarySubtitles')),
   }
 }
 
 const addedActions: BuiltinShortcutAction[] = [
-  'cycleSubtitleTrack', 'previousSubtitleTrack', 'cycleSubtitleSize', 'cycleSubtitleBackground', 'previousEpisode', 'nextEpisode',
+  'toggleSecondarySubtitles', 'cycleSubtitleTrack', 'previousSubtitleTrack', 'cycleSubtitleSize', 'cycleSubtitleBackground', 'previousEpisode', 'nextEpisode',
   'previousFrame', 'nextFrame', 'previousAudioTrack', 'nextAudioTrack',
 ]
 
 describe('upgrading existing subtitle keys', () => {
+  it('keeps existing Shift+V assignments when adding the dual subtitle shortcut to v33 settings', () => {
+    const bindings = { ...DEFAULT_SETTINGS.bindings }
+    Reflect.deleteProperty(bindings, 'toggleSecondarySubtitles')
+    bindings.mute = { enabled: true, key: DEFAULT_SETTINGS.bindings.toggleSecondarySubtitles.key }
+    const raw = { ...DEFAULT_SETTINGS, version: 33, bindings }
+    const migrated = normalizeSettings(raw)
+    expect(migrated.bindings.mute).toEqual(bindings.mute)
+    expect(migrated.bindings.toggleSecondarySubtitles).toEqual({
+      ...DEFAULT_SETTINGS.bindings.toggleSecondarySubtitles, enabled: false,
+    })
+    expect(normalizeSettings({ ...raw, bindings: { ...bindings, mute: { ...bindings.mute, enabled: false } } })
+      .bindings.toggleSecondarySubtitles.enabled).toBe(true)
+  })
+
   it('enables the new Previous episode default when Firefox upgrades or imports legacy PiP settings', async () => {
     const browser = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 Firefox/128.0')
     try {

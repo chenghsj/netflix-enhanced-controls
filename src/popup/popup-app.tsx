@@ -14,6 +14,7 @@ import { useCompatibilitySession } from '@/popup/use-compatibility-session'
 import { usePopupFocusRestoration } from '@/popup/use-popup-focus-restoration'
 import { FEATURE_ANNOUNCEMENT_COPY } from '@/popup/feature-announcement-copy'
 import { FeatureAnnouncementCard } from '@/popup/feature-announcement-card'
+import { SecondarySubtitlesSelect } from './secondary-subtitles-select'
 import { PopupShortcutsPanel, type PopupCategory } from '@/popup/popup-shortcuts-panel'
 import { subtitleBackgroundAnnouncement, subtitleNavigationAnnouncement } from '@/shared/feature-announcements'
 import { getSubtitleBackgroundNews } from '@/shared/subtitle-background-news'
@@ -22,6 +23,7 @@ import { OPTIONS_PAGE_HASHES, type OptionsLink } from '@/shared/options-navigati
 import { resolveLocalePreference } from '@/shared/browser-locale'
 import { getBrowserCapabilities } from '@/shared/browser-capabilities'
 import { isCompatibilityCoreReady } from '@/shared/diagnostics'
+import { isFeatureHidden, SECONDARY_SUBTITLE_TARGET } from '@/shared/feature-management'
 import { getCopy } from '@/shared/i18n'
 import { useShortcutSettingsForm } from '@/shared/use-shortcut-settings-form'
 import { useTheme } from '@/shared/use-theme'
@@ -46,7 +48,7 @@ export function PopupApp() {
   const [shortcutQuery, setShortcutQuery] = useState('')
   const { settings, loaded, loadState, retryLoad, saveError, updateSettings } = useShortcutSettingsForm()
   const {
-    pageStatus, isPageLoadingLong, resolvePlaybackFocusTarget, diagnosticsState, diagnosticsTriggerState,
+    pageStatus, playbackTabId, isPageLoadingLong, resolvePlaybackFocusTarget, diagnosticsState, diagnosticsTriggerState,
     diagnosticsOpen, setDiagnosticsOpen, reloadNetflixPage,
   } = useCompatibilitySession()
   const { suppressFocusRestoration } = usePopupFocusRestoration(resolvePlaybackFocusTarget)
@@ -57,14 +59,16 @@ export function PopupApp() {
   useTheme(settings.theme, loaded)
   useUiStyle(settings.uiStyle, loaded)
 
+  const playerReady = diagnosticsState.status === 'ready' &&
+    isCompatibilityCoreReady(diagnosticsState.diagnostics, { requirePageBridge: browserCapabilities.requiresNetflixPageBridge })
+  const showSecondarySubtitles = settings.enabled && playerReady && !isFeatureHidden(settings, SECONDARY_SUBTITLE_TARGET)
   let statusText = pageStatus === 'netflix' ? copy.popupNetflixPage
     : pageStatus === 'external' ? copy.popupNetflixOnly : null
   if (pageStatus === 'watch') {
     if (diagnosticsState.status === 'loading' && !isPageLoadingLong) statusText = copy.diagnosticsChecking
     else if (diagnosticsState.status === 'unavailable') statusText = copy.diagnosticsRetrying
     else if (diagnosticsState.status === 'ready') {
-      const coreReady = isCompatibilityCoreReady(diagnosticsState.diagnostics, { requirePageBridge: browserCapabilities.requiresNetflixPageBridge })
-      if (!coreReady) statusText = copy.diagnosticsPending
+      if (!playerReady) statusText = copy.diagnosticsPending
       else if (!diagnosticsState.diagnostics.pipSupported) statusText = copy.diagnosticsWarning
     }
   }
@@ -109,6 +113,11 @@ export function PopupApp() {
             onEnable={() => openOptionsPage(suppressFocusRestoration, 'subtitleBackground')} />}
           {loaded && <FeatureAnnouncementCard announcement={subtitleNavigationAnnouncement} copy={FEATURE_ANNOUNCEMENT_COPY[locale]}
             onEnable={() => openOptionsPage(suppressFocusRestoration, 'subtitleNavigation')} />}
+          {loaded && showSecondarySubtitles && playbackTabId !== undefined && <SecondarySubtitlesSelect key={playbackTabId}
+            tabId={playbackTabId} locale={locale} language={settings.secondarySubtitlesEnabled ? settings.secondarySubtitleLanguage : null}
+            onChange={language => updateSettings(current => current.enabled && !isFeatureHidden(current, SECONDARY_SUBTITLE_TARGET)
+              ? { ...current, secondarySubtitlesEnabled: language !== null, secondarySubtitleLanguage: language ?? current.secondarySubtitleLanguage }
+              : current)} />}
           <PopupShortcutsPanel loadState={loadState} retryLoad={retryLoad} settings={settings} updateSettings={updateSettings} locale={locale} supportsSubtitlePreservingPip={browserCapabilities.supportsSubtitlePreservingPip}
             category={category} onCategoryChange={setCategory} query={shortcutQuery} onQueryChange={setShortcutQuery}
             onOpenSettingsPage={page => openOptionsPage(suppressFocusRestoration, page)} />

@@ -68,6 +68,35 @@ describe('page feature checklist', () => {
     await waitFor(async () => expect((await getSettings()).bindings.previousFrame).toEqual(DEFAULT_SETTINGS.bindings.previousFrame))
   })
 
+  it('disables active dual subtitles on Apply and preserves their language and appearance', async () => {
+    const appearance = { sizePercent: 75, backgroundOpacityPercent: 50 }
+    await saveSettings({
+      ...DEFAULT_SETTINGS, secondarySubtitlesEnabled: true, secondarySubtitleLanguage: 'ja',
+      secondarySubtitleAppearance: appearance,
+    })
+    const options = within(render(<OptionsApp />).container)
+    const popup = within(render(<PopupApp />).container)
+    await popup.findByRole('combobox', { name: 'Secondary subtitle' })
+    fireEvent.click(await options.findByRole('button', { name: 'Subtitles' }))
+
+    fireEvent.click(options.getAllByRole('button', { name: 'Manage page features' })[0])
+    const checklist = await screen.findByRole('dialog', { name: 'Manage page features' })
+    const checkbox = within(checklist).getByRole('checkbox', { name: 'Show Dual subtitles' })
+    fireEvent.click(checkbox)
+    expect(options.queryByRole('button', { name: 'Edit Dual subtitles' })).toBeNull()
+    expect((await getSettings()).secondarySubtitlesEnabled).toBe(true)
+    fireEvent.click(checkbox)
+    expect(options.getByRole('switch', { name: 'Dual subtitles' })).toBeChecked()
+    fireEvent.click(checkbox)
+    apply(checklist)
+
+    await waitFor(async () => expect(await getSettings()).toMatchObject({
+      bindings: { toggleSecondarySubtitles: { ...DEFAULT_SETTINGS.bindings.toggleSecondarySubtitles, enabled: false } },
+      secondarySubtitlesEnabled: false, secondarySubtitleLanguage: 'ja', secondarySubtitleAppearance: appearance,
+    }))
+    await waitFor(() => expect(popup.queryByRole('combobox', { name: 'Secondary subtitle' })).toBeNull())
+  })
+
   it.each(['escape', 'outside', 'navigation'] as const)('discards the preview on %s', async close => {
     render(<OptionsApp />)
     await openSeeking()
@@ -513,7 +542,7 @@ describe('page feature checklist', () => {
   it.each([
     ['Playback', ['Play / Pause', 'Play / Pause hold speed', 'Previous episode', 'Next episode', 'Fullscreen', 'Picture-in-Picture']],
     ['Seeking and navigation', ['Previous frame', 'Next frame', 'Skip intro', 'Forward / Rewind', 'Forward / Rewind 10 seconds', 'Forward / Rewind 20 seconds', 'Jump to position', '50%']],
-    ['Subtitles', ['Toggle subtitles', 'Cycle subtitle size', 'Cycle subtitle background', 'Next subtitle language', 'Previous subtitle language', 'Set size · 150%', 'Favorite subtitles']],
+    ['Subtitles', ['Toggle subtitles', 'Dual subtitles', 'Cycle subtitle size', 'Cycle subtitle background', 'Next subtitle language', 'Previous subtitle language', 'Set size · 150%', 'Favorite subtitles']],
     ['Volume and audio', ['Volume up', 'Volume down', 'Mute', 'Previous audio language', 'Next audio language', 'Favorite audio tracks']],
     ['Playback speed', ['Increase speed', 'Decrease speed', 'Preferred speed', 'Set preferred speed', 'Set preferred speed · 2×', 'Reset speed']],
   ] as const)('covers every shortcut-table feature in %s', async (page, labels) => {

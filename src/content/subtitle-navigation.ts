@@ -1,3 +1,4 @@
+import { CaptionDownloadError, fetchCaption } from './netflix-caption-download'
 import { findVideo } from './dom-utils'
 import { SEEK_CONFIRMATION_MS, SubtitleSeekHistory } from './subtitle-seek-history'
 import { normalizeNetflixTimedText } from '@/shared/netflix-subtitles'
@@ -13,7 +14,6 @@ import { sendNetflixApi } from './netflix-api-client'
 import type { CaptionLookup, CaptionMetadata } from '@/shared/netflix-api'
 
 class SubtitleNavigationFailure extends Error {
-  diagnostic?: string
   readonly code: SubtitleNavigationFailureCode
   constructor(code: SubtitleNavigationFailureCode) { super(code); this.code = code }
 }
@@ -52,26 +52,6 @@ export function requestCaptionMetadata(signal?: AbortSignal, action: CaptionLook
   })
 }
 
-function fetchCaption(url: string, watchId: string, signal: AbortSignal): Promise<{ text?: string; error?: boolean }> {
-  return new Promise((resolve, reject) => {
-    const cleanup = () => { window.clearTimeout(timer); signal.removeEventListener('abort', abort) }
-    const abort = () => { cleanup(); reject(new SubtitleNavigationFailure('download')) }
-    const timer = window.setTimeout(() => { cleanup(); reject(new SubtitleNavigationFailure('timeout')) }, 12_000)
-    if (signal.aborted) { abort(); return }
-    signal.addEventListener('abort', abort, { once: true })
-    Promise.resolve(chrome.runtime.sendMessage({ type: 'FETCH_NETFLIX_CAPTION', url, watchId }))
-      .then(response => {
-        cleanup()
-        if (response?.error || typeof response?.text !== 'string') {
-          const failure = new SubtitleNavigationFailure(response?.code === 'CAPTION_PERMISSION_REQUIRED' ? 'permission' : response?.code === 'CAPTION_TIMEOUT' ? 'timeout' : 'download')
-          if (typeof response?.code === 'string' && /^(CAPTION_[A-Z0-9_]+|VIDEO_CHANGED)$/.test(response.code)) failure.diagnostic = response.code
-          reject(failure)
-        }
-        else resolve(response)
-      }, () => { cleanup(); reject(new SubtitleNavigationFailure('download')) })
-  })
-}
-
 type NavigationAction = Exclude<SubtitleNavigationAction, 'playback'>
 type NavigationCommand = { action: NavigationAction; request?: ShortcutRequest }
 type TrackTimings = { key: string; timings: SubtitleTiming[] }
@@ -99,9 +79,9 @@ async function downloadTimings(metadata: CaptionMetadata, doc: Document, locale:
   const loading: HintRequest = { type: 'text', label: SUBTITLE_NAVIGATION_COPY[locale].loading, durationMs: null, loading: true }
   manager.show(loading)
   try {
-    const response = await fetchCaption(metadata.url, metadata.watchId, signal)
+    const caption = await fetchCaption(metadata.url, metadata.watchId, signal)
     let timings: SubtitleTiming[]
-    try { timings = subtitleTimings(normalizeNetflixTimedText(response.text ?? '')) }
+    try { timings = subtitleTimings(normalizeNetflixTimedText(caption)) }
     catch { throw new SubtitleNavigationFailure('parse') }
     if (!timings.length) throw new SubtitleNavigationFailure('parse')
     return timings
@@ -167,10 +147,11 @@ export function createSubtitleNavigation(getSettings: () => ShortcutSettings, se
   }
 
   const showFailure = (doc: Document, error: unknown) => {
-    const failure = error instanceof SubtitleNavigationFailure ? error : null
+    const failure = error instanceof SubtitleNavigationFailure || error instanceof CaptionDownloadError ? error : null
     const locale = resolveLocalePreference(getSettings().locale)
     const label = SUBTITLE_NAVIGATION_FAILURE_COPY[locale][failure?.code ?? 'download']
-    getHintManager(doc).show({ type: 'text', label: failure?.diagnostic ? `${label} (${failure.diagnostic})` : label })
+    const diagnostic = error instanceof CaptionDownloadError ? error.diagnostic : undefined
+    getHintManager(doc).show({ type: 'text', label: diagnostic ? `${label} (${diagnostic})` : label })
   }
 
   const executeCommand = async (context: NavigationContext, command: NavigationCommand, track: NavigationTrack, selection: CaptionMetadata, queued: boolean) => {

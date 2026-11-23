@@ -117,7 +117,8 @@ export const executeNetflixPageApi = (
   action: NetflixApiAction,
   value?: number,
   subtitleFavorites: readonly SubtitleFavorite[] = [],
-  audioFavorites: readonly AudioFavorite[] = []
+  audioFavorites: readonly AudioFavorite[] = [],
+  secondarySubtitleLanguage?: string
 ): NetflixPageResult => {
   // chrome.scripting.executeScript serializes this function without its module
   // scope, so every runtime dependency must remain inside this function body.
@@ -282,7 +283,7 @@ export const executeNetflixPageApi = (
     }
   }
 
-  function readCaptionMetadata(page: CaptionPage, player: CaptionPlayer, sessionId: string, watchId: string) {
+  function readCaptionTracks(player: CaptionPlayer): NetflixCaptionTrack[] {
     const tracks: NetflixCaptionTrack[] = []
     for (const read of [player.getTextTrackList, player.getTimedTextTrackList]) {
       try {
@@ -290,12 +291,23 @@ export const executeNetflixPageApi = (
         if (Array.isArray(list)) tracks.push(...list)
       } catch { /* Read the other supported API generation. */ }
     }
+    return tracks
+  }
+
+  function readSelectedCaptionTrack(player: CaptionPlayer, tracks: readonly NetflixCaptionTrack[]) {
     let selected: NetflixCaptionTrack | string | null = null
     for (const read of [player.getTextTrack, player.getTimedTextTrack]) {
       try { selected = read?.call(player) ?? null } catch { /* Try the other API. */ }
       if (selected) break
     }
     if (!selected) selected = tracks.find(track => (track as NetflixCaptionTrack & { isSelected?: boolean; selected?: boolean }).isSelected || (track as NetflixCaptionTrack & { selected?: boolean }).selected) ?? null
+    return selected
+  }
+
+  function readCaptionMetadata(
+    page: CaptionPage, player: CaptionPlayer, sessionId: string, watchId: string,
+    tracks: readonly NetflixCaptionTrack[], selected: NetflixCaptionTrack | string | null,
+  ) {
     if (!selected || (typeof selected !== 'string' && isOffTextTrack(selected))) throw new Error('track')
     const wantedIds = typeof selected === 'string' ? [selected] : trackIds(selected)
     const id = wantedIds[0] ?? null
@@ -668,10 +680,44 @@ export const executeNetflixPageApi = (
     return true
   }
 
+  const getSecondarySubtitleCatalogue = (page: NetflixWindow, player: NetflixPlayer) => {
+    const tracks = readCaptionTracks(player)
+    const selected = readSelectedCaptionTrack(player, tracks)
+    const primaryIds = typeof selected === 'string' ? [selected] : trackIds(selected)
+    const listedPrimary = tracks.find(track => matchesTrackIds(track, primaryIds))
+    const primary = selected && typeof selected === 'object'
+      ? { ...listedPrimary, ...selected }
+      : listedPrimary
+    const primaryLanguage = primary ? getTrackLocale(primary)?.baseName ?? null : null
+    const primaryEnabled = Boolean(primary && !isOffTextTrack(primary) &&
+      !shouldKeepDomSubtitleHide(page.__shortcutOverrideSubtitleState, primary) &&
+      player.getTimedTextVisibility?.() !== false)
+    const choices = new Map<string, NetflixTextTrack>()
+    for (const track of tracks) {
+      if (isOffTextTrack(track) || !trackIds(track).length) continue
+      const language = getTrackLocale(track)?.baseName
+      if (!language || language === primaryLanguage || matchesTrackIds(track, primaryIds)) continue
+      const existing = choices.get(language)
+      if (!existing || (isClosedCaption(existing) && !isClosedCaption(track))) choices.set(language, track)
+    }
+    return { tracks, choices, primaryLanguage, primaryEnabled }
+  }
+
   const matchesRegionFallback = (candidate: Intl.Locale, favorite: Intl.Locale): boolean => {
     if (!favorite.region || candidate.region || candidate.language !== favorite.language) return false
     const script = getTrackScript(favorite)
     return !script || getTrackScript(candidate) === script
+  }
+
+  const resolveSecondarySubtitleLanguage = (choices: ReadonlyMap<string, NetflixTextTrack>, primaryLanguage: string | null) => {
+    if (!secondarySubtitleLanguage || secondarySubtitleLanguage === primaryLanguage) return null
+    if (choices.has(secondarySubtitleLanguage)) return secondarySubtitleLanguage
+
+    const preferred = new Intl.Locale(secondarySubtitleLanguage)
+    const available = [...choices.keys()].map(language => new Intl.Locale(language))
+    const match = available.find(candidate => matchesFavoriteLocale(candidate, preferred))
+      ?? available.find(candidate => matchesRegionFallback(candidate, preferred))
+    return match?.baseName ?? null
   }
 
   const orderFavoriteTracks = (selectable: NetflixTextTrack[]): NetflixTextTrack[] => {
@@ -1027,11 +1073,26 @@ export const executeNetflixPageApi = (
       pageWindow.__shortcutOverrideCancelSubtitleRefresh?.()
     }
 
-    if (action === 'getCaptionMetadata' || action === 'getCaptionSelection') {
-      const watchId = location.pathname.match(/^\/watch\/(\d+)/)?.[1]
+    if (action === 'getCaptionMetadata' || action === 'getCaptionSelection' || action === 'getSecondaryCaptionMetadata' || action === 'getSecondarySubtitleTracks') {
+      const watchId = location.pathname.match(/^\/watch\/(\d+)(?:\/|$)/)?.[1]
       if (!watchId) throw new Error('watch')
       if (!selected) throw new Error('player')
-      result.captionMetadata = readCaptionMetadata(window as CaptionPage, selected.player, selected.sessionId, watchId)
+      const { player, sessionId } = selected
+      if (action === 'getCaptionMetadata' || action === 'getCaptionSelection') {
+        const tracks = readCaptionTracks(player)
+        result.captionMetadata = readCaptionMetadata(pageWindow as CaptionPage, player, sessionId, watchId,
+          tracks, readSelectedCaptionTrack(player, tracks))
+      } else {
+        const { tracks, choices, primaryLanguage, primaryEnabled } = getSecondarySubtitleCatalogue(pageWindow, player)
+        const resolvedLanguage = resolveSecondarySubtitleLanguage(choices, primaryLanguage)
+        if (action === 'getSecondarySubtitleTracks') {
+          result.secondarySubtitleTracks = { watchId, sessionId, languages: [...choices.keys()], primaryLanguage, primaryEnabled, resolvedLanguage }
+        } else {
+          const track = resolvedLanguage ? choices.get(resolvedLanguage) : undefined
+          if (!primaryEnabled || !track) throw new Error('track')
+          result.captionMetadata = readCaptionMetadata(pageWindow as CaptionPage, player, sessionId, watchId, tracks, track)
+        }
+      }
     } else if (selected) {
       const { player } = selected
       if (action === 'diagnose') {

@@ -8,11 +8,17 @@ import { subscribeSettings } from '@/shared/storage'
 import type { useShortcutSettingsForm } from '@/shared/use-shortcut-settings-form'
 
 type SettingsForm = ReturnType<typeof useShortcutSettingsForm>
+type SetSubtitleEnabled = (current: SettingsForm['settings'], enabled: boolean) => SettingsForm['settings']
+
+const setNavigationEnabled: SetSubtitleEnabled = (current, enabled) => ({
+  ...current,
+  subtitleNavigation: { ...current.subtitleNavigation, enabled },
+})
 
 export function useSubtitleActivation({
   settings,
   updateSettings,
-}: Pick<SettingsForm, 'settings' | 'updateSettings'>) {
+}: Pick<SettingsForm, 'settings' | 'updateSettings'>, setFeatureEnabled = setNavigationEnabled) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<'denied' | 'failed' | null>(null)
   const permissionAttempt = useRef(0)
@@ -41,10 +47,7 @@ export function useSubtitleActivation({
     if (!settings.enabled || permissionBusy.current) return
     setError(null)
     if (!enabled) {
-      updateSettings(current => ({
-        ...current,
-        subtitleNavigation: { ...current.subtitleNavigation, enabled: false },
-      }))
+      updateSettings(current => setFeatureEnabled(current, false))
       return
     }
     const attempt = ++permissionAttempt.current
@@ -70,7 +73,7 @@ export function useSubtitleActivation({
             return
           }
           updateSettings(current => current.enabled
-            ? { ...current, subtitleNavigation: { ...current.subtitleNavigation, enabled: true } }
+            ? setFeatureEnabled(current, true)
             : current)
         })
         .catch(() => fail('failed'))

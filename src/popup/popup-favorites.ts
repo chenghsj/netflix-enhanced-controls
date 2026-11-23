@@ -4,7 +4,7 @@ import { getCopy } from '@/shared/i18n'
 import { OPTIONS_LAYOUT_COPY } from '@/shared/options-navigation'
 import { matchesSearchText } from '@/shared/search'
 import { LOCALES, type Locale, type ShortcutSettings } from '@/shared/shortcut-types'
-import { subtitleLanguageCatalog } from '@/shared/subtitle-language-catalog'
+import { getSubtitleLanguageName, subtitleLanguageCatalog } from '@/shared/subtitle-language-catalog'
 
 export type PopupFavoriteSection = {
   id: 'subtitleFavorites' | 'audioFavorites'
@@ -15,12 +15,9 @@ export type PopupFavoriteSection = {
   entries: { id: string; label: string; keywords: string[] }[]
 }
 
-const englishNames = new Intl.DisplayNames('en', { type: 'language', fallback: 'none' })
-
 export function getPopupFavoriteSections(settings: ShortcutSettings, locale: Locale, query = ''): PopupFavoriteSection[] {
-  const names = new Intl.DisplayNames(locale, { type: 'language', fallback: 'none' })
-  const label = (language: string) => names.of(language) ?? englishNames.of(language) ?? language
-  const keywords = (language: string) => [language, label(language), englishNames.of(language) ?? language,
+  const label = (language: string) => getSubtitleLanguageName(language, locale)
+  const keywords = (language: string) => [language, label(language), getSubtitleLanguageName(language, 'en'),
     ...(subtitleLanguageCatalog.find(item => item.value === language)?.keywords
       ?? subtitleLanguageCatalog.find(item => item.value === language.split('-')[0])?.keywords ?? [])]
   const subtitleCopy = getCopy(locale).subtitleFavorites

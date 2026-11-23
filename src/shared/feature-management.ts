@@ -8,6 +8,8 @@ export type ManagedFeatureGroup = typeof MANAGED_FEATURE_GROUPS[number]
 export const MANAGED_FAVORITES_FEATURES = ['subtitleFavorites', 'audioFavorites'] as const
 export type ManagedFavoritesFeature = typeof MANAGED_FAVORITES_FEATURES[number]
 
+export const SECONDARY_SUBTITLE_TARGET = { group: 'general', action: 'toggleSecondarySubtitles' } as const
+
 export function setFavoritesFeatureEnabled(settings: ShortcutSettings, feature: ManagedFavoritesFeature, enabled: boolean): ShortcutSettings {
   return { ...settings, hiddenFeatures: enabled ? settings.hiddenFeatures.filter(id => id !== feature)
     : [...new Set([...settings.hiddenFeatures, feature])] }

@@ -19,6 +19,7 @@ const actionAliases: Partial<Record<ShortcutAction, readonly string[]>> = {
   mute: ['unmute', 'sound off', '取消靜音', '取消静音', 'ミュート解除', '음소거 해제'],
   volumeUp: ['louder', '調高音量', '调高音量', '音量を上げる', '소리 키우기'],
   volumeDown: ['quieter', '調低音量', '调低音量', '音量を下げる', '소리 줄이기'],
+  toggleSecondarySubtitles: ['secondary subtitle', 'bilingual subtitles', '副字幕', '第二字幕'],
   toggleSubtitles: ['toggle captions', 'cc', '字幕開關', '字幕开关', '字幕切替', '자막 전환'],
   cycleSubtitleBackground: ['caption background', '字幕底色', ...LOCALES.map(locale => SUBTITLE_BACKGROUND_COPY[locale].opacity)],
   cycleSubtitleTrack: ['change subtitles', 'switch subtitle language', '切換字幕', '切换字幕', '字幕言語切替', '자막 언어 변경'],

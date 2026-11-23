@@ -51,6 +51,7 @@ type ShortcutCommandControllerOptions = {
   onSeekRequested?: (request?: ShortcutRequest) => void
   onSubtitleAppearanceChanged?: (patch: Partial<Pick<ShortcutSettings, 'subtitleSize' | 'subtitleBackground'>>, targetDoc: Document) => void
   onSubtitlesToggled?: (enabled: boolean, targetDoc: Document) => void
+  onSecondarySubtitlesToggle?: (targetDoc: Document, video: HTMLVideoElement) => void
 }
 
 const showHintRequest = (context: CommandContext, request: HintRequest): void => {
@@ -356,6 +357,13 @@ const createCommandMap = (
   },
   toggleSubtitles: context => {
     toggleSubtitles(playbackSession, context, options.onSubtitlesToggled)
+    return true
+  },
+  toggleSecondarySubtitles: context => {
+    if (isPipDocument(context.targetDoc) || !options.onSecondarySubtitlesToggle) return false
+    const video = findVideo(context.targetDoc)
+    if (!video) return false
+    options.onSecondarySubtitlesToggle(context.targetDoc, video)
     return true
   },
   cycleSubtitleTrack: cycleSubtitleTrack(playbackSession, 1, getSettings, options.onSubtitlesToggled),

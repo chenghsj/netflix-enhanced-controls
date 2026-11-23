@@ -20,7 +20,8 @@ const sendNetflixPageApi = (
   action: NetflixApiAction,
   value?: number,
   subtitleFavorites?: NetflixApiRequest['subtitleFavorites'],
-  audioFavorites?: NetflixApiRequest['audioFavorites']
+  audioFavorites?: NetflixApiRequest['audioFavorites'],
+  secondarySubtitleLanguage?: string
 ): Promise<NetflixApiResponse> =>
   new Promise(resolve => {
     const id = `shortcut-override-${Date.now()}-${(netflixApiRequestId += 1)}`
@@ -44,7 +45,7 @@ const sendNetflixPageApi = (
     window.addEventListener(NETFLIX_API_RESPONSE_EVENT, handleResponse)
     window.dispatchEvent(
       new CustomEvent(NETFLIX_API_REQUEST_EVENT, {
-        detail: { source: 'shortcut-override', id, action, value, ...(subtitleFavorites && { subtitleFavorites }), ...(audioFavorites && { audioFavorites }) },
+        detail: { source: 'shortcut-override', id, action, value, ...(subtitleFavorites && { subtitleFavorites }), ...(audioFavorites && { audioFavorites }), ...(secondarySubtitleLanguage && { secondarySubtitleLanguage }) },
       })
     )
   })
@@ -53,11 +54,12 @@ const sendNetflixBackgroundApi = (
   action: NetflixApiAction,
   value?: number,
   subtitleFavorites?: NetflixApiRequest['subtitleFavorites'],
-  audioFavorites?: NetflixApiRequest['audioFavorites']
+  audioFavorites?: NetflixApiRequest['audioFavorites'],
+  secondarySubtitleLanguage?: string
 ): Promise<NetflixApiResponse> =>
   new Promise(resolve => {
     chrome.runtime.sendMessage({
-      type: NETFLIX_API_MESSAGE_TYPE, action, value, ...(subtitleFavorites && { subtitleFavorites }), ...(audioFavorites && { audioFavorites }),
+      type: NETFLIX_API_MESSAGE_TYPE, action, value, ...(subtitleFavorites && { subtitleFavorites }), ...(audioFavorites && { audioFavorites }), ...(secondarySubtitleLanguage && { secondarySubtitleLanguage }),
     }, response => {
       const error = chrome.runtime.lastError?.message
       if (error) {
@@ -73,19 +75,20 @@ export const sendNetflixApi = async (
   action: NetflixApiAction,
   value?: number,
   subtitleFavorites?: NetflixApiRequest['subtitleFavorites'],
-  audioFavorites?: NetflixApiRequest['audioFavorites']
+  audioFavorites?: NetflixApiRequest['audioFavorites'],
+  secondarySubtitleLanguage?: string
 ): Promise<NetflixApiResponse> => {
   if (!getBrowserCapabilities().requiresNetflixPageBridge || !hasNetflixPageBridge()) {
-    return sendNetflixBackgroundApi(action, value, subtitleFavorites, audioFavorites)
+    return sendNetflixBackgroundApi(action, value, subtitleFavorites, audioFavorites, secondarySubtitleLanguage)
   }
 
-  const pageResponse = await sendNetflixPageApi(action, value, subtitleFavorites, audioFavorites)
+  const pageResponse = await sendNetflixPageApi(action, value, subtitleFavorites, audioFavorites, secondarySubtitleLanguage)
   if (pageResponse.success) return pageResponse
 
   // Relative commands can advance twice if the page handled
   // the request but its response arrived late.
   if (action === 'seek' || action === 'stepFrame' || action === 'cycleSubtitleTrack' || action === 'cycleAudioTrack') return pageResponse
 
-  const backgroundResponse = await sendNetflixBackgroundApi(action, value)
+  const backgroundResponse = await sendNetflixBackgroundApi(action, value, undefined, undefined, secondarySubtitleLanguage)
   return backgroundResponse.success ? backgroundResponse : pageResponse
 }

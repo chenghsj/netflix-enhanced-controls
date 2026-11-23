@@ -1167,6 +1167,165 @@ describe('OptionsApp', () => {
     expect(chrome.permissions.request).toHaveBeenCalledTimes(1)
   })
 
+  it('configures dual subtitles from Options and keeps the language after turning them off', async () => {
+    const permission = vi.mocked(chrome.permissions.request)
+    permission.mockImplementationOnce(() => Promise.resolve(false) as never)
+    render(<OptionsApp />)
+
+    await selectShortcutCategory('Subtitles')
+    const parentRow = screen.getByRole('row', { name: 'Dual subtitles' })
+    const disclosure = within(parentRow).getByRole('button', { name: 'Dual subtitles' })
+    const nested = screen.getByRole('table', { name: 'Secondary subtitle' })
+    expect(nested).toHaveAttribute('data-nested', 'true')
+    expect(parentRow.nextElementSibling).toContainElement(nested)
+    expect(screen.queryByRole('button', { name: 'Toggle subtitles' })).not.toBeInTheDocument()
+    expect(disclosure).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(disclosure)
+    expect(disclosure).toHaveAttribute('aria-expanded', 'false')
+    expect(nested).not.toBeVisible()
+    expect(within(parentRow).getByRole('switch', { name: 'Dual subtitles' })).toBeVisible()
+
+    const search = await screen.findByRole('searchbox')
+    fireEvent.change(search, { target: { value: '雙語字幕' } })
+    const section = await screen.findByRole('row', { name: 'Dual subtitles' })
+    const toggle = within(section).getByRole('switch', { name: 'Dual subtitles' })
+    expect(within(section).getByText('V')).toBeVisible()
+    expect(within(section).getByRole('button', { name: 'Edit Dual subtitles' })).toBeVisible()
+    expect(toggle).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Edit Toggle subtitles' })).not.toBeInTheDocument()
+
+    const languageTable = screen.getByRole('table', { name: 'Secondary subtitle' })
+    expect(within(languageTable).queryByRole('combobox')).not.toBeInTheDocument()
+    fireEvent.click(within(languageTable).getByRole('button', { name: 'Edit Secondary subtitle' }))
+    const settingsDialog = await screen.findByRole('dialog', { name: 'Secondary subtitle' })
+    const picker = within(settingsDialog).getByRole('combobox', { name: 'Language' })
+    expect(picker).toHaveFocus()
+    fireEvent.click(picker)
+    const languageSearch = await screen.findByRole('textbox', { name: getCopy('en').subtitleFavorites.search })
+    fireEvent.change(languageSearch, { target: { value: '繁中' } })
+    const traditionalChinese = await screen.findByRole('radio', { name: 'Traditional Chinese (zh-Hant)' })
+    fireEvent.keyDown(languageSearch, { key: 'ArrowDown' })
+    expect(traditionalChinese).toHaveFocus()
+    fireEvent.click(traditionalChinese)
+    expect(picker).toHaveTextContent('Traditional Chinese (zh-Hant)')
+    expect(picker).toHaveAttribute('aria-expanded', 'false')
+    expect((await getSettings()).secondarySubtitleLanguage).toBeNull()
+    fireEvent.click(within(settingsDialog).getByRole('button', { name: 'Save' }))
+    await waitFor(async () => expect(await getSettings()).toMatchObject({
+      secondarySubtitleLanguage: 'zh-Hant', secondarySubtitlesEnabled: false,
+    }))
+    expect(permission).not.toHaveBeenCalled()
+
+    fireEvent.click(toggle)
+    expect(await within(section).findByRole('alert')).toHaveTextContent('Allow Netflix subtitle website access')
+    expect(toggle).not.toBeChecked()
+
+    fireEvent.click(toggle)
+    await waitFor(() => expect(toggle).toBeChecked())
+    await waitFor(async () => expect((await getSettings()).secondarySubtitlesEnabled).toBe(true))
+
+    fireEvent.click(toggle)
+    await waitFor(async () => expect(await getSettings()).toMatchObject({
+      secondarySubtitleLanguage: 'zh-Hant', secondarySubtitlesEnabled: false,
+    }))
+    expect(permission).toHaveBeenCalledTimes(2)
+
+    fireEvent.click(within(section).getByRole('button', { name: 'Edit Dual subtitles' }))
+    const editor = await screen.findByRole('dialog')
+    fireEvent.keyDown(within(editor).getByRole('group', { name: 'Record shortcut' }), { code: 'KeyG', key: 'G', shiftKey: true })
+    fireEvent.click(within(editor).getByRole('button', { name: 'Save' }))
+    await waitFor(async () => expect((await getSettings()).bindings.toggleSecondarySubtitles.key)
+      .toMatchObject({ code: 'KeyG', shift: true }))
+  })
+
+  it('finds the nested settings editor and saves the language and appearance together', async () => {
+    render(<OptionsApp />)
+    const search = await screen.findByRole('searchbox')
+    fireEvent.change(search, { target: { value: '副字幕背景不透明度' } })
+    const group = await screen.findByRole('table', { name: 'Secondary subtitle' })
+    expect(within(group).getByRole('columnheader', { name: 'Size' })).toBeVisible()
+    expect(within(group).getByRole('columnheader', { name: 'Background' })).toBeVisible()
+    expect(within(group).queryByRole('spinbutton')).not.toBeInTheDocument()
+    expect(within(group).queryByRole('combobox')).not.toBeInTheDocument()
+    const edit = within(group).getByRole('button', { name: 'Edit Secondary subtitle' })
+    fireEvent.click(edit)
+    const dialog = await screen.findByRole('dialog', { name: 'Secondary subtitle' })
+    fireEvent.click(within(dialog).getByRole('combobox', { name: 'Language' }))
+    fireEvent.change(await screen.findByRole('textbox', { name: getCopy('en').subtitleFavorites.search }), { target: { value: 'ja' } })
+    fireEvent.click(await screen.findByRole('radio', { name: 'Japanese (ja)' }))
+    const size = within(dialog).getByRole('spinbutton', { name: 'Size' })
+    const opacity = within(dialog).getByRole('spinbutton', { name: 'Background' })
+    expect(size).toHaveValue(100)
+    expect(opacity).toHaveValue(0)
+
+    fireEvent.change(size, { target: { value: '75' } })
+    fireEvent.change(opacity, { target: { value: '65' } })
+    fireEvent.blur(opacity)
+    expect(await getSettings()).toMatchObject({
+      secondarySubtitleLanguage: null, secondarySubtitleAppearance: DEFAULT_SETTINGS.secondarySubtitleAppearance,
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await waitFor(async () => expect(await getSettings()).toMatchObject({
+      secondarySubtitlesEnabled: false,
+      secondarySubtitleLanguage: 'ja',
+      secondarySubtitleAppearance: { sizePercent: 75, backgroundOpacityPercent: 65 },
+    }))
+    await waitFor(() => expect(edit).toHaveFocus())
+    expect(within(group).getByRole('cell', { name: '75%' })).toBeVisible()
+    expect(within(group).getByRole('cell', { name: '65%' })).toBeVisible()
+    expect(within(group).getByRole('cell', { name: 'Japanese (ja)' })).toBeVisible()
+    fireEvent.click(edit)
+    const reopened = await screen.findByRole('dialog', { name: 'Secondary subtitle' })
+    const reopenedPicker = within(reopened).getByRole('combobox', { name: 'Language' })
+    expect(reopenedPicker).toHaveTextContent('Japanese (ja)')
+    fireEvent.click(reopenedPicker)
+    fireEvent.change(await screen.findByRole('textbox', { name: getCopy('en').subtitleFavorites.search }), { target: { value: 'ko' } })
+    fireEvent.click(await screen.findByRole('radio', { name: 'Korean (ko)' }))
+    const savedSize = within(reopened).getByRole('spinbutton', { name: 'Size' })
+    expect(savedSize).toHaveValue(75)
+    fireEvent.change(savedSize, { target: { value: '90' } })
+    fireEvent.click(within(reopened).getByRole('button', { name: 'Cancel' }))
+    expect(await getSettings()).toMatchObject({
+      secondarySubtitleLanguage: 'ja', secondarySubtitleAppearance: { sizePercent: 75, backgroundOpacityPercent: 65 },
+    })
+    expect(chrome.permissions.request).not.toHaveBeenCalled()
+  })
+
+  it('previews and commits both secondary subtitle percentages by dragging their labels', async () => {
+    render(<OptionsApp />)
+    await selectShortcutCategory('Subtitles')
+    const group = screen.getByRole('table', { name: 'Secondary subtitle' })
+    fireEvent.click(within(group).getByRole('button', { name: 'Edit Secondary subtitle' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Secondary subtitle' })
+    const size = within(dialog).getByRole('spinbutton', { name: 'Size' })
+    const opacity = within(dialog).getByRole('spinbutton', { name: 'Background' })
+    const sizeLabel = within(dialog).getByText('Size', { selector: 'label' })
+    const opacityLabel = within(dialog).getByText('Background', { selector: 'label' })
+
+    fireEvent.pointerDown(sizeLabel, { button: 0, clientX: 220, pointerId: 1 })
+    fireEvent.pointerMove(sizeLabel, { clientX: 60, pointerId: 1 })
+    expect(size).toHaveValue(80)
+    expect((await getSettings()).secondarySubtitleAppearance.sizePercent).toBe(100)
+    fireEvent.pointerUp(sizeLabel, { clientX: 60, pointerId: 1 })
+
+    fireEvent.pointerDown(opacityLabel, { button: 0, clientX: 100, pointerId: 2 })
+    fireEvent.pointerMove(opacityLabel, { clientX: 140, pointerId: 2 })
+    expect(opacity).toHaveValue(5)
+    fireEvent.pointerCancel(opacityLabel, { pointerId: 2 })
+    expect(opacity).toHaveValue(0)
+
+    fireEvent.pointerDown(opacityLabel, { button: 0, clientX: 100, pointerId: 3 })
+    fireEvent.pointerMove(opacityLabel, { clientX: 980, pointerId: 3 })
+    expect(opacity).toHaveValue(100)
+    fireEvent.pointerUp(opacityLabel, { clientX: 980, pointerId: 3 })
+
+    expect((await getSettings()).secondarySubtitleAppearance).toEqual(DEFAULT_SETTINGS.secondarySubtitleAppearance)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+    await waitFor(async () => expect((await getSettings()).secondarySubtitleAppearance).toEqual({
+      sizePercent: 80, backgroundOpacityPercent: 100,
+    }))
+  })
+
   it('searches, orders and removes subtitle favorites across interface languages', async () => {
     await saveSettings({ ...DEFAULT_SETTINGS, locale: 'zh-TW' })
     render(<OptionsApp />)

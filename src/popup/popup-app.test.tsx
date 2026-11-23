@@ -6,6 +6,7 @@ import { registerFeatureAnnouncements } from '@/background/feature-announcements
 import { EXTERNAL_LINKS } from '@/shared/external-links'
 import { OPTIONS_PAGE_HASHES } from '@/shared/options-navigation'
 import { PLAYBACK_FOCUS_RESTORATION_MESSAGE_TYPE } from '@/shared/playback-focus-restoration'
+import { isCompatibilityDiagnosticsRequest } from '@/shared/diagnostics'
 import { DEFAULT_SETTINGS } from '@/shared/shortcut-settings'
 import { hideFeatures } from '@/shared/feature-management'
 import { getCopy, LOCALE_SHORT_LABELS } from '@/shared/i18n'
@@ -1055,6 +1056,10 @@ describe('PopupApp', () => {
     vi.mocked(chrome.tabs.sendMessage).mockImplementation(
       (_tabId, _message, optionsOrCallback, maybeCallback) => {
         const callback = typeof optionsOrCallback === 'function' ? optionsOrCallback : maybeCallback
+        if (!isCompatibilityDiagnosticsRequest(_message)) {
+          callback?.(null)
+          return
+        }
         requests += 1
         callback?.({
           contentScriptReady: true, settingsLoaded: true, enabled: true, videoFound: true,
@@ -1077,9 +1082,9 @@ describe('PopupApp', () => {
       }
       await act(async () => { await vi.advanceTimersByTimeAsync(2_000) })
       expect(within(header).queryByRole('status')).not.toBeInTheDocument()
-      expect(chrome.tabs.sendMessage).toHaveBeenCalledTimes(visitDiagnostics ? 4 : 2)
+      expect(requests).toBe(visitDiagnostics ? 4 : 2)
       await act(async () => { await vi.advanceTimersByTimeAsync(4_000) })
-      expect(chrome.tabs.sendMessage).toHaveBeenCalledTimes(visitDiagnostics ? 4 : 2)
+      expect(requests).toBe(visitDiagnostics ? 4 : 2)
     } finally {
       vi.useRealTimers()
     }

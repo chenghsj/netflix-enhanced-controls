@@ -5,6 +5,7 @@ import {
   type NetflixApiMessage,
 } from '@/shared/netflix-api'
 import { executeNetflixPageApi } from '@/shared/netflix-page-api-executor'
+import { NETFLIX_CAPTION_ACCESS_MESSAGE, NETFLIX_CAPTION_HOST_PERMISSIONS } from '@/shared/netflix-caption-permissions'
 import { normalizeSubtitleFavorites } from '@/shared/subtitle-favorites'
 import { normalizeAudioFavorites } from '@/shared/audio-favorites'
 import { requestPlaybackFocusRestoration } from '@/background/playback-focus-restoration'
@@ -28,6 +29,13 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
       windowId: message.windowId,
     }).catch(() => undefined)
     return false
+  }
+
+  if (message && typeof message === 'object' && 'type' in message && message.type === NETFLIX_CAPTION_ACCESS_MESSAGE) {
+    if (sender.id !== chrome.runtime.id || sender.frameId !== 0 || typeof sender.tab?.id !== 'number') return false
+    void chrome.permissions.contains({ origins: [...NETFLIX_CAPTION_HOST_PERMISSIONS] })
+      .then(sendResponse, () => sendResponse(false))
+    return true
   }
 
   if (message && typeof message === 'object' && 'type' in message && message.type === 'FETCH_NETFLIX_CAPTION') {
@@ -72,7 +80,9 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
         ? [apiMessage.action, apiMessage.value, normalizeSubtitleFavorites(apiMessage.subtitleFavorites)]
         : apiMessage.action === 'cycleAudioTrack'
           ? [apiMessage.action, apiMessage.value, [], normalizeAudioFavorites(apiMessage.audioFavorites)]
-          : [apiMessage.action, apiMessage.value],
+          : apiMessage.action === 'getSecondaryCaptionMetadata' || apiMessage.action === 'getSecondarySubtitleTracks'
+            ? [apiMessage.action, undefined, [], [], normalizeSubtitleFavorites([{ language: apiMessage.secondarySubtitleLanguage }])[0]?.language]
+            : [apiMessage.action, apiMessage.value],
     })
     .then(injectionResults => sendResponse({ success: true, result: injectionResults[0]?.result }))
     .catch(error =>

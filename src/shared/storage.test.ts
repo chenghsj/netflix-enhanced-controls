@@ -27,11 +27,11 @@ describe('settings storage', () => {
     expect(await getSettings()).toEqual(current)
   })
 
-  it('can rebuild an exact v34 snapshot from the shared PiP preset and numeric opacity alone', async () => {
+  it('can rebuild an exact current snapshot from the shared PiP preset and numeric opacity alone', async () => {
     const current = { ...DEFAULT_SETTINGS, pip: { ...DEFAULT_SETTINGS.pip, subtitleBackground: 72 } }
     await saveSettings(current)
     expect(lastWrite()[SETTINGS_STORAGE_KEY]).toMatchObject({
-      version: 34, pip: { subtitleBackground: 'dark', customBackgroundPercent: 72 },
+      version: current.version, pip: { subtitleBackground: 'dark', customBackgroundPercent: 72 },
     })
     await chrome.storage.sync.set({ [SETTINGS_COMPATIBILITY_KEY]: undefined })
     expect(await getSettings()).toEqual(current)
@@ -49,7 +49,8 @@ describe('settings storage', () => {
     }
     const old = {
       ...current, version: 33, subtitleBackground: undefined, subtitleBackgroundCycle: undefined,
-      bindings: Object.fromEntries(Object.entries(current.bindings).filter(([action]) => action !== 'cycleSubtitleBackground')),
+      secondarySubtitlesEnabled: undefined, secondarySubtitleLanguage: undefined, secondarySubtitleAppearance: undefined,
+      bindings: Object.fromEntries(Object.entries(current.bindings).filter(([action]) => action !== 'cycleSubtitleBackground' && action !== 'toggleSecondarySubtitles')),
       spaceHold: current.holdSpeed, subtitlePractice: current.subtitleNavigation,
     }
     expect(bytes(SETTINGS_STORAGE_KEY, old)).toBeLessThanOrEqual(8192)
@@ -87,7 +88,7 @@ describe('settings storage', () => {
     boundary.bindings.mute.key.key += 'a'.repeat(8192 - functionalBytes())
     await expect(saveSettings(boundary)).resolves.toEqual(boundary)
     expect(functionalBytes()).toBe(8192)
-    expect(lastWrite()[SETTINGS_STORAGE_KEY]).toMatchObject({ version: 34 })
+    expect(lastWrite()[SETTINGS_STORAGE_KEY]).toMatchObject({ version: boundary.version })
 
     // One more byte switches the shared item to v33. Fill the remaining
     // space in that representation before testing the hard sync limit.
@@ -139,6 +140,7 @@ describe('settings storage', () => {
     expect(vi.mocked(chrome.storage.sync.set)).toHaveBeenCalledWith(
       {
         shortcutLegacyPipPresetSelected: true,
+        shortcutSettingsCompatibilityV34: expect.objectContaining({ version: 34, holdSpeed: settings.holdSpeed }),
         shortcutSettingsCompatibilityV33: expect.objectContaining({ version: 33, holdSpeed: settings.holdSpeed }),
         [UI_STYLE_STORAGE_KEY]: settings.uiStyle,
         [SETTINGS_COMPATIBILITY_KEY]: settings,

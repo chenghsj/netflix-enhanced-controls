@@ -1,3 +1,5 @@
+import { readWebVttCues, type SubtitleTiming } from './netflix-subtitles'
+export type { SubtitleTiming } from './netflix-subtitles'
 import { SUBTITLE_NAVIGATION_ACTIONS, type KeyBinding, type ShortcutBinding, type Locale } from './shortcut-types'
 
 export const SUBTITLE_NAVIGATION_COPY: Record<Locale, { title: string; description: string; requiresEnabled: string; goToGeneralSettings: string; resetAll: string; enabled: string; previous: string; next: string; replay: string; replayHint: string; playback: string; loading: string; unavailable: string; boundary: string }> = {
@@ -189,27 +191,12 @@ import type { SubtitleNavigationAction } from './shortcut-types'
 export type { SubtitleNavigationAction } from './shortcut-types'
 type DefaultSubtitleNavigationBindings = Record<Exclude<SubtitleNavigationAction, 'replay'>, ShortcutBinding & { key: KeyBinding }> & { replay: ShortcutBinding }
 export const DEFAULT_SUBTITLE_NAVIGATION_BINDINGS = Object.fromEntries(SUBTITLE_NAVIGATION_ACTIONS.map((action, index) => [action, { enabled: action !== 'replay', key: action === 'replay' ? null : { code: ['KeyA', 'KeyD', 'KeyS', 'KeyW'][index], key: ['a', 'd', 's', 'w'][index], ctrl: false, alt: false, shift: false, meta: false } }])) as DefaultSubtitleNavigationBindings
-export type SubtitleTiming = { startMs: number; endMs: number }
-
 export function subtitleTimings(input: string): SubtitleTiming[] {
-  const parseTimestamp = (raw: string) => {
-    const match = raw.trim().match(/^(?:(\d+):)?([0-5]?\d):([0-5]\d)\.(\d{3})$/)
-    return match ? ((Number(match[1] ?? 0) * 60 + Number(match[2])) * 60 + Number(match[3])) * 1000 + Number(match[4]) : null
-  }
-  const timings = input.replace(/\r/g, '').split(/\n\s*\n/).flatMap(block => {
-    const lines = block.trim().split('\n')
-    const timingLine = lines.findIndex(line => line.includes('-->'))
-    if (timingLine < 0 || !lines.slice(timingLine + 1).join('').trim()) return []
-    const [start, end] = lines[timingLine].split('-->')
-    const startMs = parseTimestamp(start)
-    const endMs = parseTimestamp(end?.trim().split(/\s+/)[0] ?? '')
-    if (startMs === null || endMs === null || endMs <= startMs) return []
-    return [{ startMs, endMs }]
-  })
+  const timings = readWebVttCues(input, text => text)
   const byStart = new Map<number, SubtitleTiming>()
-  for (const timing of timings) {
-    const existing = byStart.get(timing.startMs)
-    if (!existing || timing.endMs > existing.endMs) byStart.set(timing.startMs, timing)
+  for (const { startMs, endMs } of timings) {
+    const existing = byStart.get(startMs)
+    if (!existing || endMs > existing.endMs) byStart.set(startMs, { startMs, endMs })
   }
   return [...byStart.values()].sort((a, b) => a.startMs - b.startMs)
 }

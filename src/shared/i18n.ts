@@ -1,3 +1,4 @@
+import { SECONDARY_SUBTITLES_COPY } from './secondary-subtitles-copy'
 import type { Locale, BuiltinShortcutAction } from '@/shared/shortcut-types'
 import { DE_COPY, FR_COPY, ID_COPY } from './i18n-fr-de-id'
 import { EXTENSION_NAME } from './extension-name'
@@ -447,6 +448,7 @@ export const COPY: Record<Locale, Copy> = {
       volumeDown: 'Volume down',
       mute: 'Mute',
       toggleSubtitles: 'Toggle subtitles',
+      toggleSecondarySubtitles: SECONDARY_SUBTITLES_COPY['en'].title,
       cycleSubtitleTrack: 'Next subtitle language',
       previousSubtitleTrack: 'Previous subtitle language',
       cycleSubtitleSize: 'Cycle subtitle size',
@@ -673,6 +675,7 @@ export const COPY: Record<Locale, Copy> = {
       volumeDown: '降低音量',
       mute: '靜音',
       toggleSubtitles: '開啟／關閉字幕',
+      toggleSecondarySubtitles: SECONDARY_SUBTITLES_COPY['zh-TW'].title,
       cycleSubtitleTrack: '切換到下一個字幕語言',
       previousSubtitleTrack: '切換到上一個字幕語言',
       cycleSubtitleSize: '切換字幕大小',
@@ -903,6 +906,7 @@ export const COPY: Record<Locale, Copy> = {
       volumeDown: '降低音量',
       mute: '静音',
       toggleSubtitles: '开启／关闭字幕',
+      toggleSecondarySubtitles: SECONDARY_SUBTITLES_COPY['zh-CN'].title,
       cycleSubtitleTrack: '切换到下一个字幕语言',
       previousSubtitleTrack: '切换到上一个字幕语言',
       cycleSubtitleSize: '切换字幕大小',
@@ -1136,6 +1140,7 @@ export const COPY: Record<Locale, Copy> = {
       volumeDown: '音量を下げる',
       mute: 'ミュート',
       toggleSubtitles: '字幕のオン／オフ',
+      toggleSecondarySubtitles: SECONDARY_SUBTITLES_COPY['ja'].title,
       cycleSubtitleTrack: '次の字幕言語',
       previousSubtitleTrack: '前の字幕言語',
       cycleSubtitleSize: '字幕サイズを切り替え',
@@ -1368,6 +1373,7 @@ export const COPY: Record<Locale, Copy> = {
       volumeDown: '볼륨 내리기',
       mute: '음소거',
       toggleSubtitles: '자막 켜기/끄기',
+      toggleSecondarySubtitles: SECONDARY_SUBTITLES_COPY['ko'].title,
       cycleSubtitleTrack: '다음 자막 언어',
       previousSubtitleTrack: '이전 자막 언어',
       cycleSubtitleSize: '자막 크기 전환',
@@ -1599,6 +1605,7 @@ export const COPY: Record<Locale, Copy> = {
       volumeDown: 'Bajar volumen',
       mute: 'Silenciar',
       toggleSubtitles: 'Activar o desactivar subtítulos',
+      toggleSecondarySubtitles: SECONDARY_SUBTITLES_COPY['es'].title,
       cycleSubtitleTrack: 'Siguiente idioma de subtítulos',
       previousSubtitleTrack: 'Idioma de subtítulos anterior',
       cycleSubtitleSize: 'Cambiar tamaño de subtítulos',
@@ -1826,6 +1833,7 @@ export const COPY: Record<Locale, Copy> = {
       volumeDown: 'Diminuir volume',
       mute: 'Silenciar',
       toggleSubtitles: 'Ativar ou desativar legendas',
+      toggleSecondarySubtitles: SECONDARY_SUBTITLES_COPY['pt-BR'].title,
       cycleSubtitleTrack: 'Próximo idioma de legendas',
       previousSubtitleTrack: 'Idioma de legendas anterior',
       cycleSubtitleSize: 'Alternar tamanho das legendas',

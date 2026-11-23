@@ -20,6 +20,7 @@ export const DEFAULT_KEY_BINDINGS: Record<BuiltinShortcutAction, KeyBinding> = {
   volumeDown: { code: 'ArrowDown', key: 'ArrowDown', ctrl: false, alt: false, shift: false, meta: false },
   mute: { code: 'KeyM', key: 'm', ctrl: false, alt: false, shift: false, meta: false },
   toggleSubtitles: { code: 'KeyC', key: 'c', ctrl: false, alt: false, shift: false, meta: false },
+  toggleSecondarySubtitles: { code: 'KeyV', key: 'V', ctrl: false, alt: false, shift: true, meta: false },
   cycleSubtitleTrack: { code: 'KeyX', key: 'X', ctrl: false, alt: false, shift: true, meta: false },
   previousSubtitleTrack: { code: 'KeyZ', key: 'Z', ctrl: false, alt: false, shift: true, meta: false },
   previousAudioTrack: { code: 'KeyA', key: 'A', ctrl: false, alt: false, shift: true, meta: false },

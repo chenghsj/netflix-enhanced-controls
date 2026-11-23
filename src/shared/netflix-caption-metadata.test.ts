@@ -166,3 +166,66 @@ it('matches internal tracks across id and new_track_id and rejects forced narrat
   expect(() => getCaptionMetadata()).toThrow('track')
   expect(() => getCaptionMetadata('getCaptionSelection')).toThrow('track')
 })
+
+it('reads an unselected language without changing the currently selected subtitle', () => {
+  window.history.replaceState(null, '', '/watch/123')
+  const main = { trackId: 'main', bcp47: 'ja' }
+  const secondary = { trackId: 'secondary', bcp47: 'zh-Hant' }
+  const forced = { trackId: 'forced', bcp47: 'en', rawTrackType: 'FORCED_NARRATIVE' }
+  const url = 'https://subtitle.nflxvideo.net/secondary.xml'
+  const player = {
+    getCurrentTime: () => 10_000,
+    getTextTrack: vi.fn<() => typeof main & { isNoneTrack?: boolean }>(() => main),
+    getTextTrackList: () => [main, secondary, forced],
+    setTextTrack: vi.fn(),
+    internalTracks: [{ new_track_id: secondary.trackId, ttDownloadables: { 'imsc1.1': { url } } }],
+  }
+  vi.stubGlobal('netflix', {
+    appContext: { state: { playerApp: { getAPI: () => ({
+      videoPlayer: { getAllPlayerSessionIds: () => ['session'], getVideoPlayerBySessionId: () => player },
+    }) } } },
+  })
+  const injected = Function(`return (${executeNetflixPageApi.toString()})`)() as typeof executeNetflixPageApi
+  expect(injected('getSecondarySubtitleTracks').secondarySubtitleTracks).toEqual({
+    watchId: '123', sessionId: 'session', languages: ['zh-Hant'], primaryLanguage: 'ja', primaryEnabled: true, resolvedLanguage: null,
+  })
+  expect(injected('getSecondaryCaptionMetadata', undefined, [], [], 'zh-Hant').captionMetadata)
+    .toMatchObject({ key: '123:session:secondary', url })
+  expect(injected('getSecondaryCaptionMetadata', undefined, [], [], 'ja')).toMatchObject({ error: 'track' })
+  player.getTextTrack.mockReturnValue({ trackId: 'off', bcp47: 'und', isNoneTrack: true })
+  expect(injected('getSecondaryCaptionMetadata', undefined, [], [], 'zh-Hant')).toMatchObject({ error: 'track' })
+  expect(player.setTextTrack).not.toHaveBeenCalled()
+})
+
+it.each([
+  ['en', ['en-US', 'en'], 'en'],
+  ['en', ['en-US'], 'en-US'],
+  ['en-US', ['en-GB', 'en'], 'en'],
+  ['en-US', ['en-GB'], null],
+  ['zh-Hant', ['zh-Hans', 'zh-TW'], 'zh-TW'],
+  ['zh-TW', ['zh-Hans', 'zh-Hant'], 'zh-Hant'],
+  ['zh-TW', ['zh-Hans'], null],
+  ['ja', ['ja-JP'], null],
+] as const)('resolves %s from %j consistently for availability and download', (preference, languages, resolved) => {
+  window.history.replaceState(null, '', '/watch/123')
+  const main = { trackId: 'main', bcp47: 'ja' }
+  const tracks = languages.map(language => ({
+    trackId: language, bcp47: language, url: `https://subtitle.nflxvideo.net/${language}.vtt`,
+  }))
+  const player = {
+    getCurrentTime: () => 10_000,
+    getTextTrack: () => main,
+    getTextTrackList: () => [main, ...tracks],
+  }
+  vi.stubGlobal('netflix', {
+    appContext: { state: { playerApp: { getAPI: () => ({
+      videoPlayer: { getAllPlayerSessionIds: () => ['session'], getVideoPlayerBySessionId: () => player },
+    }) } } },
+  })
+  const injected = Function(`return (${executeNetflixPageApi.toString()})`)() as typeof executeNetflixPageApi
+  expect(injected('getSecondarySubtitleTracks', undefined, [], [], preference).secondarySubtitleTracks)
+    .toMatchObject({ languages, resolvedLanguage: resolved })
+  const metadata = injected('getSecondaryCaptionMetadata', undefined, [], [], preference)
+  if (resolved) expect(metadata.captionMetadata?.key).toBe(`123:session:${resolved}`)
+  else expect(metadata.error).toBe('track')
+})

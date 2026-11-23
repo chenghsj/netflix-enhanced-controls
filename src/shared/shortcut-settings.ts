@@ -1,8 +1,8 @@
 import { getBrowserCapabilities, isShortcutSupported } from './browser-capabilities'
 import { DEFAULT_SUBTITLE_BACKGROUND_CYCLE, isSubtitleBackground, isSubtitleBackgroundCycle, migrateSubtitleBackgroundCycle } from './subtitle-background'
-import { DEFAULT_SUBTITLE_SIZE_CYCLE, isSubtitleSize, isSubtitleSizeList, isSubtitleSizeShortcut } from './subtitle-size-shortcuts'
+import { DEFAULT_SUBTITLE_SIZE_CYCLE, isSubtitleSize, isSubtitleSizeList, isSubtitleSizePercent, isSubtitleSizeShortcut } from './subtitle-size-shortcuts'
 import { isPreferredSpeedShortcut, PREFERRED_SPEED_LIMITS } from './preferred-speed-shortcuts'
-import { getFeatureGroupActions, MANAGED_FEATURE_GROUPS, MANAGED_FAVORITES_FEATURES, type ManagedFeatureGroup, type ManagedFavoritesFeature } from './feature-management'
+import { featureId, getFeatureGroupActions, MANAGED_FEATURE_GROUPS, MANAGED_FAVORITES_FEATURES, SECONDARY_SUBTITLE_TARGET, type ManagedFeatureGroup, type ManagedFavoritesFeature } from './feature-management'
 import { DEFAULT_UI_STYLE, isUiStyle } from './ui-styles'
 import { DEFAULT_SUBTITLE_NAVIGATION_BINDINGS } from './subtitle-navigation'
 import { normalizeSubtitleFavorites, sameSubtitleFavorite } from './subtitle-favorites'
@@ -24,6 +24,7 @@ import {
   type BuiltinShortcutAction,
   type ShortcutBinding,
   type ShortcutSettings,
+  type SecondarySubtitleAppearance,
   type SubtitleNavigationSettings,
   type HoldSpeedSettings,
   type SpeedSettings,
@@ -68,7 +69,15 @@ export const DEFAULT_PIP_SETTINGS: PipSettings = {
   subtitleBackground: 'translucent',
 }
 
-export const SHORTCUT_SETTINGS_VERSION = 34
+export const DEFAULT_SECONDARY_SUBTITLE_APPEARANCE: SecondarySubtitleAppearance = {
+  sizePercent: 100,
+  backgroundOpacityPercent: 0,
+}
+
+const isBackgroundOpacityPercent = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 100
+
+export const SHORTCUT_SETTINGS_VERSION = 35
 export const MIN_SETTINGS_BACKUP_VERSION = 8
 
 const SHORTCUT_BINDING_MIGRATIONS: Partial<Record<ShortcutAction, {
@@ -76,6 +85,7 @@ const SHORTCUT_BINDING_MIGRATIONS: Partial<Record<ShortcutAction, {
   ignoreDisabledBindings: boolean
 }>> = {
   toggleSubtitles: { introducedIn: 9, ignoreDisabledBindings: false },
+  toggleSecondarySubtitles: { introducedIn: 35, ignoreDisabledBindings: true },
   setPreferredSpeed: { introducedIn: 10, ignoreDisabledBindings: false },
   cycleSubtitleTrack: { introducedIn: 16, ignoreDisabledBindings: true },
   previousSubtitleTrack: { introducedIn: 18, ignoreDisabledBindings: true },
@@ -89,7 +99,7 @@ const SHORTCUT_BINDING_MIGRATIONS: Partial<Record<ShortcutAction, {
   nextAudioTrack: { introducedIn: 26, ignoreDisabledBindings: true },
 }
 
-const V33_SHORTCUT_ACTIONS = SHORTCUT_ACTIONS.filter(action => action !== 'cycleSubtitleBackground')
+const V33_SHORTCUT_ACTIONS = SHORTCUT_ACTIONS.filter(action => action !== 'cycleSubtitleBackground' && action !== 'toggleSecondarySubtitles')
 const V25_SHORTCUT_ACTIONS = V33_SHORTCUT_ACTIONS.filter(action =>
   action !== 'previousFrame' && action !== 'nextFrame' && action !== 'previousAudioTrack' && action !== 'nextAudioTrack')
 const V21_SHORTCUT_ACTIONS = V25_SHORTCUT_ACTIONS.filter(action => action !== 'previousEpisode' && action !== 'nextEpisode')
@@ -126,6 +136,7 @@ const SETTINGS_ACTIONS_BY_VERSION: Record<number, readonly ShortcutAction[]> = {
   32: V33_SHORTCUT_ACTIONS,
   33: V33_SHORTCUT_ACTIONS,
   34: SHORTCUT_ACTIONS,
+  35: SHORTCUT_ACTIONS,
 }
 
 export const LEGACY_PICTURE_IN_PICTURE_BINDING = {
@@ -153,6 +164,9 @@ export const DEFAULT_SETTINGS: DefaultShortcutSettings = {
   speed: DEFAULT_SPEED_SETTINGS,
   preferredSpeedShortcuts: [],
   subtitleNavigation: { enabled: false, bindings: DEFAULT_SUBTITLE_NAVIGATION_BINDINGS },
+  secondarySubtitlesEnabled: false,
+  secondarySubtitleLanguage: null,
+  secondarySubtitleAppearance: DEFAULT_SECONDARY_SUBTITLE_APPEARANCE,
   subtitleFavorites: [],
   audioFavorites: [],
   subtitleSize: 'medium',
@@ -405,7 +419,8 @@ const hasMigratedDefaultConflict = (
   if (rawBindings[action] !== undefined) return false
   const migration = SHORTCUT_BINDING_MIGRATIONS[action]
   if (!migration) return false
-  const introducesBinding = sourceVersion < migration.introducedIn
+  const introducesBinding = sourceVersion < migration.introducedIn ||
+    (action === 'cycleSubtitleBackground' && rawBindings.toggleSecondarySubtitles !== undefined)
   if (!introducesBinding) return false
 
   const supportedBindings = Object.entries(rawBindings)
@@ -434,6 +449,8 @@ export const normalizeSettings = (raw: unknown): ShortcutSettings => {
       ? (source.bindings as RawShortcutBindings)
       : {}
   const legacySpeed = source.speed as Partial<SpeedSettings & { hold?: unknown }> | undefined
+  const secondarySubtitleLanguage = normalizeSubtitleFavorites([{ language: source.secondarySubtitleLanguage }])[0]?.language ?? null
+  const appearance = source.secondarySubtitleAppearance
   const { supportsSubtitlePreservingPip } = getBrowserCapabilities()
 
   const bindings = Object.fromEntries(
@@ -509,24 +526,26 @@ export const normalizeSettings = (raw: unknown): ShortcutSettings => {
     bindings[shortcut.id] = { enabled: binding.enabled === true, key: binding.key, ...normalizedAdditionalKeys(binding, binding.key) }
   }
 
+  const hiddenFeatures = Array.isArray(source.hiddenFeatures) ? [...new Set(source.hiddenFeatures.filter(id => {
+    if (id === 'holdSpeed') return source.holdSpeed?.enabled === false
+    if (typeof id !== 'string') return false
+    if (MANAGED_FAVORITES_FEATURES.includes(id as ManagedFavoritesFeature)) return true
+    if (id.startsWith('group:') && MANAGED_FEATURE_GROUPS.includes(id.slice(6) as ManagedFeatureGroup)) {
+      return getFeatureGroupActions({ seekShortcuts, preferredSpeedShortcuts }, id.slice(6) as ManagedFeatureGroup)
+        .every(action => bindings[action]?.enabled === false && source.hiddenFeatures!.includes(`general:${action}`))
+    }
+    if (id.startsWith('general:')) return bindings[id.slice(8) as ShortcutAction]?.enabled === false
+    if (id.startsWith('subtitleNavigation:')) {
+      const action = id.slice(19) as keyof SubtitleNavigationSettings['bindings']
+      return SUBTITLE_NAVIGATION_ACTIONS.includes(action) && subtitleNavigation?.bindings?.[action]?.enabled === false
+    }
+    return false
+  }))] : []
+
   return {
     version: SHORTCUT_SETTINGS_VERSION,
     enabled: typeof source.enabled === 'boolean' ? source.enabled : DEFAULT_SETTINGS.enabled,
-    hiddenFeatures: Array.isArray(source.hiddenFeatures) ? [...new Set(source.hiddenFeatures.filter(id => {
-      if (id === 'holdSpeed') return source.holdSpeed?.enabled === false
-      if (typeof id !== 'string') return false
-      if (MANAGED_FAVORITES_FEATURES.includes(id as ManagedFavoritesFeature)) return true
-      if (id.startsWith('group:') && MANAGED_FEATURE_GROUPS.includes(id.slice(6) as ManagedFeatureGroup)) {
-        return getFeatureGroupActions({ seekShortcuts, preferredSpeedShortcuts }, id.slice(6) as ManagedFeatureGroup)
-          .every(action => bindings[action]?.enabled === false && source.hiddenFeatures!.includes(`general:${action}`))
-      }
-      if (id.startsWith('general:')) return bindings[id.slice(8) as ShortcutAction]?.enabled === false
-      if (id.startsWith('subtitleNavigation:')) {
-        const action = id.slice(19) as keyof SubtitleNavigationSettings['bindings']
-        return SUBTITLE_NAVIGATION_ACTIONS.includes(action) && subtitleNavigation?.bindings?.[action]?.enabled === false
-      }
-      return false
-    }))] : [],
+    hiddenFeatures,
     locale:
       typeof source.locale === 'string' && isLocalePreference(source.locale)
         ? source.locale
@@ -547,6 +566,16 @@ export const normalizeSettings = (raw: unknown): ShortcutSettings => {
     },
     speed: normalizeSpeedSettings(source.speed),
     preferredSpeedShortcuts,
+    // Earlier builds used a selected language as the enable setting.
+    secondarySubtitlesEnabled: secondarySubtitleLanguage !== null &&
+      !hiddenFeatures.includes(featureId(SECONDARY_SUBTITLE_TARGET)) &&
+      (source.secondarySubtitlesEnabled === undefined || source.secondarySubtitlesEnabled === true),
+    secondarySubtitleLanguage,
+    secondarySubtitleAppearance: {
+      sizePercent: isSubtitleSizePercent(appearance?.sizePercent) ? appearance.sizePercent : DEFAULT_SECONDARY_SUBTITLE_APPEARANCE.sizePercent,
+      backgroundOpacityPercent: isBackgroundOpacityPercent(appearance?.backgroundOpacityPercent)
+        ? appearance.backgroundOpacityPercent : DEFAULT_SECONDARY_SUBTITLE_APPEARANCE.backgroundOpacityPercent,
+    },
     subtitleFavorites: normalizeSubtitleFavorites(source.subtitleFavorites),
     audioFavorites: normalizeAudioFavorites(source.audioFavorites),
     subtitleSize: isSubtitleSize(source.subtitleSize)
@@ -593,7 +622,6 @@ const isCurrentSettingsNormalized = (
   if (!additionalKeysUnchanged) return false
 
   return (
-    settings.version === normalized.version &&
     settings.enabled === normalized.enabled &&
     settings.hiddenFeatures.length === normalized.hiddenFeatures.length &&
     settings.hiddenFeatures.every((id, index) => id === normalized.hiddenFeatures[index]) &&
@@ -669,11 +697,32 @@ const isCurrentSettingsNormalized = (
   )
 }
 
-// Backup content is strict for the current version, but supported legacy content
-// is migrated. Callers must not normalize before this check: that repairs missing
-// fields and would let an incomplete backup overwrite saved preferences.
-export const parseSettingsForBackup = (
-  raw: Record<string, unknown>
+function areSecondarySubtitleSettingsNormalized(
+  raw: Record<string, unknown>,
+  settings: ShortcutSettings,
+  allowEarlyV34Storage: boolean,
+): boolean {
+  const enabled = raw.secondarySubtitlesEnabled
+  const language = raw.secondarySubtitleLanguage
+  const appearance = raw.secondarySubtitleAppearance
+  const matches = (value: unknown, normalized: unknown) =>
+    value === normalized || (allowEarlyV34Storage && value === undefined)
+
+  // Early v34 builds could leave the playback setting on after hiding the row.
+  const wasEnabledWhileHidden = allowEarlyV34Storage && enabled === true &&
+    settings.secondarySubtitleLanguage !== null && settings.hiddenFeatures.includes(featureId(SECONDARY_SUBTITLE_TARGET))
+
+  if (!matches(enabled, settings.secondarySubtitlesEnabled) && !wasEnabledWhileHidden) return false
+  if (!matches(language, settings.secondarySubtitleLanguage)) return false
+  if (allowEarlyV34Storage && appearance === undefined) return true
+  return isRecord(appearance) &&
+    appearance.sizePercent === settings.secondarySubtitleAppearance.sizePercent &&
+    appearance.backgroundOpacityPercent === settings.secondarySubtitleAppearance.backgroundOpacityPercent
+}
+
+const parseSettings = (
+  raw: Record<string, unknown>,
+  source: 'backup' | 'storage',
 ):
   | { ok: true; settingsVersion: number; settings: ShortcutSettings }
   | { ok: false; error: 'invalidSettingsVersion' | 'unsupportedSettingsVersion' | 'invalidSettings' } => {
@@ -684,15 +733,42 @@ export const parseSettingsForBackup = (
   if (version < MIN_SETTINGS_BACKUP_VERSION || version > SHORTCUT_SETTINGS_VERSION) {
     return { ok: false, error: 'unsupportedSettingsVersion' }
   }
-  if (version === 34) {
+  // v34 shipped background controls, while early dual-subtitle builds used
+  // the same version independently. Only fill an entirely absent feature.
+  if (version === 34 && isRecord(raw.bindings)) {
+    if (!('toggleSecondarySubtitles' in raw.bindings) && !('secondarySubtitlesEnabled' in raw) &&
+      !('secondarySubtitleLanguage' in raw) && !('secondarySubtitleAppearance' in raw)) {
+      const defaults = normalizeSettings(raw)
+      raw = {
+        ...raw, secondarySubtitlesEnabled: false, secondarySubtitleLanguage: null,
+        secondarySubtitleAppearance: DEFAULT_SECONDARY_SUBTITLE_APPEARANCE,
+        bindings: { ...raw.bindings, toggleSecondarySubtitles: defaults.bindings.toggleSecondarySubtitles },
+      }
+    } else if (!('cycleSubtitleBackground' in raw.bindings) && !('subtitleBackground' in raw) && !('subtitleBackgroundCycle' in raw)) {
+      const defaults = normalizeSettings(raw)
+      raw = {
+        ...raw, subtitleBackground: defaults.subtitleBackground, subtitleBackgroundCycle: defaults.subtitleBackgroundCycle,
+        bindings: { ...raw.bindings, cycleSubtitleBackground: defaults.bindings.cycleSubtitleBackground },
+      }
+    }
+  }
+  if (version >= 34) {
     raw = { ...raw, subtitleBackgroundCycle: migrateSubtitleBackgroundCycle(raw.subtitleBackgroundCycle) }
   }
   if (!isCompleteSettingsForBackup(raw, version)) {
     return { ok: false, error: 'invalidSettings' }
   }
   const settings = normalizeSettings(raw)
-  if (version === SHORTCUT_SETTINGS_VERSION && !isCurrentSettingsNormalized(raw, settings)) {
-    return { ok: false, error: 'invalidSettings' }
+  if (version >= 34) {
+    const allowEarlyV34Storage = source === 'storage' && version === 34
+    if (!areSecondarySubtitleSettingsNormalized(raw, settings, allowEarlyV34Storage) ||
+      !isCurrentSettingsNormalized(raw, settings)) {
+      return { ok: false, error: 'invalidSettings' }
+    }
   }
   return { ok: true, settingsVersion: version, settings }
 }
+
+// Validate backups as supplied so missing values cannot overwrite saved settings.
+export const parseSettingsForBackup = (raw: Record<string, unknown>) => parseSettings(raw, 'backup')
+export const parseSettingsForRecovery = (raw: Record<string, unknown>) => parseSettings(raw, 'storage')

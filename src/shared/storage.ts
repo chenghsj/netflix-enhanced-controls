@@ -1,14 +1,15 @@
-import { DEFAULT_SETTINGS, normalizeSettings, parseSettingsForBackup, SHORTCUT_SETTINGS_VERSION } from '@/shared/shortcut-settings'
+import { DEFAULT_SETTINGS, normalizeSettings, parseSettingsForBackup, parseSettingsForRecovery, SHORTCUT_SETTINGS_VERSION } from '@/shared/shortcut-settings'
 import type { ShortcutSettings, SubtitleBackgroundPreset, UiStyle } from '@/shared/shortcut-types'
 import { isSubtitleBackgroundPercent } from '@/shared/subtitle-background'
 import { isUiStyle } from '@/shared/ui-styles'
 import { resolveLocalePreference } from '@/shared/browser-locale'
 import { getCopy } from '@/shared/i18n'
-import { recoverCompatibleSettings, splitBackgroundSettings } from '@/shared/settings-compatibility'
+import { recoverCompatibleSettings, splitBackgroundSettings, splitSecondarySettings } from '@/shared/settings-compatibility'
 import { fitsSyncItem, pipSyncPreset, SETTINGS_STORAGE_KEY, settingsForStorage } from '@/shared/settings-storage-format'
 
 export { SETTINGS_STORAGE_KEY }
-export const SETTINGS_COMPATIBILITY_KEY = 'shortcutSettingsCompatibilityV34'
+export const SETTINGS_COMPATIBILITY_KEY = 'shortcutSettingsCompatibilityV35'
+const V34_SETTINGS_COMPATIBILITY_KEY = 'shortcutSettingsCompatibilityV34'
 const V33_SETTINGS_COMPATIBILITY_KEY = 'shortcutSettingsCompatibilityV33'
 const LEGACY_SETTINGS_COMPATIBILITY_KEY = 'shortcutSettingsCompatibility'
 const LEGACY_PIP_PRESET_KEY = 'shortcutLegacyPipPresetSelected'
@@ -18,6 +19,7 @@ type StorageValues = Record<string, unknown>
 type SettingsSnapshot = {
   functional?: unknown
   compatibility?: unknown
+  v34Compatibility?: unknown
   v33Compatibility?: unknown
   legacyCompatibility?: unknown
   legacyPipPreset?: unknown
@@ -28,6 +30,7 @@ type SettingsSnapshot = {
 const storageFields = [
   { area: 'sync', key: SETTINGS_STORAGE_KEY, field: 'functional' },
   { area: 'sync', key: SETTINGS_COMPATIBILITY_KEY, field: 'compatibility' },
+  { area: 'sync', key: V34_SETTINGS_COMPATIBILITY_KEY, field: 'v34Compatibility' },
   { area: 'sync', key: V33_SETTINGS_COMPATIBILITY_KEY, field: 'v33Compatibility' },
   { area: 'sync', key: LEGACY_SETTINGS_COMPATIBILITY_KEY, field: 'legacyCompatibility' },
   { area: 'sync', key: LEGACY_PIP_PRESET_KEY, field: 'legacyPipPreset' },
@@ -71,6 +74,7 @@ const readSnapshot = async (): Promise<SettingsSnapshot> => {
     return {
       functional: sync[SETTINGS_STORAGE_KEY],
       compatibility: sync[SETTINGS_COMPATIBILITY_KEY],
+      v34Compatibility: sync[V34_SETTINGS_COMPATIBILITY_KEY],
       v33Compatibility: sync[V33_SETTINGS_COMPATIBILITY_KEY],
       legacyCompatibility: sync[LEGACY_SETTINGS_COMPATIBILITY_KEY],
       legacyPipPreset: sync[LEGACY_PIP_PRESET_KEY],
@@ -85,6 +89,7 @@ const readSnapshot = async (): Promise<SettingsSnapshot> => {
   return {
     functional: sync[SETTINGS_STORAGE_KEY],
     compatibility: sync[SETTINGS_COMPATIBILITY_KEY],
+    v34Compatibility: sync[V34_SETTINGS_COMPATIBILITY_KEY],
     v33Compatibility: sync[V33_SETTINGS_COMPATIBILITY_KEY],
     legacyCompatibility: sync[LEGACY_SETTINGS_COMPATIBILITY_KEY],
     legacyPipPreset: sync[LEGACY_PIP_PRESET_KEY],
@@ -130,10 +135,33 @@ const pipFallbackForRead = (marker: unknown): SubtitleBackgroundPreset | null =>
 const isV34Projection = (value: unknown) =>
   value && typeof value === 'object' && 'projectedByV34' in value && value.projectedByV34 === true
 
+// A near-full v33 installation can fit the shared record with aliases but
+// exceed the per-item quota on the new snapshot. Keep that snapshot complete
+// by omitting repeated binding field names only when necessary.
+const encodeCompatibility = (settings: ShortcutSettings) => {
+  if (fitsSyncItem(SETTINGS_COMPATIBILITY_KEY, settings)) return settings
+  const { bindings, ...rest } = settings
+  return { ...rest, bindingRows: Object.entries(bindings).map(([id, b]) => [id, b.enabled, b.key, ...(b.additionalKeys ?? [])]) }
+}
+
+const decodeCompatibility = (value: unknown) => {
+  if (!value || typeof value !== 'object' || !('bindingRows' in value) || !Array.isArray(value.bindingRows)) return value
+  const { bindingRows, ...settings } = value
+  if (!bindingRows.every(row => Array.isArray(row) && typeof row[0] === 'string' && row.length >= 3)) return undefined
+  const bindings = Object.fromEntries(bindingRows.map(([id, enabled, key, ...additionalKeys]) =>
+    [id, additionalKeys.length ? { enabled, key, additionalKeys } : { enabled, key }]))
+  return { ...settings, bindings }
+}
+
 const compatibilityForRead = (snapshot: SettingsSnapshot) => {
-  const { compatibility, v33Compatibility, legacyCompatibility } = snapshot
+  const { v34Compatibility, v33Compatibility, legacyCompatibility } = snapshot
+  let compatibility = decodeCompatibility(snapshot.compatibility) ?? v34Compatibility
   if (!compatibility) return v33Compatibility ?? legacyCompatibility
   const raw = snapshot.functional as Partial<ShortcutSettings> | undefined
+  if (raw && (raw.version ?? 1) < 34 && snapshot.compatibility && v34Compatibility && typeof v34Compatibility === 'object' &&
+    !('projectedByV35' in v34Compatibility) && parseSettingsForRecovery(v34Compatibility as Record<string, unknown>).ok) {
+    compatibility = recoverCompatibleSettings(v34Compatibility, compatibility)
+  }
   if (raw && (raw.version ?? 1) < 33 && v33Compatibility && typeof v33Compatibility === 'object' &&
     !isV34Projection(v33Compatibility)) {
     const previous = parseSettingsForBackup(v33Compatibility as Record<string, unknown>)
@@ -148,7 +176,7 @@ const compatibilityForRead = (snapshot: SettingsSnapshot) => {
 const decodeSyncSettings = (raw: unknown) => {
   const settings = raw as Partial<ShortcutSettings> | undefined
   const pip = settings?.pip
-  if (settings?.version !== 34 || !pip || typeof pip !== 'object' || !('customBackgroundPercent' in pip)) return raw
+  if ((settings?.version ?? 1) < 34 || !pip || typeof pip !== 'object' || !('customBackgroundPercent' in pip)) return raw
   const percent = pip.customBackgroundPercent
   if (!isSubtitleBackgroundPercent(percent) || pip.subtitleBackground !== pipSyncPreset(percent)) return raw
   return { ...settings, pip: { ...pip, subtitleBackground: percent } }
@@ -221,7 +249,8 @@ const settingsStorageValues = (settings: ShortcutSettings) => {
   const compact = !fitsSyncItem(SETTINGS_STORAGE_KEY, full)
   const values = {
     [SETTINGS_STORAGE_KEY]: compact ? settingsForStorage(shared) : full,
-    [SETTINGS_COMPATIBILITY_KEY]: settings,
+    [SETTINGS_COMPATIBILITY_KEY]: encodeCompatibility(settings),
+    [V34_SETTINGS_COMPATIBILITY_KEY]: { ...splitSecondarySettings(settings).settings, projectedByV35: true },
     [V33_SETTINGS_COMPATIBILITY_KEY]: { ...shared, projectedByV34: true },
     [UI_STYLE_STORAGE_KEY]: settings.uiStyle,
     // Record intent on the writing device. Sync can coalesce an offline
@@ -271,7 +300,7 @@ export const trackLegacyPipSelection = () => {
 export const initializeSettingsCompatibility = (): Promise<void> => withStableSnapshot(async snapshot => {
   const raw = decodeSyncSettings(snapshot.functional)
   if (!raw || typeof raw !== 'object') return
-  const saved = snapshot.compatibility
+  const saved = decodeCompatibility(snapshot.compatibility)
   if (saved && typeof saved === 'object' && 'version' in saved && typeof saved.version === 'number') {
     if (saved.version > SHORTCUT_SETTINGS_VERSION) return
     if (saved.version === SHORTCUT_SETTINGS_VERSION) {
@@ -292,9 +321,9 @@ export const initializeSettingsCompatibility = (): Promise<void> => withStableSn
       }
     }
   }
-  const parsed = parseSettingsForBackup(raw as Record<string, unknown>)
+  const parsed = parseSettingsForRecovery(raw as Record<string, unknown>)
   if (!parsed.ok) return
-  const settings = recoverCompatibleSettings(raw, compatibilityForRead(snapshot), pipFallbackForRead(snapshot.legacyPipPreset))
+  const settings = encodeCompatibility(recoverCompatibleSettings(raw, compatibilityForRead(snapshot), pipFallbackForRead(snapshot.legacyPipPreset)))
   if (!fitsSyncItem(SETTINGS_COMPATIBILITY_KEY, settings)) return
   if (hasChromeStorage()) await writeArea('sync', { [SETTINGS_COMPATIBILITY_KEY]: settings })
   else globalThis.localStorage?.setItem(SETTINGS_COMPATIBILITY_KEY, JSON.stringify(settings))

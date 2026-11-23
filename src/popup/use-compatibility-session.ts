@@ -269,6 +269,7 @@ export const useCompatibilitySession = () => {
 
   return {
     pageStatus: pageContext.status,
+    playbackTabId: pageContext.status === 'watch' ? pageContext.tabId : undefined,
     isPageLoadingLong,
     resolvePlaybackFocusTarget,
     diagnosticsState,

@@ -17,6 +17,8 @@ export const NETFLIX_API_ACTIONS = [
   'getSubtitleState',
   'getCaptionMetadata',
   'getCaptionSelection',
+  'getSecondarySubtitleTracks',
+  'getSecondaryCaptionMetadata',
   'toggleSubtitles',
   'cycleSubtitleTrack',
   'cycleAudioTrack',
@@ -32,6 +34,7 @@ export type NetflixApiMessage = {
   value?: number
   subtitleFavorites?: readonly SubtitleFavorite[]
   audioFavorites?: readonly AudioFavorite[]
+  secondarySubtitleLanguage?: string
 }
 
 export type NetflixApiRequest = {
@@ -41,6 +44,24 @@ export type NetflixApiRequest = {
   value?: number
   subtitleFavorites?: readonly SubtitleFavorite[]
   audioFavorites?: readonly AudioFavorite[]
+  secondarySubtitleLanguage?: string
+}
+
+export const SECONDARY_SUBTITLE_TRACKS_MESSAGE = 'GET_NETFLIX_SECONDARY_SUBTITLES'
+
+export type SecondarySubtitleTracks = {
+  watchId: string
+  sessionId: string
+  languages: string[]
+  primaryLanguage: string | null
+  primaryEnabled: boolean
+  resolvedLanguage: string | null
+}
+
+export type SecondarySubtitleStatus = 'idle' | 'loading' | 'ready' | 'unavailable' | 'permission' | 'failed'
+export type SecondarySubtitleInfo = SecondarySubtitleTracks & {
+  preferredLanguage: string | null
+  status: SecondarySubtitleStatus
 }
 
 export type NetflixPageResult = {
@@ -66,6 +87,7 @@ export type NetflixPageResult = {
   subtitleCycleOutcome?: 'no-tracks-available'
   subtitleDiagnostics?: string
   captionMetadata?: CaptionMetadata
+  secondarySubtitleTracks?: SecondarySubtitleTracks
   currentTime?: number
   targetTime?: number
   error?: string

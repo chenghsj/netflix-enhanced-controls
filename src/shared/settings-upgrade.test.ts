@@ -4,8 +4,8 @@ import fixtures from '@/shared/fixtures/settings-v0.6.4.json'
 import { DEFAULT_SETTINGS, SHORTCUT_SETTINGS_VERSION } from '@/shared/shortcut-settings'
 import { parseSettingsBackup } from '@/shared/settings-backup'
 import {
-  SETTINGS_STORAGE_KEY, UI_STYLE_STORAGE_KEY, UI_STYLE_DEFAULT_KEY,
-  getSettings, saveSettings, subscribeSettings, initializeUiStyleDefault,
+  SETTINGS_STORAGE_KEY, SETTINGS_COMPATIBILITY_KEY, UI_STYLE_STORAGE_KEY, UI_STYLE_DEFAULT_KEY,
+  getSettings, saveSettings, subscribeSettings, initializeUiStyleDefault, initializeSettingsCompatibility,
 } from '@/shared/storage'
 
 const setSync = (values: Record<string, unknown>) => new Promise<void>(resolve => chrome.storage.sync.set(values, resolve))
@@ -22,6 +22,7 @@ describe('v0.6.4 upgrade compatibility', () => {
       ...oldSettings,
       bindings: {
         ...fixture.settings.bindings,
+        toggleSecondarySubtitles: DEFAULT_SETTINGS.bindings.toggleSecondarySubtitles,
         cycleSubtitleTrack: DEFAULT_SETTINGS.bindings.cycleSubtitleTrack,
         previousSubtitleTrack: DEFAULT_SETTINGS.bindings.previousSubtitleTrack,
         cycleSubtitleSize: DEFAULT_SETTINGS.bindings.cycleSubtitleSize,
@@ -40,6 +41,9 @@ describe('v0.6.4 upgrade compatibility', () => {
       preferredSpeedShortcuts: [],
       hiddenFeatures: [],
       subtitleNavigation: fixture.settings.subtitlePractice,
+      secondarySubtitlesEnabled: false,
+      secondarySubtitleLanguage: null,
+      secondarySubtitleAppearance: { sizePercent: 100, backgroundOpacityPercent: 0 },
       subtitleFavorites: [],
       audioFavorites: [],
       subtitleSize: 'medium',
@@ -56,6 +60,37 @@ describe('v0.6.4 upgrade compatibility', () => {
     expect(restored.ok).toBe(true)
     if (restored.ok) expect(restored.value.settings).toEqual(expected)
     expect(chrome.permissions.request).not.toHaveBeenCalled()
+  })
+
+  it('keeps a secondary subtitle selected in an earlier build enabled', async () => {
+    const legacySettings = { ...DEFAULT_SETTINGS, version: 34, secondarySubtitleLanguage: 'ja' }
+    Reflect.deleteProperty(legacySettings, 'secondarySubtitlesEnabled')
+    Reflect.deleteProperty(legacySettings, 'secondarySubtitleAppearance')
+    await setSync({ [SETTINGS_STORAGE_KEY]: legacySettings })
+
+    expect(await getSettings()).toMatchObject({
+      secondarySubtitleLanguage: 'ja', secondarySubtitlesEnabled: true,
+    })
+    await initializeSettingsCompatibility()
+    expect((await readSync())[SETTINGS_COMPATIBILITY_KEY]).toMatchObject({
+      secondarySubtitleLanguage: 'ja', secondarySubtitlesEnabled: true,
+      secondarySubtitleAppearance: DEFAULT_SETTINGS.secondarySubtitleAppearance,
+    })
+  })
+
+  it('seeds a disabled recovery setting when an early v34 build hid an active secondary subtitle', async () => {
+    const settings = structuredClone(DEFAULT_SETTINGS)
+    settings.version = 34
+    settings.secondarySubtitleLanguage = 'ja'
+    settings.secondarySubtitlesEnabled = true
+    settings.bindings.toggleSecondarySubtitles.enabled = false
+    settings.hiddenFeatures = ['general:toggleSecondarySubtitles']
+    await setSync({ [SETTINGS_STORAGE_KEY]: settings })
+
+    await initializeSettingsCompatibility()
+    expect((await readSync())[SETTINGS_COMPATIBILITY_KEY]).toMatchObject({
+      secondarySubtitleLanguage: 'ja', secondarySubtitlesEnabled: false, hiddenFeatures: settings.hiddenFeatures,
+    })
   })
 
   it.each(['install', 'update'] as const)('distinguishes an empty %s and keeps its default on later updates', async reason => {

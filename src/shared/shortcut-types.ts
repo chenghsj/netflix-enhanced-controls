@@ -15,6 +15,7 @@ export const SHORTCUT_ACTIONS = [
   'volumeDown',
   'mute',
   'toggleSubtitles',
+  'toggleSecondarySubtitles',
   'cycleSubtitleTrack',
   'previousSubtitleTrack',
   'previousAudioTrack',
@@ -131,6 +132,8 @@ export const SUBTITLE_NAVIGATION_ACTIONS = ['previous', 'next', 'replay', 'playb
 export type SubtitleNavigationAction = (typeof SUBTITLE_NAVIGATION_ACTIONS)[number]
 export type SubtitleNavigationSettings = { enabled: boolean; bindings: Record<SubtitleNavigationAction, ShortcutBinding> }
 
+export type SecondarySubtitleAppearance = { sizePercent: number; backgroundOpacityPercent: number }
+
 export type ShortcutSettings = {
   version: number
   enabled: boolean
@@ -141,6 +144,9 @@ export type ShortcutSettings = {
   speed: SpeedSettings
   preferredSpeedShortcuts: PreferredSpeedShortcut[]
   subtitleNavigation: SubtitleNavigationSettings
+  secondarySubtitlesEnabled: boolean
+  secondarySubtitleLanguage: string | null
+  secondarySubtitleAppearance: SecondarySubtitleAppearance
   subtitleFavorites: SubtitleFavorite[]
   audioFavorites: AudioFavorite[]
   subtitleSize: SubtitleSize

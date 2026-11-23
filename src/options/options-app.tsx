@@ -1,6 +1,6 @@
 import { PageFeatureManager, type ManagedFeatureEntry } from '@/options/page-feature-manager'
 import { FeatureGroupCheckbox } from '@/options/feature-group-checkbox'
-import { featureId, hideFeatures, isFeatureHidden, isFeatureGroupHidden, restoreFeatures, setFavoritesFeatureEnabled, type ManagedFeatureGroup, type ManagedFavoritesFeature } from '@/shared/feature-management'
+import { featureId, hideFeatures, isFeatureHidden, isFeatureGroupHidden, restoreFeatures, SECONDARY_SUBTITLE_TARGET, setFavoritesFeatureEnabled, type ManagedFeatureGroup, type ManagedFavoritesFeature } from '@/shared/feature-management'
 import { getAudioFavoritesCopy } from '@/shared/audio-favorites-copy'
 import { FEATURE_MANAGEMENT_COPY } from '@/shared/feature-management-copy'
 import { useFeatureManagement } from '@/options/use-feature-management'
@@ -26,6 +26,7 @@ import { ShortcutKeysEditor } from '@/components/shortcut-keys-editor'
 import { NumericSettingField } from '@/components/numeric-setting-field'
 import { OtherProjectsSelect } from '@/components/other-projects-select'
 import { SettingsTransferCard } from '@/options/settings-transfer-card'
+import { SecondarySubtitlesSettings } from './secondary-subtitles-settings'
 import { SubtitleFavoritesCard } from '@/options/subtitle-favorites-card'
 import { AudioFavoritesCard } from '@/options/audio-favorites-card'
 import { createSettingsSearch } from '@/options/settings-search'
@@ -123,7 +124,7 @@ import { OptionsBreadcrumb, OptionsLayout, OPTIONS_LAYOUT_COPY, type OptionsPage
 import { HelpPage } from '@/help/help-page'
 import { HELP_UI_COPY } from '@/help/help-copy'
 
-type OptionsShortcutGroupId = 'seek' | 'percentage' | 'holdSpeed' | 'preferredSpeed'
+type OptionsShortcutGroupId = 'seek' | 'percentage' | 'holdSpeed' | 'preferredSpeed' | 'secondarySubtitles'
 type PageFeature = Omit<ManagedFeatureEntry, 'children'> & { matches: boolean; visible: boolean; children?: PageFeature[] }
 
 function ShortcutTableHeader({ labels }: {
@@ -211,7 +212,9 @@ export function OptionsApp() {
     row?.scrollIntoView({ block: 'center', inline: 'nearest' })
   })
   const holdSpeedSettingsId = useId()
-  const [expandedShortcutGroups, setExpandedShortcutGroups] = useState(() => new Set<OptionsShortcutGroupId>([...SEEK_GROUPS, 'holdSpeed', 'preferredSpeed']))
+  const secondarySubtitlesSettingsId = useId()
+  const [expandedShortcutGroups, setExpandedShortcutGroups] = useState(() =>
+    new Set<OptionsShortcutGroupId>([...SEEK_GROUPS, 'holdSpeed', 'preferredSpeed', 'secondarySubtitles']))
   const setShortcutGroupOpen = (group: OptionsShortcutGroupId, open: boolean) => {
     setExpandedShortcutGroups(current => {
       const next = new Set(current)
@@ -296,6 +299,7 @@ export function OptionsApp() {
   const shortcutGroupLabels = { ...copy.shortcutGroups, subtitles: browserCopy.subtitles, subtitleNavigation: browserCopy.subtitleNavigation, seeking: browserCopy.seeking, volume: browserCopy.volume, seek: pairCopy.pair, percentage: SEEK_SECTION_COPY[resolvedLocale].percentage }
   const searchingShortcuts = Boolean(shortcutQuery.trim())
   const holdSpeedExpanded = searchingShortcuts || expandedShortcutGroups.has('holdSpeed')
+  const secondarySubtitlesExpanded = searchingShortcuts || expandedShortcutGroups.has('secondarySubtitles')
   const searchIndex = createShortcutSearchIndex(settings)
   const matchesSettings = createSettingsSearch(settings)
   const matchesSubtitleFavorites = !settings.hiddenFeatures.includes('subtitleFavorites') && matchesSettings('subtitleFavorites', shortcutQuery)
@@ -308,6 +312,8 @@ export function OptionsApp() {
     const binding = settings.bindings[action]
     return !isFeatureHidden(settings, { group: 'general', action }) && matchesShortcutSearch([...searchIndex.general(action, category), ...extra], binding, shortcutQuery)
   }
+  const matchesSecondarySubtitles = matchesShortcut(SECONDARY_SUBTITLE_TARGET.action, 'subtitles') ||
+    (!isFeatureHidden(settings, SECONDARY_SUBTITLE_TARGET) && matchesSettings('secondarySubtitles', shortcutQuery))
   const firstDisplayShortcut = DISPLAY_SHORTCUT_ACTIONS.find(action => matchesShortcut(action, 'playback'))
   const matchesSubtitleAppearance = (action: ShortcutAction) => matchesShortcut(action, 'subtitles')
   const matchesHoldSpeed = !settings.hiddenFeatures.includes(catalog.holdSpeed.id) && !isFeatureHidden(settings, { group: 'general', action: catalog.holdSpeed.parentAction }) && (matchesShortcut(catalog.holdSpeed.parentAction, 'playback', [...searchIndex.holdSpeed, String(settings.holdSpeed.speed)]) || matchesSettings('holdSpeed', shortcutQuery))
@@ -431,9 +437,15 @@ export function OptionsApp() {
       control: <FeatureCheckbox checked={!settings.hiddenFeatures.includes('holdSpeed')} disabled={holdSpeedForm.enableControlDisabled}
         aria-label={featureCopy.show.replace('{action}', copy.holdSpeed)} onCheckedChange={next => updateSettings(current => ({ ...current, holdSpeed: { ...current.holdSpeed, enabled: next === true },
           hiddenFeatures: next === true ? current.hiddenFeatures.filter(id => id !== 'holdSpeed') : [...new Set([...current.hiddenFeatures, 'holdSpeed'])] }))} /> }
-    const entries = actions.map(action => action === 'setPreferredSpeed'
-      ? groupFeature('preferredSpeed', copy.preferredSpeed, catalog.groups.preferredSpeed.actions.map(action => generalFeature(action, category)))
-      : { ...generalFeature(action, category), ...(action === catalog.holdSpeed.parentAction ? { children: [holdSpeedFeature] } : {}) })
+    const entries = actions.map(action => {
+      if (action === 'setPreferredSpeed') {
+        return groupFeature('preferredSpeed', copy.preferredSpeed, catalog.groups.preferredSpeed.actions.map(action => generalFeature(action, category)))
+      }
+      const feature = generalFeature(action, category)
+      if (action === catalog.holdSpeed.parentAction) return { ...feature, children: [holdSpeedFeature] }
+      if (action === SECONDARY_SUBTITLE_TARGET.action) return { ...feature, matches: matchesSecondarySubtitles }
+      return feature
+    })
     if (category === 'seeking') entries.push(
       groupFeature('seek', pairCopy.pair, catalog.groups.seek.pairs.map(pairFeature)),
       groupFeature('percentage', SEEK_SECTION_COPY[resolvedLocale].percentage, catalog.groups.percentage.actions.map(action => generalFeature(action, category))),
@@ -556,7 +568,17 @@ export function OptionsApp() {
     <ResetButton locale={resolvedLocale} label={copy.resetAll} description={RESET_SCOPE_COPY[resolvedLocale].generalShortcuts} onClick={resetShortcutBindings}>{copy.reset}</ResetButton>
     {featureManager(category, pageFeatures(category))}
   </div>
-  const pages: OptionsPageDescriptor[] = SHORTCUT_GROUPS.map(({ title, actions }) => ({
+  const pages: OptionsPageDescriptor[] = SHORTCUT_GROUPS.map(({ title, actions }) => {
+    const matchesActions = title === 'seeking'
+      ? visibleSeekGroups.length > 0
+      : actions.some(action => action === 'cycleSubtitleSize'
+        ? matchesSubtitleAppearance(action) || settings.subtitleSizeShortcuts.some(shortcut => matchesSubtitleAppearance(shortcut.id))
+        : matchesShortcut(action, title))
+    const matchesShortcuts = matchesActions || pageFeatures(title).some(entry => entry.matches) ||
+      (title === 'speed' && catalog.groups.preferredSpeed.actions.some(action => matchesShortcut(action, 'speed'))) ||
+      (title === 'playback' && matchesHoldSpeed) || (title === 'subtitles' && matchesSubtitleFavorites) ||
+      (title === 'volume' && matchesAudioFavorites)
+    return {
                       id: title,
                       titleActions: title === 'subtitles' ? null : shortcutPageActions(title),
                       group: 'shortcuts',
@@ -565,9 +587,7 @@ export function OptionsApp() {
                         : title === 'subtitles' ? subtitleNavigationPanel : undefined,
                       afterContentInCard: title === 'subtitles',
                       afterContentMatches: (title === 'speed' && matchesSpeedRange) || (title === 'subtitles' && (visibleSubtitleNavigationActions.length > 0 || matchesSettings('subtitleNavigation', shortcutQuery))),
-                      matches: pageFeatures(title).some(entry => entry.matches) || (title === 'seeking' ? visibleSeekGroups.length > 0 : actions.some(action => action === 'cycleSubtitleSize'
-                        ? matchesSubtitleAppearance(action) || settings.subtitleSizeShortcuts.some(shortcut => matchesSubtitleAppearance(shortcut.id))
-                        : matchesShortcut(action, title)) || (title === 'speed' && catalog.groups.preferredSpeed.actions.some(action => matchesShortcut(action, 'speed'))) || (title === 'playback' && matchesHoldSpeed) || (title === 'subtitles' && matchesSubtitleFavorites) || (title === 'volume' && matchesAudioFavorites)),
+                      matches: matchesShortcuts,
                       content: <section role="group" aria-label={shortcutGroupLabels[title]} className="flex min-w-0 flex-col gap-3">
                         {!pageFeatures(title).some(entry => entry.visible) && <p role="status" className="py-3 text-sm text-muted-foreground">{featureCopy.empty}</p>}
                         {title === 'subtitles' ? <div className="flex flex-wrap items-center justify-between gap-3">
@@ -578,6 +598,13 @@ export function OptionsApp() {
                           <ShortcutTableHeader labels={copy} />
                           <TableBody>
                         {actions.map(action => {
+                          if (action === SECONDARY_SUBTITLE_TARGET.action) {
+                            if (!matchesSecondarySubtitles) return null
+                            return <SecondarySubtitlesSettings key={action} locale={resolvedLocale} settings={settings} updateSettings={updateSettings}
+                              groupId={secondarySubtitlesSettingsId} open={secondarySubtitlesExpanded} collapsible={!searchingShortcuts}
+                              onOpenChange={open => setShortcutGroupOpen('secondarySubtitles', open)}
+                              onEdit={button => editor.edit(SECONDARY_SUBTITLE_TARGET, button, { enable: !settings.bindings[action].enabled })} />
+                          }
                           if (action === 'setPreferredSpeed') return <PreferredSpeedShortcutSettings key={action} settings={settings} locale={resolvedLocale}
                             editor={editor} updateSettings={updateSettings} conflictSwitch={conflictSwitch} isVisible={id => matchesShortcut(id, 'speed')}
                             open={searchingShortcuts || expandedShortcutGroups.has('preferredSpeed')} collapsible={!searchingShortcuts}
@@ -586,7 +613,9 @@ export function OptionsApp() {
                             settings={settings} locale={resolvedLocale} editor={appearanceEditor}
                             updateSettings={updateSettings} conflictSwitch={conflictSwitch}
                             />
-                          if (!matchesShortcut(action, title) && !(action === catalog.holdSpeed.parentAction && matchesHoldSpeed)) return null
+                          const hasHoldSpeed = action === catalog.holdSpeed.parentAction && matchesHoldSpeed
+                          if (!matchesShortcut(action, title) && !hasHoldSpeed) return null
+                          const showDisclosure = hasHoldSpeed && !searchingShortcuts
                           const binding = settings.bindings[action]
                           const replacedNetflixKeys = getReplacedNetflixNativeKeyBindings(
                             action,
@@ -605,12 +634,12 @@ export function OptionsApp() {
                                   <TableCell colSpan={4}><h4 className="text-sm font-semibold">{copy.shortcutGroups.display}</h4></TableCell>
                                 </TableRow>
                               )}
-                              <ShortcutRow target={{ group: 'general', action }} className={cn(action === catalog.holdSpeed.parentAction && matchesHoldSpeed && 'hover:bg-transparent has-aria-expanded:bg-transparent')}>
-                                <TableCell className={cn('font-medium whitespace-normal', action === catalog.holdSpeed.parentAction && matchesHoldSpeed && !searchingShortcuts && 'p-0')}>
+                              <ShortcutRow target={{ group: 'general', action }} className={cn(hasHoldSpeed && 'hover:bg-transparent has-aria-expanded:bg-transparent')}>
+                                <TableCell className={cn('font-medium whitespace-normal', showDisclosure && 'p-0')}>
                                   <div className="flex items-center gap-1.5">
-                                    {action === catalog.holdSpeed.parentAction && matchesHoldSpeed && !searchingShortcuts
-                                      ? <ShortcutGroupToggle label={copy.actions[action]} open={holdSpeedExpanded} aria-controls={holdSpeedSettingsId}
-                                        onClick={() => setShortcutGroupOpen('holdSpeed', !holdSpeedExpanded)}
+                                    {showDisclosure
+                                      ? <ShortcutGroupToggle label={copy.actions[action]} open={holdSpeedExpanded}
+                                        aria-controls={holdSpeedSettingsId} onClick={() => setShortcutGroupOpen('holdSpeed', !holdSpeedExpanded)}
                                         className="px-2 font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring" />
                                       : <span>{copy.actions[action]}</span>}
                                     {actionHint && (
@@ -667,7 +696,7 @@ export function OptionsApp() {
                                   </div>
                                 </TableCell>
                               </ShortcutRow>
-                              {action === catalog.holdSpeed.parentAction && matchesHoldSpeed && <HoldSpeedShortcutSettings locale={resolvedLocale} settings={settings} form={holdSpeedForm} updateSettings={updateSettings}
+                              {hasHoldSpeed && <HoldSpeedShortcutSettings locale={resolvedLocale} settings={settings} form={holdSpeedForm} updateSettings={updateSettings}
                                 id={holdSpeedSettingsId} open={holdSpeedExpanded} />}
                             </Fragment>
                           )
@@ -748,7 +777,8 @@ export function OptionsApp() {
                           </TableBody>
                         </Table>
                       </section>,
-                    }))
+                    }
+  })
   const matchesAutomation = matchesSettings('automation', shortcutQuery)
   const matchesPauseScreen = matchesSettings('pauseScreen', shortcutQuery)
   pages.push(

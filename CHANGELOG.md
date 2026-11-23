@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Set up dual subtitles in Options → Subtitles, or change the secondary language from the toolbar popup while watching Netflix. The extension remembers your choice and displays it above the primary subtitles when the title offers that language. Press `Shift + V` to show or hide the secondary subtitle, or edit the shortcut in Options.
+- Adjust the secondary subtitle size relative to the primary subtitle and set the opacity of its black background under Dual subtitles.
 ## v0.7.6
 
 - The extension is now called Netflix Enhanced Controls. Your shortcuts, settings and existing backups still work.
