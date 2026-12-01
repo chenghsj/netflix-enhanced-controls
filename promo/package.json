@@ -1,0 +1,15 @@
+{
+  "name": "shortcut-override-promo",
+  "private": true,
+  "scripts": {
+    "studio": "remotion studio src/index.tsx",
+    "render": "remotion render src/index.tsx QuickTour shortcut-override-en-guided.mp4 --codec=h264 --pixel-format=yuv420p --crf=17",
+    "render:quick-tour": "npm run render --"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.503",
+    "react": "19.2.5",
+    "react-dom": "19.2.5",
+    "remotion": "4.0.503"
+  }
+}

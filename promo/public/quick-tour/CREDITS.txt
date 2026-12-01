@@ -1,0 +1,7 @@
+Sintel (2010) — © copyright Blender Foundation | durian.blender.org
+Creative Commons Attribution 3.0 Unported: https://creativecommons.org/licenses/by/3.0/
+Film and reuse terms: https://durian.blender.org/sharing/
+Film and English captions are excerpted, retimed, scaled and mixed for this playback demonstration.
+
+English narration in the guided cut was synthesized locally using Kokoro-82M v1.0, voice af_heart.
+Model information: https://huggingface.co/hexgrad/Kokoro-82M
