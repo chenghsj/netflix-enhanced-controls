@@ -1,4 +1,14 @@
 import { registerRoot } from 'remotion'
 import { QuickTourComposition } from './QuickTour'
+import { CinematicCompositions } from './cinematic/Cinematic'
 
-registerRoot(QuickTourComposition)
+function PromoCompositions() {
+  return (
+    <>
+      <QuickTourComposition />
+      <CinematicCompositions />
+    </>
+  )
+}
+
+registerRoot(PromoCompositions)

@@ -4,7 +4,9 @@
   "scripts": {
     "studio": "remotion studio src/index.tsx",
     "render": "remotion render src/index.tsx QuickTour shortcut-override-en-guided.mp4 --codec=h264 --pixel-format=yuv420p --crf=17",
-    "render:quick-tour": "npm run render --"
+    "render:quick-tour": "npm run render --",
+    "render:cinematic:preview": "remotion render src/index.tsx CinematicPreview shortcut-override-en-cinematic-preview-v3.mp4 --codec=h264 --pixel-format=yuv420p --crf=17 --gl=angle --metadata \"comment=Sintel (2010), copyright Blender Foundation, https://durian.blender.org/. Excerpt cropped and retimed under CC BY 3.0, https://creativecommons.org/licenses/by/3.0/.\"",
+    "render:cinematic": "remotion render src/index.tsx Cinematic shortcut-override-en-cinematic.mp4 --codec=h264 --pixel-format=yuv420p --crf=17 --gl=angle --metadata \"comment=Sintel (2010), copyright Blender Foundation, https://durian.blender.org/. Excerpt cropped and retimed under CC BY 3.0, https://creativecommons.org/licenses/by/3.0/.\""
   },
   "dependencies": {
     "@remotion/cli": "4.0.503",
