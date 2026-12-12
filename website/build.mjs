@@ -2,6 +2,7 @@ import { mkdir, cp, copyFile, writeFile, readFile, rm } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { resolve } from 'node:path'
 
+import { EXTENSION_NAME as siteName } from '../src/shared/extension-name.ts'
 import { guide, guidePath, guideBody } from './shortcut-guide.mjs'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
@@ -10,7 +11,7 @@ const origin = 'https://shortcut-override.chengbase.com'
 const filmId = 'tpnYxf8SP7E'
 const filmUrl = `https://www.youtube.com/watch?v=${filmId}`
 const filmEmbedUrl = `https://www.youtube-nocookie.com/embed/${filmId}?autoplay=1&amp;playsinline=1&amp;enablejsapi=1&amp;origin=${encodeURIComponent(origin)}`
-const repo = 'https://github.com/chenghsj/netflix-shortcut-override'
+const repo = 'https://github.com/chenghsj/netflix-enhanced-controls'
 const stores = {
   Chrome:
     'https://chromewebstore.google.com/detail/shortcut-override-for-net/jebnhiecgnchnioahfagmnebdknddbom',
@@ -20,7 +21,7 @@ const stores = {
 const copy = {
   nav: 'Main navigation',
   skip: 'Skip to content',
-  title: 'Custom Netflix Keyboard Shortcuts | Shortcut Override for Netflix',
+  title: `${siteName} | Custom Keyboard Shortcuts`,
   desc: 'Customize Netflix keyboard shortcuts, hold a key for 2× speed, jump between subtitles and keep captions in Picture-in-Picture. Available for Chrome, Edge and Firefox.',
   heading: ['Your keys.', 'Your pace.'],
   lead: 'Customize your Netflix keyboard shortcuts. Replay a line of dialogue, rewind a few seconds, or hold a key to speed through a scene.',
@@ -32,7 +33,7 @@ const copy = {
   guide: 'Shortcut guide',
   demo: 'Try the demo',
   film: 'Watch the film',
-  filmTitle: 'Shortcut Override for Netflix · Product film',
+  filmTitle: `${siteName} · Product film`,
   close: 'Close film',
   art: 'A yellow K key on a cream mechanical keypad with an orange spacebar.',
   tryTitle: 'Give the keys a spin.',
@@ -100,7 +101,6 @@ const copy = {
 }
 const icon = (type) => '<span aria-hidden="true" class="symbol ' + type + '"></span>'
 const storeIcon = (name) => '<img src="/assets/' + name.toLowerCase() + '.svg" width="20" height="20" alt="">'
-const siteName = 'Shortcut Override for Netflix'
 const shareImage = origin + '/assets/share.jpg'
 
 function shell(t, suffix = '') {
@@ -136,10 +136,10 @@ function shell(t, suffix = '') {
 <meta property="og:image" content="${shareImage}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${t.art}">
 <meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/assets/mark.png"><link rel="preload" href="/assets/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css"><script type="application/ld+json">${json}</script>${suffix ? '' : '<script type="module" src="/site.js"></script>'}</head>
-<body><a href="#main" class="skip">${t.skip}</a><header class="site-head"><div class="wrap head-inner"><a class="brand" href="/"><img src="/assets/mark.png" width="44" height="44" alt=""><span>Shortcut Override<small>for Netflix</small></span></a><nav aria-label="${t.nav}"><a href="/#demo" class="nav-link">${t.try}</a><a href="/${guidePath}" class="nav-link">${t.guide}</a><a href="/#install" class="nav-install">${t.install}</a></nav></div></header>`
+<body><a href="#main" class="skip">${t.skip}</a><header class="site-head"><div class="wrap head-inner"><a class="brand" href="/"><img src="/assets/mark.png" width="44" height="44" alt=""><span>${siteName}</span></a><nav aria-label="${t.nav}"><a href="/#demo" class="nav-link">${t.try}</a><a href="/${guidePath}" class="nav-link">${t.guide}</a><a href="/#install" class="nav-install">${t.install}</a></nav></div></header>`
 }
 function footer(t) {
-  return `<footer class="wrap"><div class="foot-top"><span class="foot-brand"><img src="/assets/mark.png" width="26" height="26" alt=""> Shortcut Override for Netflix</span><nav aria-label="${t.help}"><a href="${repo + t.helpPath}">${t.help}</a><a href="${repo}/blob/master/PRIVACY.md">${t.privacy}</a><a href="${repo}">GitHub</a></nav></div><p>${t.disclaimer} ${t.credit} <a href="https://durian.blender.org/">Sintel</a> ${t.excerpt} <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p></footer>`
+  return `<footer class="wrap"><div class="foot-top"><span class="foot-brand"><img src="/assets/mark.png" width="26" height="26" alt=""> ${siteName}</span><nav aria-label="${t.help}"><a href="${repo + t.helpPath}">${t.help}</a><a href="${repo}/blob/master/PRIVACY.md">${t.privacy}</a><a href="${repo}">GitHub</a></nav></div><p>${t.disclaimer} ${t.credit} <a href="https://durian.blender.org/">Sintel</a> ${t.excerpt} <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</p></footer>`
 }
 function page(t) {
   const rows = t.groups
@@ -206,7 +206,7 @@ await writeFile(
 )
 await writeFile(
   resolve(dist, '404.html'),
-  '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Page not found · Shortcut Override</title><link rel="stylesheet" href="/style.css"><main class="wrap error"><h1>Page not found.</h1><a class="button primary" href="/">Back to Shortcut Override</a></main></html>',
+  `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Page not found · ${siteName}</title><link rel="stylesheet" href="/style.css"><main class="wrap error"><h1>Page not found.</h1><a class="button primary" href="/">Back to ${siteName}</a></main></html>`,
 )
 await writeFile(resolve(dist, 'robots.txt'), 'User-agent: *\nAllow: /\nSitemap: ' + origin + '/sitemap.xml\n')
 await writeFile(

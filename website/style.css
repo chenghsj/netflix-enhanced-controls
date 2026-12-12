@@ -90,23 +90,21 @@ button {
 .brand img {
   width: 42px;
   height: 42px;
+  flex-shrink: 0;
 }
 .brand span {
   font-size: 21px;
-  line-height: 1.04;
-}
-.brand small {
-  display: block;
-  font-size: 12px;
-  line-height: 1.45;
-  font-weight: 580;
-  letter-spacing: 0.01em;
+  text-wrap: balance;
+  line-height: 1.12;
 }
 .site-head nav,
 .foot-top nav {
   display: flex;
   align-items: center;
   gap: clamp(15px, 2.4vw, 38px);
+}
+.site-head nav {
+  flex-shrink: 0;
 }
 .site-head nav a,
 .foot-top nav a {
@@ -615,6 +613,9 @@ html:has(dialog[open]) {
   .head-inner {
     min-height: 72px;
   }
+  .brand span {
+    font-size: 18px;
+  }
   .hero {
     gap: 24px;
   }
@@ -672,9 +673,6 @@ html:has(dialog[open]) {
   }
   .brand span {
     font-size: 17px;
-  }
-  .brand small {
-    font-size: 10px;
   }
   .site-head nav {
     gap: 13px;
@@ -771,6 +769,14 @@ html:has(dialog[open]) {
     gap: 20px;
   }
   .foot-brand {
+    font-size: 15px;
+  }
+}
+@media (max-width: 360px) {
+  .head-inner.wrap {
+    width: calc(100% - 24px);
+  }
+  .brand span {
     font-size: 15px;
   }
 }

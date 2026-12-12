@@ -8,6 +8,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from 'remotion'
+import { brand } from '../brand'
 import { filmStartSeconds } from '../quick-tour-edit'
 import { clamp, demo, ground, movie, rewindSeconds, tapLength } from './edit'
 
@@ -194,7 +195,7 @@ export function ShortcutDemo() {
           }}
         >
           <Img src={staticFile('mark.png')} style={{ width: 52, height: 52 }} />
-          Shortcut Override for Netflix
+          {brand}
         </div>
         <div style={{ fontSize: 27, color: '#5d574d', fontWeight: 500 }}>
           {input && (input.key === '←' ? 'Default shortcut' : 'Custom playback shortcut')}

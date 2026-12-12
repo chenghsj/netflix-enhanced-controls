@@ -10,6 +10,7 @@ import {
   useDelayRender,
   useVideoConfig,
 } from 'remotion'
+import { brand } from '../brand'
 import { clamp, cues, duration, ground, demo, setups, type Setup } from './edit'
 import { createLens } from './lens'
 import { ShortcutDemo } from './ShortcutDemo'
@@ -84,7 +85,7 @@ function Ending() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 30 }}>
           <Img src={staticFile('mark.png')} style={{ width: 116, height: 116 }} />
           <span style={{ fontSize: 64, fontWeight: 700, letterSpacing: '-.05em' }}>
-            Shortcut Override for Netflix
+            {brand}
           </span>
         </div>
       )}

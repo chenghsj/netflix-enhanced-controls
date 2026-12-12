@@ -12,13 +12,13 @@ import {
   staticFile,
   useCurrentFrame,
 } from 'remotion'
+import { brand } from './brand'
 import { beat, fps, length, playbackAt, shots } from './quick-tour-edit'
 import { QuickTourOpening, setupFrames, handoffFrames } from './QuickTourOpening'
 
 const ink = '#24221f'
 const yellow = '#f6cf50'
 const paper = '#f8f7f2'
-const brand = 'Shortcut Override for Netflix'
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const
 const box = (left: number, top: number, width?: number, height?: number): CSSProperties => ({
   position: 'absolute',

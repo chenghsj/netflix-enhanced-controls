@@ -1,8 +1,10 @@
+import { EXTENSION_NAME } from '../src/shared/extension-name.ts'
+
 export const guide = {
   title: 'How to change Netflix keyboard shortcuts and playback speed',
-  description: 'Remap the Netflix play key, hold Space for 2× speed, change the rewind interval and jump between subtitle lines with Shortcut Override for Netflix.',
+  description: `Remap the Netflix play key, hold Space for 2× speed, change the rewind interval and jump between subtitle lines with ${EXTENSION_NAME}.`,
   heading: 'How to change Netflix keyboard shortcuts',
-  intro: 'On a computer, Netflix already lets you press Space to pause and the arrow keys to seek. Shortcut Override lets you change those keys, choose how far to rewind and jump to the start of a subtitle.',
+  intro: 'On a computer, Netflix already lets you press Space to pause and the arrow keys to seek. The extension lets you change those keys, choose how far to rewind and jump to the start of a subtitle.',
   home: 'Home',
   label: 'Netflix keyboard shortcut guide',
   overview: 'Default keys at a glance',
