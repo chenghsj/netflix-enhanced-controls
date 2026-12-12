@@ -1,6 +1,10 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 import extensionManifest from './manifest.config'
+import { EXTENSION_NAME } from './src/shared/extension-name'
+import { getCopy } from './src/shared/i18n'
+import { LOCALES } from './src/shared/shortcut-types'
 
 const resolveManifest = async (mode: 'chromium' | 'firefox') => {
   if (typeof extensionManifest !== 'function') {
@@ -16,6 +20,21 @@ const resolveManifest = async (mode: 'chromium' | 'firefox') => {
 }
 
 describe('extension manifest', () => {
+  it.each(['chromium', 'firefox'] as const)('uses the localized extension name on the %s toolbar', async mode => {
+    const manifest = await resolveManifest(mode)
+    expect(manifest.name).toBe('__MSG_extensionName__')
+    expect(manifest.action?.default_title).toBe(manifest.name)
+    expect(manifest.short_name).toBe('NF Controls')
+  })
+
+  it.each(LOCALES)('keeps the %s store name and interface in sync', locale => {
+    const path = `public/_locales/${locale.replace('-', '_')}/messages.json`
+    const messages = JSON.parse(readFileSync(path, 'utf8'))
+    expect(messages.extensionName.message).toBe(EXTENSION_NAME)
+    expect(getCopy(locale).appTitle).toBe(EXTENSION_NAME)
+    expect(getCopy(locale).importWrongFormat).toContain(EXTENSION_NAME)
+  })
+
   it.each(['chromium', 'firefox'] as const)('declares the minimum supported browser version in %s', async mode => {
     const manifest = await resolveManifest(mode)
     if (mode === 'chromium') {

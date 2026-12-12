@@ -2,33 +2,33 @@ import { describe, expect, it } from 'vitest'
 
 import {
   EXTERNAL_LINKS,
-  getShortcutOverrideRatingUrl,
+  getExtensionRatingUrl,
   getStreamDanmakuStoreUrl,
 } from '@/shared/external-links'
 
-describe('getShortcutOverrideRatingUrl', () => {
+describe('getExtensionRatingUrl', () => {
   it('returns the Microsoft Edge Add-ons link for Edge', () => {
     expect(
-      getShortcutOverrideRatingUrl(
+      getExtensionRatingUrl(
         'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Edg/140.0.0.0'
       )
-    ).toBe(EXTERNAL_LINKS.shortcutOverrideEdgeAddons)
+    ).toBe(EXTERNAL_LINKS.edgeAddons)
   })
 
   it('returns the Firefox Add-ons review link for Firefox', () => {
     expect(
-      getShortcutOverrideRatingUrl(
+      getExtensionRatingUrl(
         'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:141.0) Gecko/20100101 Firefox/141.0'
       )
-    ).toBe(EXTERNAL_LINKS.shortcutOverrideFirefoxAddons)
+    ).toBe(EXTERNAL_LINKS.firefoxAddons)
   })
 
   it('returns the Chrome Web Store review link for Chromium browsers', () => {
     expect(
-      getShortcutOverrideRatingUrl(
+      getExtensionRatingUrl(
         'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/140.0.0.0 Safari/537.36'
       )
-    ).toBe(EXTERNAL_LINKS.shortcutOverrideChromeWebStore)
+    ).toBe(EXTERNAL_LINKS.chromeWebStore)
   })
 })
 

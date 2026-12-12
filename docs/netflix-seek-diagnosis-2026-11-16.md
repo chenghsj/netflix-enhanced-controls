@@ -1,6 +1,6 @@
 # Frame and subtitle seek diagnosis
 
-Date: 2026-11-16. Report: [issue #17](https://github.com/chenghsj/netflix-shortcut-override/issues/17#issuecomment-6909751304), Windows 11 / Edge 157.0.4341.60 / extension v0.6.9-beta.1. The reporter used Kill Tony in Texas (`82014058`), English audio and French subtitles, while paused.
+Date: 2026-11-16. Report: [issue #17](https://github.com/chenghsj/netflix-enhanced-controls/issues/17#issuecomment-6909751304), Windows 11 / Edge 157.0.4341.60 / extension v0.6.9-beta.1. The reporter used Kill Tony in Texas (`82014058`), English audio and French subtitles, while paused.
 
 ## Source evidence
 
@@ -49,7 +49,7 @@ The temporary observer was removed and its test tab closed. The bridge bundle wa
 
 ## Follow-up on 2026-11-18
 
-The [reporter's beta.2 feedback](https://github.com/chenghsj/netflix-shortcut-override/issues/17#issuecomment-6971016782) confirms frame stepping is fixed in their environment. They still report an incorrect previous-subtitle landing on Rick and Morty S01E02 around 3:20, with English audio and French subtitles, and request previous/next media keys alongside Ctrl+P / Ctrl+N.
+The [reporter's beta.2 feedback](https://github.com/chenghsj/netflix-enhanced-controls/issues/17#issuecomment-6971016782) confirms frame stepping is fixed in their environment. They still report an incorrect previous-subtitle landing on Rick and Morty S01E02 around 3:20, with English audio and French subtitles, and request previous/next media keys alongside Ctrl+P / Ctrl+N.
 
 A deterministic regression exposed a related selection error: the navigation cache discarded subtitle end times, so a pause in a subtitle-free gap was treated as being inside the last started subtitle. Previous then skipped an extra sentence. An illustrative fixture with cues at 3:05–3:08 and 3:15–3:18, paused at 3:20, requested 3:05 instead of 3:15 before the change. These are fixture values, not timings captured from the reporter's French track. `npm test -- src/content/subtitle-navigation.test.ts -t 'gap after'` failed with expected 195000 / received 185000 before the fix and passes afterward.
 

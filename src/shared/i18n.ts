@@ -1,5 +1,6 @@
 import type { Locale, BuiltinShortcutAction } from '@/shared/shortcut-types'
 import { DE_COPY, FR_COPY, ID_COPY } from './i18n-fr-de-id'
+import { EXTENSION_NAME } from './extension-name'
 
 export type PipControlsCopy = {
   timeline: string
@@ -244,7 +245,7 @@ export type Copy = {
 
 export const COPY: Record<Locale, Copy> = {
   en: {
-    appTitle: 'Shortcut Override for Netflix',
+    appTitle: EXTENSION_NAME,
     enabled: 'Enable extension',
     enabledDesc: 'When off, all extension shortcuts are disabled.',
     quickSettings: 'General settings',
@@ -276,7 +277,7 @@ export const COPY: Record<Locale, Copy> = {
     confirmImport: 'Replace settings',
     importInvalidJson: 'This file is not valid JSON.',
     importInvalidRoot: 'This file does not contain a valid settings backup.',
-    importWrongFormat: 'This file was not created by Shortcut Override for Netflix.',
+    importWrongFormat: `This file was not created by ${EXTENSION_NAME}.`,
     importUnsupportedFormatVersion: 'This backup format is not supported.',
     importInvalidMetadata: 'This backup has invalid source information.',
     importMissingSettings: 'This backup does not contain settings.',
@@ -462,7 +463,7 @@ export const COPY: Record<Locale, Copy> = {
     },
   },
   'zh-TW': {
-    appTitle: 'Shortcut Override for Netflix',
+    appTitle: EXTENSION_NAME,
     loading: '載入中',
     infoLabel: '{label}說明',
     enabled: '啟用擴充功能',
@@ -494,7 +495,7 @@ export const COPY: Record<Locale, Copy> = {
     confirmImport: '取代設定',
     importInvalidJson: '這不是有效的 JSON 檔案。',
     importInvalidRoot: '檔案中沒有有效的設定備份。',
-    importWrongFormat: '這不是 Shortcut Override for Netflix 建立的備份。',
+    importWrongFormat: `這不是 ${EXTENSION_NAME} 建立的備份。`,
     importUnsupportedFormatVersion: '不支援這個備份格式版本。',
     importInvalidMetadata: '備份的來源資訊無效。',
     importMissingSettings: '備份中沒有設定資料。',
@@ -692,7 +693,7 @@ export const COPY: Record<Locale, Copy> = {
     },
   },
   'zh-CN': {
-    appTitle: 'Shortcut Override for Netflix',
+    appTitle: EXTENSION_NAME,
     loading: '正在加载',
     infoLabel: '{label}说明',
     enabled: '启用扩展程序',
@@ -724,7 +725,7 @@ export const COPY: Record<Locale, Copy> = {
     confirmImport: '替换设置',
     importInvalidJson: '这不是有效的 JSON 文件。',
     importInvalidRoot: '文件中没有有效的设置备份。',
-    importWrongFormat: '这不是 Shortcut Override for Netflix 创建的备份。',
+    importWrongFormat: `这不是 ${EXTENSION_NAME} 创建的备份。`,
     importUnsupportedFormatVersion: '不支持此备份格式版本。',
     importInvalidMetadata: '备份的来源信息无效。',
     importMissingSettings: '备份中没有设置数据。',
@@ -922,7 +923,7 @@ export const COPY: Record<Locale, Copy> = {
     },
   },
   ja: {
-    appTitle: 'Shortcut Override for Netflix',
+    appTitle: EXTENSION_NAME,
     loading: '読み込み中',
     infoLabel: '{label}の説明',
     enabled: '拡張機能を有効にする',
@@ -954,7 +955,7 @@ export const COPY: Record<Locale, Copy> = {
     confirmImport: '設定を置き換える',
     importInvalidJson: '有効な JSON ファイルではありません。',
     importInvalidRoot: '有効な設定バックアップが含まれていません。',
-    importWrongFormat: 'Shortcut Override for Netflix が作成したバックアップではありません。',
+    importWrongFormat: `${EXTENSION_NAME} が作成したバックアップではありません。`,
     importUnsupportedFormatVersion: 'このバックアップ形式のバージョンには対応していません。',
     importInvalidMetadata: 'バックアップの作成元情報が無効です。',
     importMissingSettings: 'バックアップに設定が含まれていません。',
@@ -1155,7 +1156,7 @@ export const COPY: Record<Locale, Copy> = {
     },
   },
   ko: {
-    appTitle: 'Shortcut Override for Netflix',
+    appTitle: EXTENSION_NAME,
     loading: '불러오는 중',
     infoLabel: '{label} 안내',
     enabled: '확장 프로그램 사용',
@@ -1187,7 +1188,7 @@ export const COPY: Record<Locale, Copy> = {
     confirmImport: '설정 바꾸기',
     importInvalidJson: '유효한 JSON 파일이 아닙니다.',
     importInvalidRoot: '유효한 설정 백업이 없습니다.',
-    importWrongFormat: 'Shortcut Override for Netflix에서 만든 백업이 아닙니다.',
+    importWrongFormat: `${EXTENSION_NAME}에서 만든 백업이 아닙니다.`,
     importUnsupportedFormatVersion: '지원하지 않는 백업 형식 버전입니다.',
     importInvalidMetadata: '백업의 출처 정보가 올바르지 않습니다.',
     importMissingSettings: '백업에 설정 데이터가 없습니다.',
@@ -1387,7 +1388,7 @@ export const COPY: Record<Locale, Copy> = {
     },
   },
   es: {
-    appTitle: 'Shortcut Override for Netflix',
+    appTitle: EXTENSION_NAME,
     loading: 'Cargando',
     infoLabel: 'Información sobre {label}',
     enabled: 'Activar extensión',
@@ -1419,7 +1420,7 @@ export const COPY: Record<Locale, Copy> = {
     confirmImport: 'Reemplazar configuración',
     importInvalidJson: 'Este archivo no contiene JSON válido.',
     importInvalidRoot: 'Este archivo no contiene una copia de seguridad válida.',
-    importWrongFormat: 'Shortcut Override for Netflix no creó este archivo.',
+    importWrongFormat: `${EXTENSION_NAME} no creó este archivo.`,
     importUnsupportedFormatVersion: 'Este formato de copia de seguridad no es compatible.',
     importInvalidMetadata: 'La información de origen de esta copia no es válida.',
     importMissingSettings: 'Esta copia de seguridad no contiene configuración.',
@@ -1614,7 +1615,7 @@ export const COPY: Record<Locale, Copy> = {
     },
   },
   'pt-BR': {
-    appTitle: 'Shortcut Override for Netflix',
+    appTitle: EXTENSION_NAME,
     loading: 'Carregando',
     infoLabel: 'Informações sobre {label}',
     enabled: 'Ativar extensão',
@@ -1646,7 +1647,7 @@ export const COPY: Record<Locale, Copy> = {
     confirmImport: 'Substituir configurações',
     importInvalidJson: 'Este arquivo não contém JSON válido.',
     importInvalidRoot: 'Este arquivo não contém um backup válido.',
-    importWrongFormat: 'Este arquivo não foi criado pelo Shortcut Override for Netflix.',
+    importWrongFormat: `Este arquivo não foi criado pelo ${EXTENSION_NAME}.`,
     importUnsupportedFormatVersion: 'Este formato de backup não é compatível.',
     importInvalidMetadata: 'As informações de origem deste backup são inválidas.',
     importMissingSettings: 'Este backup não contém configurações.',

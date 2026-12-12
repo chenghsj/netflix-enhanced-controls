@@ -1,9 +1,9 @@
-# Shortcut Override for Netflix
+# Netflix Enhanced Controls
 
 [English](../../README.md) · 繁體中文 · [简体中文](zh-CN.md) · [日本語](ja.md) · [한국어](ko.md)
 
-[![CI](https://github.com/chenghsj/netflix-shortcut-override/actions/workflows/ci.yml/badge.svg)](https://github.com/chenghsj/netflix-shortcut-override/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/chenghsj/netflix-shortcut-override?label=release)](https://github.com/chenghsj/netflix-shortcut-override/releases/latest)
+[![CI](https://github.com/chenghsj/netflix-enhanced-controls/actions/workflows/ci.yml/badge.svg)](https://github.com/chenghsj/netflix-enhanced-controls/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/chenghsj/netflix-enhanced-controls?label=release)](https://github.com/chenghsj/netflix-enhanced-controls/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
 
 自訂 Netflix 播放快捷鍵、依字幕跳轉，並使用保留字幕的子母畫面。
@@ -26,12 +26,12 @@
 
 從瀏覽器商店安裝後，開啟 Netflix 影片，點選工具列的擴充功能圖示，即可查看狀態或開啟設定。
 
-手動安裝可從 [GitHub Releases](https://github.com/chenghsj/netflix-shortcut-override/releases/latest) 下載對應瀏覽器的套件：
+手動安裝可從 [GitHub Releases](https://github.com/chenghsj/netflix-enhanced-controls/releases/latest) 下載對應瀏覽器的套件：
 
 - **Chrome／Edge：**解壓縮 Chromium ZIP，在 `chrome://extensions` 或 `edge://extensions` 開啟開發人員模式，選擇「載入未封裝項目」，再選取包含 `manifest.json` 的資料夾。
 - **Firefox：**開啟 `about:debugging#/runtime/this-firefox`，選擇「載入暫時附加元件」，再選取 Firefox ZIP。此方式在瀏覽器重啟後失效；永久安裝與自動更新請使用 Firefox Add-ons。
 
-安裝請選擇檔名含 `chromium` 或 `firefox` 的 ZIP；`source` ZIP 用於自行建置。測試版請至[版本列表](https://github.com/chenghsj/netflix-shortcut-override/releases)選擇預發行版本，並參閱[測試版安裝指南（英文）](../release.md#beta-releases)。測試手動安裝版本時，請先停用另一份同名擴充功能，避免重複處理快捷鍵；可透過設定備份搬移偏好。
+安裝請選擇檔名含 `chromium` 或 `firefox` 的 ZIP；`source` ZIP 用於自行建置。測試版請至[版本列表](https://github.com/chenghsj/netflix-enhanced-controls/releases)選擇預發行版本，並參閱[測試版安裝指南（英文）](../release.md#beta-releases)。測試手動安裝版本時，請先停用另一份同名擴充功能，避免重複處理快捷鍵；可透過設定備份搬移偏好。
 
 本 README 說明目前原始碼的功能。商店套件與穩定版可能尚未包含部分功能，請對照安裝版本的更新說明。
 
@@ -289,6 +289,6 @@ npm run lint:firefox
 
 ## 問題回報與授權
 
-請透過 [GitHub issue](https://github.com/chenghsj/netflix-shortcut-override/issues/new/choose) 提供瀏覽器與擴充功能版本、失敗的動作，以及工具列彈出視窗可複製的相容性診斷資訊。
+請透過 [GitHub issue](https://github.com/chenghsj/netflix-enhanced-controls/issues/new/choose) 提供瀏覽器與擴充功能版本、失敗的動作，以及工具列彈出視窗可複製的相容性診斷資訊。
 
 本專案採用 [MIT 授權](../../LICENSE)。

@@ -1,9 +1,9 @@
-# Shortcut Override for Netflix
+# Netflix Enhanced Controls
 
 English · [繁體中文](docs/readme/zh-TW.md) · [简体中文](docs/readme/zh-CN.md) · [日本語](docs/readme/ja.md) · [한국어](docs/readme/ko.md)
 
-[![CI](https://github.com/chenghsj/netflix-shortcut-override/actions/workflows/ci.yml/badge.svg)](https://github.com/chenghsj/netflix-shortcut-override/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/chenghsj/netflix-shortcut-override?label=release)](https://github.com/chenghsj/netflix-shortcut-override/releases/latest)
+[![CI](https://github.com/chenghsj/netflix-enhanced-controls/actions/workflows/ci.yml/badge.svg)](https://github.com/chenghsj/netflix-enhanced-controls/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/chenghsj/netflix-enhanced-controls?label=release)](https://github.com/chenghsj/netflix-enhanced-controls/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Customize Netflix playback shortcuts, navigate subtitles, and watch in Picture-in-Picture with subtitle support.
@@ -26,12 +26,12 @@ The Options page in the Neobrutalism style. Classic is also available, with ligh
 
 Install from your browser's store, open a Netflix video, and use the toolbar popup to check status or open Options.
 
-For manual installation, download a browser package from [GitHub Releases](https://github.com/chenghsj/netflix-shortcut-override/releases/latest):
+For manual installation, download a browser package from [GitHub Releases](https://github.com/chenghsj/netflix-enhanced-controls/releases/latest):
 
 - **Chrome / Edge:** extract the Chromium ZIP, enable Developer mode in `chrome://extensions` or `edge://extensions`, and choose **Load unpacked**. Select the folder containing `manifest.json`.
 - **Firefox:** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on…**, and select the Firefox ZIP. This installation lasts until the browser restarts; use Firefox Add-ons for persistent installation and automatic updates.
 
-Choose the `chromium` or `firefox` ZIP for installation; the `source` ZIP is for building from source. For beta builds, open the [release list](https://github.com/chenghsj/netflix-shortcut-override/releases) and choose a prerelease. See the [beta installation guide](docs/release.md#beta-releases). Disable another installation of this extension while testing a manual build to avoid duplicate shortcut handling, and use a settings backup to transfer your preferences.
+Choose the `chromium` or `firefox` ZIP for installation; the `source` ZIP is for building from source. For beta builds, open the [release list](https://github.com/chenghsj/netflix-enhanced-controls/releases) and choose a prerelease. See the [beta installation guide](docs/release.md#beta-releases). Disable another installation of this extension while testing a manual build to avoid duplicate shortcut handling, and use a settings backup to transfer your preferences.
 
 This README describes the current source. Store packages and stable releases may have fewer features; check the release notes for the build you install.
 
@@ -291,7 +291,7 @@ Automated checks use controlled browser/player substitutes. Real Netflix playbac
 
 ## Bug Reports
 
-Open a [GitHub issue](https://github.com/chenghsj/netflix-shortcut-override/issues/new/choose) with your browser and extension versions, the failing action, and compatibility diagnostics copied from the toolbar popup when available.
+Open a [GitHub issue](https://github.com/chenghsj/netflix-enhanced-controls/issues/new/choose) with your browser and extension versions, the failing action, and compatibility diagnostics copied from the toolbar popup when available.
 
 ## License
 

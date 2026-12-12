@@ -1,4 +1,4 @@
-# Netflix Shortcut Override
+# Netflix Enhanced Controls
 
 This context defines the language used to describe Netflix playback readiness, shortcut routing, and the extension-managed Picture-in-Picture experience. Product behavior and timing requirements live in [docs/behavior-spec.md](docs/behavior-spec.md).
 

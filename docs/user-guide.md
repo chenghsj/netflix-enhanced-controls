@@ -106,7 +106,7 @@ A/D preserve the current playing or paused state. These keys can also be used in
 
 The section has the same Function / Key / Enabled / Actions columns as the ordinary shortcut table. Each row supports enabling, key editing, and reset. The section **Reset** restores default subtitle keys, keeping any occupied by enabled general shortcuts disabled and preserving its master switch and other settings; the ordinary shortcut section's Reset does not reset subtitle navigation.
 
-Turning off the global shortcut override disables the subtitle navigation controls without clearing their values. Turning it back on restores access to those saved values. When only the subtitle navigation master is off, key editing and reset remain available, while the row switches are disabled.
+Turning off the extension disables the subtitle navigation controls without clearing their values. Turning it back on restores access to those saved values. When only the subtitle navigation master is off, key editing and reset remain available, while the row switches are disabled.
 
 Within either shortcut table, individually disabled rows keep their saved keys but allow other rows to reuse them. Enabled rows reserve their keys across both shortcut groups, even while a master switch is off. Enabling or resetting a row whose key is already reserved opens a popover without changing settings: choose **Change key** to record a different key and enable the row, or **Use this key** to disable the current owner and transfer the key. Clicking outside or pressing Escape cancels; cancelling the key editor also leaves settings unchanged. For existing duplicate settings, available general shortcuts keep playback ownership of the key.
 

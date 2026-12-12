@@ -134,9 +134,9 @@ jobs:
 
           version="${{ steps.release_version.outputs.version }}"
           assets_dir="release-assets"
-          chromium_zip="shortcut-override-for-netflix-chromium-${version}.zip"
-          firefox_zip="shortcut-override-for-netflix-firefox-${version}.zip"
-          source_zip="shortcut-override-for-netflix-source-${version}.zip"
+          chromium_zip="netflix-enhanced-controls-chromium-${version}.zip"
+          firefox_zip="netflix-enhanced-controls-firefox-${version}.zip"
+          source_zip="netflix-enhanced-controls-source-${version}.zip"
 
           mkdir -p "${assets_dir}"
           find dist/chromium dist/firefox -name .DS_Store -delete

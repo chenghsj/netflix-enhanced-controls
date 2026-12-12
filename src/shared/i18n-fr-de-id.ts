@@ -1,7 +1,8 @@
 import type { Copy } from './i18n'
+import { EXTENSION_NAME } from './extension-name'
 
 export const FR_COPY: Copy = {
-  appTitle: 'Shortcut Override for Netflix',
+  appTitle: EXTENSION_NAME,
   enabled: 'Activer l’extension',
   enabledDesc: 'Désactiver l’extension désactive tous ses raccourcis.',
   quickSettings: 'Paramètres généraux',
@@ -33,7 +34,7 @@ export const FR_COPY: Copy = {
   confirmImport: 'Remplacer les paramètres',
   importInvalidJson: 'Ce fichier ne contient pas de JSON valide.',
   importInvalidRoot: 'Ce fichier ne contient pas de sauvegarde valide.',
-  importWrongFormat: 'Ce fichier n’a pas été créé par Shortcut Override for Netflix.',
+  importWrongFormat: `Ce fichier n’a pas été créé par ${EXTENSION_NAME}.`,
   importUnsupportedFormatVersion: 'Ce format de sauvegarde n’est pas pris en charge.',
   importInvalidMetadata: 'Les informations sur l’origine de cette sauvegarde sont invalides.',
   importMissingSettings: 'Cette sauvegarde ne contient aucun paramètre.',
@@ -229,7 +230,7 @@ export const FR_COPY: Copy = {
 }
 
 export const DE_COPY: Copy = {
-  appTitle: 'Shortcut Override for Netflix',
+  appTitle: EXTENSION_NAME,
   enabled: 'Erweiterung aktivieren',
   enabledDesc: 'Wenn die Erweiterung deaktiviert ist, sind auch alle ihre Tastenkürzel deaktiviert.',
   quickSettings: 'Allgemeine Einstellungen',
@@ -261,7 +262,7 @@ export const DE_COPY: Copy = {
   confirmImport: 'Einstellungen ersetzen',
   importInvalidJson: 'Diese Datei enthält kein gültiges JSON.',
   importInvalidRoot: 'Diese Datei enthält keine gültige Sicherung.',
-  importWrongFormat: 'Diese Datei wurde nicht von Shortcut Override for Netflix erstellt.',
+  importWrongFormat: `Diese Datei wurde nicht von ${EXTENSION_NAME} erstellt.`,
   importUnsupportedFormatVersion: 'Dieses Sicherungsformat wird nicht unterstützt.',
   importInvalidMetadata: 'Diese Sicherung enthält ungültige Herkunftsangaben.',
   importMissingSettings: 'Diese Sicherung enthält keine Einstellungen.',
@@ -457,7 +458,7 @@ export const DE_COPY: Copy = {
 }
 
 export const ID_COPY: Copy = {
-  appTitle: 'Shortcut Override for Netflix',
+  appTitle: EXTENSION_NAME,
   enabled: 'Aktifkan ekstensi',
   enabledDesc: 'Menonaktifkan ekstensi akan menonaktifkan semua pintasan.',
   quickSettings: 'Pengaturan umum',
@@ -489,7 +490,7 @@ export const ID_COPY: Copy = {
   confirmImport: 'Ganti pengaturan',
   importInvalidJson: 'File ini tidak berisi JSON yang valid.',
   importInvalidRoot: 'File ini tidak berisi cadangan yang valid.',
-  importWrongFormat: 'File ini tidak dibuat oleh Shortcut Override for Netflix.',
+  importWrongFormat: `File ini tidak dibuat oleh ${EXTENSION_NAME}.`,
   importUnsupportedFormatVersion: 'Format cadangan ini tidak didukung.',
   importInvalidMetadata: 'Informasi sumber cadangan ini tidak valid.',
   importMissingSettings: 'Cadangan ini tidak berisi pengaturan.',

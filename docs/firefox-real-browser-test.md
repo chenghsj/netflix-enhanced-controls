@@ -9,7 +9,7 @@ Use this checklist to verify the Firefox-specific build locally. It covers Firef
 3. In Firefox, open `about:debugging#/runtime/this-firefox`.
 4. Choose "Load Temporary Add-on…".
 5. Select `dist/firefox/manifest.json`. After rebuilding, reload the temporary add-on and the Netflix tab before testing again.
-6. Verify Netflix website access is granted so the ordinary shortcuts can run. For subtitle access, use the Subtitle navigation master in Options; it requests Netflix and optional `nflxvideo.net` access from that click. Manual recovery remains available in `about:addons` → Shortcut Override for Netflix → Permissions and Data for Netflix and `nflxvideo.net`.
+6. Verify Netflix website access is granted so the ordinary shortcuts can run. For subtitle access, use the Subtitle navigation master in Options; it requests Netflix and optional `nflxvideo.net` access from that click. Manual recovery remains available in `about:addons` → Netflix Enhanced Controls → Permissions and Data for Netflix and `nflxvideo.net`.
 
 The generated `dist/firefox` directory is disposable. The Chromium build remains in `dist/chromium`.
 
@@ -53,7 +53,7 @@ Open the popup and confirm it starts on the Playback reference with search and t
 
 This checklist does not establish a completed Firefox run. Record the Firefox version, extension version, loaded `dist/firefox` build, selected subtitle language, and pass/fail/unverified status.
 
-1. With a fresh installation, confirm Netflix is the only required host and `nflxvideo.net` is optional. With fresh settings, confirm Subtitle navigation is off by default and ordinary shortcuts work without CDN access. Enable the global shortcut override and its separate subtitle master, then select a Netflix subtitle language. Missing host access must display Firefox's permission prompt from that click for Netflix and `nflxvideo.net`, without `nflximg.net` or `nflxext.com`. Deny it once: the master stays off, its settings remain unchanged, and localized retry guidance appears. Retry and allow access: the master turns on and the guidance clears. With access already granted, toggling off and on must need no additional approval. Do not revoke existing permissions solely for a test without arranging restoration with the user.
+1. With a fresh installation, confirm Netflix is the only required host and `nflxvideo.net` is optional. With fresh settings, confirm Subtitle navigation is off by default and ordinary shortcuts work without CDN access. Enable the extension and Subtitle navigation, then select a Netflix subtitle language. Missing host access must display Firefox's permission prompt from that click for Netflix and `nflxvideo.net`, without `nflximg.net` or `nflxext.com`. Deny it once: the master stays off, its settings remain unchanged, and localized retry guidance appears. Retry and allow access: the master turns on and the guidance clears. With access already granted, toggling off and on must need no additional approval. Do not revoke existing permissions solely for a test without arranging restoration with the user.
 2. Press A/D and confirm movement to the previous/next subtitle start, preserving playing and paused states. Assign an unused key to Replay and enable its row. Confirm it starts playback once from the most recently started subtitle. W should toggle playback immediately without hold speed.
 3. Confirm Previous, Next and the assigned Replay shortcut complete instead of reporting that the subtitle connection is unavailable. Firefox must retrieve metadata through the background's MAIN-world execution path even when its page bridge is absent. Same-world DOM tests are not sufficient evidence of this item; reload both the add-on and Netflix tab after updating the build.
 4. For uncached timings, verify the loading text and spinner are shown only while delivery is pending. A rotation takes about 1.6 seconds, and reduced-motion preferences suppress it. Cached navigation, success, and boundaries have no subtitle navigation hint. If delivery completes too quickly to observe, record the loading-duration check as unverified.
@@ -77,8 +77,8 @@ Firefox Desktop 157.0, extension 0.6.2, confirmed in `about:debugging` as loaded
 
 ## Release smoke test
 
-Download `shortcut-override-for-netflix-firefox-<version>.zip` from the GitHub Release. Load the ZIP through `about:debugging#/runtime/this-firefox`, repeat the Netflix checklist, and confirm it is removed after restarting Firefox because the package is temporarily loaded.
+Download `netflix-enhanced-controls-firefox-<version>.zip` from the GitHub Release. Load the ZIP through `about:debugging#/runtime/this-firefox`, repeat the Netflix checklist, and confirm it is removed after restarting Firefox because the package is temporarily loaded.
 
-For AMO validation, manually upload that same Firefox ZIP as the add-on package and upload `shortcut-override-for-netflix-source-<version>.zip` when source code is requested. After Mozilla approves the listed release, install it from Firefox Add-ons, repeat the checklist, and confirm it remains enabled after restarting Firefox.
+For AMO validation, manually upload that same Firefox ZIP as the add-on package and upload `netflix-enhanced-controls-source-<version>.zip` when source code is requested. After Mozilla approves the listed release, install it from Firefox Add-ons, repeat the checklist, and confirm it remains enabled after restarting Firefox.
 
 Confirm the Firefox manifest does not include `browser_specific_settings.gecko.update_url`. Firefox Add-ons owns signing and automatic updates for listed releases.

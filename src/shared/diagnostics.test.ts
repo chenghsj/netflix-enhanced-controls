@@ -22,6 +22,7 @@ describe('compatibility diagnostics report', () => {
       generatedAt: new Date('2026-07-19T00:00:00.000Z'),
     })
 
+    expect(report).toContain('Netflix Enhanced Controls compatibility diagnostics')
     expect(report).toContain('Generated: 2026-07-19T00:00:00.000Z')
     expect(report).toContain('Extension version: 1.2.3')
     expect(report).toContain('Netflix player API found: yes')

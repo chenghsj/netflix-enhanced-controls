@@ -2,6 +2,7 @@
 
 ## v0.7.6
 
+- The extension is now called Netflix Enhanced Controls. Your shortcuts, settings and existing backups still work.
 - Open **What’s new** below **User guide** in Settings to search recent updates in your language and jump to the relevant setting. Reading an announcement in the popup or What’s new clears its reminder.
 - Press `Shift+B` to cycle subtitle background opacity through 0%, 55% and 80%. Regular playback and Picture-in-Picture remember their selections separately.
 - In Settings → Subtitles, use the pencil beside Cycle subtitle background to change the keys, add your own percentages and drag to reorder. Choose two to six values from 0% to 100%.

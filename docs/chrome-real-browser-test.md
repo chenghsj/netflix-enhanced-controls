@@ -71,7 +71,7 @@ https://www.netflix.com/watch/...
 
 2. Start playback.
 3. Reload the Netflix tab after loading or updating the unpacked extension.
-4. Confirm the toolbar says `Shortcut Override` has access to the Netflix site.
+4. Confirm the toolbar says `Netflix Enhanced Controls` has access to the Netflix site.
 
 ## 4. Verify Real Chrome State
 
@@ -79,7 +79,7 @@ Verify from the visible Chrome UI or Computer Use state output:
 
 - The app is `/Applications/Google Chrome.app`.
 - The selected tab URL starts with `netflix.com/watch/...`.
-- The toolbar says `Shortcut Override` has access to this site.
+- The toolbar says `Netflix Enhanced Controls` has access to this site.
 - Netflix playback controls or video content are visible.
 
 Do not use Chrome DevTools as the verification path for this real-browser check.
@@ -208,7 +208,7 @@ let chrome = await cua.getApp('com.google.Chrome');
 ```
 
 1. Confirm the selected window belongs to the Netflix Chrome profile. Use the visible tab controls to reach the existing Netflix watch page or its extension manager.
-2. Inspect the current accessibility state or screenshot before each action. Confirm the toolbar reports that Shortcut Override has site access.
+2. Inspect the current accessibility state or screenshot before each action. Confirm the toolbar reports that Netflix Enhanced Controls has site access.
 3. Use the documented native keyboard/UI methods to exercise the shortcuts from section 5, reading the resulting state after each action.
 4. Reload the existing unpacked extension and Netflix tab after a build; do not replace another installed extension to make the test pass.
 5. Restore temporary test settings and pause playback at the end unless the user requested another final state. Save a screenshot of the observed result.
@@ -301,7 +301,7 @@ This is an acceptance checklist, not a record of a completed run. Record the bro
 ### Settings and key priority
 
 1. With a fresh installation, confirm Netflix is the only required host and `nflxvideo.net` is optional. For fresh settings, confirm Subtitle navigation is off by default and ordinary shortcuts work without CDN access. Both shortcut tables use the same Function / Key / Enabled / Actions columns. The section title has no information button or tooltip; the subtitle master appears before its Reset button.
-2. Enable the global shortcut override and Subtitle navigation, and select a Netflix subtitle track. Already-granted host access must enable without another prompt. If access is withheld, the subtitle master click must display Chrome's permission request for Netflix and `nflxvideo.net`, without `nflximg.net` or `nflxext.com`; denial keeps it off with localized retry guidance, and a subsequent accepted request enables it. Do not revoke existing permissions solely for a test without arranging restoration with the user.
+2. Enable the extension and Subtitle navigation, and select a Netflix subtitle track. Already-granted host access must enable without another prompt. If access is withheld, the subtitle master click must display Chrome's permission request for Netflix and `nflxvideo.net`, without `nflximg.net` or `nflxext.com`; denial keeps it off with localized retry guidance, and a subsequent accepted request enables it. Do not revoke existing permissions solely for a test without arranging restoration with the user.
 3. Verify A/D jump to the previous/next subtitle start while preserving both playing and paused states. Verify W toggles immediately and does not apply hold speed.
 4. Confirm fresh Replay is Not set and disabled. Assign an unused key and enable the row. Press it while paused and confirm playback starts at the most recently started subtitle. Confirm S still skips the intro when its button is visible. Restore the original bindings after this check.
 5. Edit a subtitle key and disable a row. Turn the global override off: subtitle controls become disabled, inline prerequisite guidance appears, and the saved values are retained. Turn it back on and confirm those same values return.
