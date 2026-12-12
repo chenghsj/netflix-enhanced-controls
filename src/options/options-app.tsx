@@ -111,7 +111,7 @@ import {
 } from '@/shared/shortcut-types'
 import { subscribeSettings } from '@/shared/storage'
 import { useShortcutSettingsForm } from '@/shared/use-shortcut-settings-form'
-import { EXTERNAL_LINKS, getShortcutOverrideRatingUrl } from '@/shared/external-links'
+import { EXTERNAL_LINKS, getExtensionRatingUrl } from '@/shared/external-links'
 import { useTheme } from '@/shared/use-theme'
 import { useUiStyle } from '@/shared/use-ui-style'
 import { SUBTITLE_OPTIONS_HASH } from '@/shared/feature-announcements'
@@ -793,7 +793,7 @@ export function OptionsApp() {
                     />
                   </Field>}
         header={          <header className="flex flex-col gap-2 py-2">
-            <div className="flex min-w-0 items-center justify-between gap-2 sm:gap-3">
+            <div className="flex min-w-0 items-center justify-between gap-2 max-[440px]:flex-col max-[440px]:items-start sm:gap-3">
               <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4 sm:pl-2">
                 <img src="/icons/icon48.png" alt="" className="app-brand-icon size-8 shrink-0 sm:size-10" />
                 <h1 className="min-w-0 font-heading text-xl font-black leading-tight tracking-tight wrap-break-word sm:text-2xl">
@@ -830,7 +830,7 @@ export function OptionsApp() {
                 <Tooltip>
                   <TooltipTrigger asChild><Button variant="outline" size="icon" asChild>
                     <a
-                      href={getShortcutOverrideRatingUrl()}
+                      href={getExtensionRatingUrl()}
                       target="_blank"
                       rel="noreferrer"
                       aria-label={copy.rateExtensionAriaLabel}

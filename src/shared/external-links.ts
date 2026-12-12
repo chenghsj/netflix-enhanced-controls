@@ -1,11 +1,11 @@
 export const EXTERNAL_LINKS = {
   githubRepository: 'https://github.com/chenghsj/netflix-shortcut-override',
   githubNewIssue: 'https://github.com/chenghsj/netflix-shortcut-override/issues/new/choose',
-  shortcutOverrideChromeWebStore:
+  chromeWebStore:
     'https://chromewebstore.google.com/detail/shortcut-override-for-net/jebnhiecgnchnioahfagmnebdknddbom/reviews',
-  shortcutOverrideEdgeAddons:
+  edgeAddons:
     'https://microsoftedge.microsoft.com/addons/detail/shortcut-override-for-netflix/ddfnieehcebicbmnejlafjphppdjmdhi',
-  shortcutOverrideFirefoxAddons:
+  firefoxAddons:
     'https://addons.mozilla.org/firefox/addon/70ea1dc7212746bd96bd/reviews/',
   streamDanmakuChromeWebStore:
     'https://chromewebstore.google.com/detail/stream-danmaku/kdiacdhfefjobidmfgjfnemcihgkejhc',
@@ -21,16 +21,16 @@ export const getStreamDanmakuStoreUrl = (userAgent = globalThis.navigator?.userA
   return EXTERNAL_LINKS.streamDanmakuChromeWebStore
 }
 
-export const getShortcutOverrideRatingUrl = (
+export const getExtensionRatingUrl = (
   userAgent = globalThis.navigator?.userAgent ?? ''
 ) => {
   if (/\bEdg\/\d/i.test(userAgent)) {
-    return EXTERNAL_LINKS.shortcutOverrideEdgeAddons
+    return EXTERNAL_LINKS.edgeAddons
   }
 
   if (/\bFirefox\/\d/i.test(userAgent) && !/\bSeamonkey\/\d/i.test(userAgent)) {
-    return EXTERNAL_LINKS.shortcutOverrideFirefoxAddons
+    return EXTERNAL_LINKS.firefoxAddons
   }
 
-  return EXTERNAL_LINKS.shortcutOverrideChromeWebStore
+  return EXTERNAL_LINKS.chromeWebStore
 }

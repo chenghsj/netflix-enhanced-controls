@@ -68,7 +68,7 @@ If you still see a 60-second or 4x limit in these fields, reload the updated ext
 
 Check the options page:
 
-1. Make sure shortcut override is enabled.
+1. Make sure **Enable extension** is turned on.
 2. Make sure the specific action is enabled.
 3. Check whether another action already uses the same key.
 4. Open the toolbar popup in the Netflix playback context.

@@ -6,12 +6,13 @@ const devSuffix = '-dev'
 
 export default defineManifest(({ command, mode }) => {
   const isDev = command === 'serve'
+  const name = `__MSG_extensionName__${isDev ? devSuffix : ''}`
   const isFirefox = mode === 'firefox'
 
   return {
     manifest_version: 3,
-    name: `__MSG_extensionName__${isDev ? devSuffix : ''}`,
-    short_name: `Shortcut NF${isDev ? devSuffix : ''}`,
+    name,
+    short_name: isDev ? `NF Ctrl${devSuffix}` : 'NF Controls',
     version: packageJson.version,
     ...(!isFirefox ? { minimum_chrome_version: '111' } : {}),
     default_locale: 'en',
@@ -23,7 +24,7 @@ export default defineManifest(({ command, mode }) => {
       128: 'icons/icon128.png',
     },
     action: {
-      default_title: `Shortcut Override${isDev ? devSuffix : ''}`,
+      default_title: name,
       default_popup: 'popup.html',
       default_icon: {
         16: 'icons/icon16.png',

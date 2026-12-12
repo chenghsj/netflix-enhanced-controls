@@ -16,7 +16,7 @@ import { FEATURE_ANNOUNCEMENT_COPY } from '@/popup/feature-announcement-copy'
 import { FeatureAnnouncementCard } from '@/popup/feature-announcement-card'
 import { PopupShortcutsPanel, type PopupCategory } from '@/popup/popup-shortcuts-panel'
 import { subtitleNavigationAnnouncement } from '@/shared/feature-announcements'
-import { EXTERNAL_LINKS, getShortcutOverrideRatingUrl } from '@/shared/external-links'
+import { EXTERNAL_LINKS, getExtensionRatingUrl } from '@/shared/external-links'
 import { OPTIONS_PAGE_HASHES, type OptionsLink } from '@/shared/options-navigation'
 import { resolveLocalePreference } from '@/shared/browser-locale'
 import { getBrowserCapabilities } from '@/shared/browser-capabilities'
@@ -74,7 +74,7 @@ export function PopupApp() {
         <div className="flex min-h-8 items-center gap-3">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <img src="/icons/icon48.png" alt="" className="app-brand-icon size-6 shrink-0" />
-            <h1 className="min-w-0 flex-1 truncate font-heading text-base font-black leading-tight">Shortcut Override</h1>
+            <h1 className="min-w-0 flex-1 text-balance font-heading text-base font-black leading-tight tracking-tight">{copy.appTitle}</h1>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {loaded && <>
@@ -139,7 +139,7 @@ export function PopupApp() {
           </Tooltip>
           <Tooltip>
             <TooltipTrigger asChild><Button variant="outline" size="icon" asChild>
-              <a href={getShortcutOverrideRatingUrl()} target="_blank" rel="noreferrer" aria-label={copy.rateExtensionAriaLabel}
+              <a href={getExtensionRatingUrl()} target="_blank" rel="noreferrer" aria-label={copy.rateExtensionAriaLabel}
                 onClick={suppressFocusRestoration} onAuxClick={suppressFocusRestoration}>
                 <StarIcon aria-hidden="true" />
               </a>

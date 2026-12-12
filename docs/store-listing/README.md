@@ -1,6 +1,6 @@
 # Store listing translations
 
-The extension name stays **Shortcut Override for Netflix** in every language.
+The extension name stays **Netflix Enhanced Controls** in every language.
 The manifest uses `public/_locales/*/messages.json` for the localized name and
 short description (the Chrome Web Store's title and summary). The default locale
 is English. Vite copies these files into both browser builds.

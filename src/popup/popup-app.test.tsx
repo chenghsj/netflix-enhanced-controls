@@ -77,6 +77,7 @@ describe('PopupApp', () => {
   it('opens directly on the Playback shortcut reference', async () => {
     render(<PopupApp />)
     expect(await getPopupShortcuts()).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'Netflix Enhanced Controls' })).toBeVisible()
     expect(screen.getByRole('searchbox', { name: 'Search settings, actions or keys…' })).toBeVisible()
     expect(screen.getByRole('searchbox')).toHaveFocus()
     expect(screen.getByText('Play / Pause')).toBeVisible()
@@ -92,7 +93,7 @@ describe('PopupApp', () => {
     expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Open GitHub repository' })).toHaveAttribute('href', EXTERNAL_LINKS.githubRepository)
     expect(screen.getByRole('link', { name: 'Open a new GitHub issue' })).toHaveAttribute('href', EXTERNAL_LINKS.githubNewIssue)
-    expect(screen.getByRole('link', { name: 'Rate this extension in the extension store' })).toHaveAttribute('href', EXTERNAL_LINKS.shortcutOverrideChromeWebStore)
+    expect(screen.getByRole('link', { name: 'Rate this extension in the extension store' })).toHaveAttribute('href', EXTERNAL_LINKS.chromeWebStore)
   })
 
   it('keeps focus on the selected control when popup settings update', async () => {

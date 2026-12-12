@@ -1,4 +1,4 @@
-# Shortcut Override for Netflix
+# Netflix Enhanced Controls
 
 [English](../../README.md) · [繁體中文](zh-TW.md) · [简体中文](zh-CN.md) · 日本語 · [한국어](ko.md)
 

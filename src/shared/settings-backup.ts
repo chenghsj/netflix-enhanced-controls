@@ -1,6 +1,7 @@
 import { normalizeSettings, parseSettingsForBackup } from '@/shared/shortcut-settings'
 import type { ShortcutSettings } from '@/shared/shortcut-types'
 
+// Keep the original format ID so backups work across the rename.
 export const SETTINGS_BACKUP_FORMAT = 'netflix-shortcut-override-settings'
 export const SETTINGS_BACKUP_FORMAT_VERSION = 1
 
@@ -70,7 +71,7 @@ export const serializeSettingsBackup = (backup: SettingsBackup): string =>
   `${JSON.stringify(backup, null, 2)}\n`
 
 export const getSettingsBackupFilename = (exportedAt: Date): string =>
-  `netflix-shortcut-override-settings-${exportedAt.toISOString().slice(0, 10)}.json`
+  `netflix-enhanced-controls-settings-${exportedAt.toISOString().slice(0, 10)}.json`
 
 export const parseSettingsBackup = (source: string): SettingsBackupParseResult => {
   let parsed: unknown

@@ -1,3 +1,5 @@
+import { EXTENSION_NAME } from './extension-name'
+
 export const COMPATIBILITY_DIAGNOSTICS_MESSAGE_TYPE =
   'GET_SHORTCUT_OVERRIDE_COMPATIBILITY_DIAGNOSTICS'
 
@@ -54,7 +56,7 @@ export const formatCompatibilityDiagnosticsReport = ({
     state === undefined ? 'unavailable' : state ? 'yes' : 'no'
 
   return [
-    'Shortcut Override compatibility diagnostics',
+    `${EXTENSION_NAME} compatibility diagnostics`,
     `Generated: ${generatedAt.toISOString()}`,
     `Extension version: ${extensionVersion}`,
     'Page type: Netflix playback context',

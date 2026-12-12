@@ -2028,7 +2028,7 @@ describe('OptionsApp', () => {
     const sidebarHeader = enabled.closest('[data-slot="sidebar-header"]')
     expect(sidebarHeader).not.toBeNull()
     expect(card).not.toContainElement(enabled)
-    const header = screen.getByRole('heading', { name: 'Shortcut Override for Netflix' }).closest('header')
+    const header = screen.getByRole('heading', { name: 'Netflix Enhanced Controls' }).closest('header')
     expect(header).not.toContainElement(enabled)
     for (const action of [
       screen.getByRole('link', { name: 'Open GitHub repository' }),
@@ -2048,10 +2048,10 @@ describe('OptionsApp', () => {
 
   it('shows inline speed range settings and nests hold settings below expanded Play / Pause', async () => {
     render(<OptionsApp />)
-    expect(await screen.findByText('Shortcut Override for Netflix')).toBeInTheDocument()
+    expect(await screen.findByText('Netflix Enhanced Controls')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Open GitHub repository' })).toHaveAttribute('href', EXTERNAL_LINKS.githubRepository)
     expect(screen.getByRole('link', { name: 'Open a new GitHub issue' })).toHaveAttribute('href', EXTERNAL_LINKS.githubNewIssue)
-    expect(screen.getByRole('link', { name: 'Rate this extension in the extension store' })).toHaveAttribute('href', EXTERNAL_LINKS.shortcutOverrideChromeWebStore)
+    expect(screen.getByRole('link', { name: 'Rate this extension in the extension store' })).toHaveAttribute('href', EXTERNAL_LINKS.chromeWebStore)
     expect(screen.getByRole('combobox', { name: 'Other products' })).toBeInTheDocument()
     await selectShortcutCategory('General settings')
     expect(within(screen.getByRole('navigation', { name: 'Settings' })).getByRole('link', { name: 'General settings' })).toBeInTheDocument()

@@ -34,9 +34,9 @@ The release workflow will:
 
 The generated release assets are:
 
-- `shortcut-override-for-netflix-chromium-<version>.zip`
-- `shortcut-override-for-netflix-firefox-<version>.zip`
-- `shortcut-override-for-netflix-source-<version>.zip`
+- `netflix-enhanced-controls-chromium-<version>.zip`
+- `netflix-enhanced-controls-firefox-<version>.zip`
+- `netflix-enhanced-controls-source-<version>.zip`
 - `SHA256SUMS`
 
 Place `SHA256SUMS` beside the three downloaded ZIP files, then verify them with
@@ -94,7 +94,7 @@ npm run build
 Create a zip from the contents of `dist/chromium`:
 
 ```sh
-(cd dist/chromium && zip -r ../../shortcut-override-for-netflix.zip .)
+(cd dist/chromium && zip -r ../../netflix-enhanced-controls.zip .)
 ```
 
 The zip root should contain `manifest.json`, not nested `dist/chromium` folders.

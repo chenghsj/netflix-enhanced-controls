@@ -315,7 +315,7 @@ describe('settings backup', () => {
       value: { settings: { autoSkip: { intro: false, recap: true } } },
     })
     expect(getSettingsBackupFilename(exportedAt)).toBe(
-      'netflix-shortcut-override-settings-2026-08-12.json'
+      'netflix-enhanced-controls-settings-2026-08-12.json'
     )
   })
 

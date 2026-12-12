@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a reproducible problem with Shortcut Override for Netflix.
+description: Report a reproducible problem with Netflix Enhanced Controls.
 title: "[Bug]: "
 body:
   - type: markdown
