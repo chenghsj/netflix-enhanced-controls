@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { applySubtitleBackground } from '../subtitle-background'
+import { PLAYER_BACKGROUND_SHAPE } from '../subtitle-background-shape'
 import { SubtitleMirror } from './pip-subtitle-mirror'
 
 const flushFrames = async (sourceWindow: Window, pipWindow: Window): Promise<void> => {
@@ -442,7 +444,7 @@ describe('SubtitleMirror', () => {
     expect(
       inner?.querySelector<HTMLElement>('[data-pip-subtitle-background="translucent"]')?.style
         .borderRadius
-    ).toBe('0.2em')
+    ).toBe('0.15em')
     expect(
       inner?.querySelector<HTMLElement>('[data-pip-subtitle-background="translucent"]')?.style
         .lineHeight
@@ -491,7 +493,7 @@ describe('SubtitleMirror', () => {
     mirror.destroy()
   })
 
-  it('renders multiline subtitles as one background shape with per-line widths', async () => {
+  it('rounds the exposed corners of single and connected subtitle rows in proportion to their height', async () => {
     const pipWindow = iframe.contentWindow
     if (!pipWindow) throw new Error('Expected PiP window')
     const player = document.createElement('div')
@@ -525,6 +527,7 @@ describe('SubtitleMirror', () => {
     const pipHTMLElement = (pipWindow as Window & typeof globalThis).HTMLElement
     vi.spyOn(pipHTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
       function (this: HTMLElement) {
+        if (!this.hasAttribute('data-pip-subtitle-background')) return rect(0, 0, 0, 0)
         if (this.textContent === 'overlapping upper subtitle') return rect(180, 100, 340, 24)
         if (this.textContent === 'overlapping lower subtitle') return rect(200, 122, 300, 24)
         return rect(0, 0, 0, 0)
@@ -565,9 +568,15 @@ describe('SubtitleMirror', () => {
     expect(shape).not.toBeNull()
     expect(shape?.querySelectorAll('path')).toHaveLength(1)
     expect(path?.getAttribute('fill')).toBe('rgba(0, 0, 0, 0.55)')
-    expect(path?.getAttribute('d')).toContain('V 120 Q 520 124 516 124 H 184 Q 180 124 180 120')
-    expect(path?.getAttribute('d')).toContain('M 200 122 H 500 Q 500 122 500 122')
-    expect(path?.getAttribute('d')).toContain('M 204 124 H 496 V 122 H 204 Z')
+    expect(path?.getAttribute('d')).toContain('V 120.4 Q 520 124 516.4 124 H 503.6 Q 500 124 500 127.6')
+    expect(path?.getAttribute('d')).toContain('Q 200 124 196.4 124 H 183.6 Q 180 124 180 120.4')
+    expect(path?.getAttribute('d')?.match(/M /g)).toHaveLength(1)
+    lower.remove()
+    mirror.setSettings({ subtitlesEnabled: true, subtitleSize: 'medium', subtitleBackground: 37 })
+    await flushFrames(window, pipWindow)
+    const singleLine = pipWindow.document.querySelector('[data-pip-subtitle-background-shape="37"] path')
+    expect(singleLine).toHaveAttribute('fill', 'rgba(0, 0, 0, 0.37)')
+    expect(singleLine?.getAttribute('d')).toContain('M 183.6 100 H 516.4 Q 520 100 520 103.6')
     mirror.destroy()
   })
 
@@ -623,6 +632,42 @@ describe('SubtitleMirror', () => {
     } finally {
       mirror.destroy()
       rowHeight.mockRestore()
+    }
+  })
+
+  it('keeps source and mirror rows aligned when cues follow the player background', async () => {
+    const pipWindow = iframe.contentWindow!
+    const videoArea = pipWindow.document.body
+    const player = document.createElement('div')
+    const video = document.createElement('video')
+    const layer = document.createElement('div')
+    layer.className = 'player-timedtext'
+    layer.innerHTML = '<div class="player-timedtext-text-container"><span>First</span></div>'
+    player.append(video, layer)
+    document.body.append(player)
+    const mirror = new SubtitleMirror({
+      sourceDocument: document, searchRoot: player, pipWindow, video, videoArea,
+      settings: { subtitlesEnabled: true, subtitleSize: 150, subtitleBackground: 'none' },
+    })
+    try {
+      applySubtitleBackground(document, 55)
+      mirror.start()
+      await flushFrames(window, pipWindow)
+      expect(layer.lastElementChild).toHaveAttribute(PLAYER_BACKGROUND_SHAPE)
+      layer.insertAdjacentHTML('beforeend', `
+        <div class="player-timedtext-text-container" hidden><span>Obsolete</span></div>
+        <div class="player-timedtext-text-container second" style="position:absolute;top:80%;font-size:20px"><span>Second</span></div>
+      `)
+      await flushFrames(window, pipWindow)
+      expect(videoArea).toHaveTextContent('Second')
+      expect(videoArea).not.toHaveTextContent('Obsolete')
+      const second = videoArea.querySelector<HTMLElement>('.second')
+      expect(second?.style.bottom).toBe('8%')
+      expect(second?.style.fontSize).toBe('30px')
+      expect(videoArea.querySelector(`[${PLAYER_BACKGROUND_SHAPE}]`)).toBeNull()
+    } finally {
+      mirror.destroy()
+      applySubtitleBackground(document, 'none')
     }
   })
 

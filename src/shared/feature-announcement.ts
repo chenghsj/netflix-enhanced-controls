@@ -5,6 +5,8 @@ import type { ShortcutSettings } from '@/shared/shortcut-types'
 export type FeatureAnnouncementDefinition = {
   id: string
   introducedIn: string
+  /** Ordinary updates appear only in What's New. */
+  sidebarOnly?: boolean
   /** Only persisted activation retires the introduction. Omit for informational features. */
   isEnabled?: (settings: ShortcutSettings) => boolean
 }
@@ -54,7 +56,7 @@ const compareVersions = (left: string, right: string): number | undefined => {
   return 0
 }
 
-export const createFeatureAnnouncement = ({ id, introducedIn, isEnabled }: FeatureAnnouncementDefinition) => {
+export const createFeatureAnnouncement = ({ id, introducedIn, isEnabled, sidebarOnly = false }: FeatureAnnouncementDefinition) => {
   // Restrict IDs so one feature cannot collide with another feature's suffix keys.
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) throw new Error('Invalid announcement ID')
   if (!parseVersion(introducedIn)) throw new Error('Invalid announcement release version')
@@ -114,7 +116,7 @@ export const createFeatureAnnouncement = ({ id, introducedIn, isEnabled }: Featu
     return () => chrome.storage.onChanged.removeListener(listener)
   }
 
-  return { id, introducedIn, keys, recordInstall, getState, markSeen, dismiss, subscribe }
+  return { id, introducedIn, sidebarOnly, keys, recordInstall, getState, markSeen, dismiss, subscribe }
 }
 
 export type FeatureAnnouncement = ReturnType<typeof createFeatureAnnouncement>

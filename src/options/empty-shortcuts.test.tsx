@@ -9,6 +9,7 @@ describe('optional shortcut keys', () => {
     ['Playback', 'Play / Pause', 'playPause'],
     ['Playback speed', 'Set preferred speed', 'setPreferredSpeed'],
     ['Subtitles', 'Cycle subtitle size', 'cycleSubtitleSize'],
+    ['Subtitles', 'Cycle subtitle background', 'cycleSubtitleBackground'],
     ['Subtitles', 'Previous subtitle', 'previous'],
   ] as const)('clears, saves and reopens a key in %s', async (category, label, action) => {
     render(<OptionsApp />)

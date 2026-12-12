@@ -1,6 +1,7 @@
-import { initializeSettingsCompatibility, initializeUiStyleDefault } from '@/shared/storage'
+import { initializeSettingsCompatibility, initializeUiStyleDefault, trackLegacyPipSelection } from '@/shared/storage'
 
 export const registerSettingsMigration = () => {
+  trackLegacyPipSelection()
   void initializeSettingsCompatibility().catch(error => {
     console.error('Unable to preserve settings compatibility', error)
   })

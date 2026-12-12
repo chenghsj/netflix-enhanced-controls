@@ -3,7 +3,7 @@ const SVG_NAMESPACE = 'http://www.w3.org/2000/svg'
 type SvgAttributes = Readonly<Record<string, string | number>>
 
 type SvgChildDefinition = {
-  readonly tag: 'path' | 'rect' | 'text'
+  readonly tag: 'path' | 'rect' | 'circle' | 'text'
   readonly attributes?: SvgAttributes
   readonly text?: string
 }
@@ -135,6 +135,18 @@ const createFrameDirectionIcon = (direction: 'backward' | 'forward'): HintIcon =
       },
     ]
   )
+
+const subtitleIconAttributes = {
+  viewBox: '0 0 24 24',
+  width: 56,
+  height: 56,
+  fill: 'none',
+  stroke: 'currentColor',
+  'stroke-width': 2,
+  'stroke-linecap': 'round',
+  'stroke-linejoin': 'round',
+  'aria-hidden': 'true',
+}
 
 export const mediaHintIcons = {
   play: createHintIcon(
@@ -301,19 +313,23 @@ export const mediaHintIcons = {
     },
     [{ tag: 'path', attributes: { d: 'M19 5v14l-8-7 8-7zM10 5v14l-8-7 8-7z' } }]
   ),
+  subtitleSize: createHintIcon(
+    { ...subtitleIconAttributes, 'data-hint-icon': 'subtitle-size' },
+    [{ tag: 'path', attributes: { d: 'M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2M12 4v16M9 20h6' } }]
+  ),
+  subtitleBackground: createHintIcon(
+    { ...subtitleIconAttributes, 'data-hint-icon': 'subtitle-background', viewBox: '-2 -2 28 28' },
+    [
+      { tag: 'circle', attributes: { cx: 12, cy: 12, r: 10 } },
+      { tag: 'path', attributes: { d: 'M12 2a10 10 0 0 1 0 20Z', fill: 'currentColor', stroke: 'none' } },
+    ]
+  ),
   subtitles: createHintIcon(
     {
+      ...subtitleIconAttributes,
       'data-hint-icon': 'subtitles',
       'data-pip-icon': 'subtitles',
       viewBox: '0 0 26 24',
-      width: 56,
-      height: 56,
-      fill: 'none',
-      stroke: 'currentColor',
-      'stroke-width': 2,
-      'stroke-linecap': 'round',
-      'stroke-linejoin': 'round',
-      'aria-hidden': 'true',
     },
     [
       {

@@ -25,6 +25,7 @@ export const DEFAULT_KEY_BINDINGS: Record<BuiltinShortcutAction, KeyBinding> = {
   previousAudioTrack: { code: 'KeyA', key: 'A', ctrl: false, alt: false, shift: true, meta: false },
   nextAudioTrack: { code: 'KeyD', key: 'D', ctrl: false, alt: false, shift: true, meta: false },
   cycleSubtitleSize: { code: 'KeyC', key: 'C', ctrl: false, alt: false, shift: true, meta: false },
+  cycleSubtitleBackground: { code: 'KeyB', key: 'B', ctrl: false, alt: false, shift: true, meta: false },
   fullscreen: { code: 'KeyF', key: 'f', ctrl: false, alt: false, shift: false, meta: false },
   pictureInPicture: {
     code: 'KeyP',

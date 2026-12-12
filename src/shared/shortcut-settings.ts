@@ -1,4 +1,5 @@
 import { getBrowserCapabilities, isShortcutSupported } from './browser-capabilities'
+import { DEFAULT_SUBTITLE_BACKGROUND_CYCLE, isSubtitleBackground, isSubtitleBackgroundCycle, migrateSubtitleBackgroundCycle } from './subtitle-background'
 import { DEFAULT_SUBTITLE_SIZE_CYCLE, isSubtitleSize, isSubtitleSizeList, isSubtitleSizeShortcut } from './subtitle-size-shortcuts'
 import { isPreferredSpeedShortcut, PREFERRED_SPEED_LIMITS } from './preferred-speed-shortcuts'
 import { getFeatureGroupActions, MANAGED_FEATURE_GROUPS, MANAGED_FAVORITES_FEATURES, type ManagedFeatureGroup, type ManagedFavoritesFeature } from './feature-management'
@@ -17,7 +18,6 @@ import {
   type Locale,
   type LocalePreference,
   type KeyBinding,
-  PIP_SUBTITLE_BACKGROUNDS,
   type PipSettings,
   type SeekSettings,
   type ShortcutAction,
@@ -68,7 +68,7 @@ export const DEFAULT_PIP_SETTINGS: PipSettings = {
   subtitleBackground: 'translucent',
 }
 
-export const SHORTCUT_SETTINGS_VERSION = 33
+export const SHORTCUT_SETTINGS_VERSION = 34
 export const MIN_SETTINGS_BACKUP_VERSION = 8
 
 const SHORTCUT_BINDING_MIGRATIONS: Partial<Record<ShortcutAction, {
@@ -80,6 +80,7 @@ const SHORTCUT_BINDING_MIGRATIONS: Partial<Record<ShortcutAction, {
   cycleSubtitleTrack: { introducedIn: 16, ignoreDisabledBindings: true },
   previousSubtitleTrack: { introducedIn: 18, ignoreDisabledBindings: true },
   cycleSubtitleSize: { introducedIn: 20, ignoreDisabledBindings: true },
+  cycleSubtitleBackground: { introducedIn: 34, ignoreDisabledBindings: true },
   previousEpisode: { introducedIn: 22, ignoreDisabledBindings: true },
   nextEpisode: { introducedIn: 22, ignoreDisabledBindings: true },
   previousFrame: { introducedIn: 26, ignoreDisabledBindings: true },
@@ -88,7 +89,8 @@ const SHORTCUT_BINDING_MIGRATIONS: Partial<Record<ShortcutAction, {
   nextAudioTrack: { introducedIn: 26, ignoreDisabledBindings: true },
 }
 
-const V25_SHORTCUT_ACTIONS = SHORTCUT_ACTIONS.filter(action =>
+const V33_SHORTCUT_ACTIONS = SHORTCUT_ACTIONS.filter(action => action !== 'cycleSubtitleBackground')
+const V25_SHORTCUT_ACTIONS = V33_SHORTCUT_ACTIONS.filter(action =>
   action !== 'previousFrame' && action !== 'nextFrame' && action !== 'previousAudioTrack' && action !== 'nextAudioTrack')
 const V21_SHORTCUT_ACTIONS = V25_SHORTCUT_ACTIONS.filter(action => action !== 'previousEpisode' && action !== 'nextEpisode')
 const V19_SHORTCUT_ACTIONS = V21_SHORTCUT_ACTIONS.filter(action => action !== 'cycleSubtitleSize')
@@ -115,14 +117,15 @@ const SETTINGS_ACTIONS_BY_VERSION: Record<number, readonly ShortcutAction[]> = {
   23: V25_SHORTCUT_ACTIONS,
   24: V25_SHORTCUT_ACTIONS,
   25: V25_SHORTCUT_ACTIONS,
-  26: SHORTCUT_ACTIONS,
-  27: SHORTCUT_ACTIONS,
-  28: SHORTCUT_ACTIONS,
-  29: SHORTCUT_ACTIONS,
-  30: SHORTCUT_ACTIONS,
-  31: SHORTCUT_ACTIONS,
-  32: SHORTCUT_ACTIONS,
-  33: SHORTCUT_ACTIONS,
+  26: V33_SHORTCUT_ACTIONS,
+  27: V33_SHORTCUT_ACTIONS,
+  28: V33_SHORTCUT_ACTIONS,
+  29: V33_SHORTCUT_ACTIONS,
+  30: V33_SHORTCUT_ACTIONS,
+  31: V33_SHORTCUT_ACTIONS,
+  32: V33_SHORTCUT_ACTIONS,
+  33: V33_SHORTCUT_ACTIONS,
+  34: SHORTCUT_ACTIONS,
 }
 
 export const LEGACY_PICTURE_IN_PICTURE_BINDING = {
@@ -153,6 +156,8 @@ export const DEFAULT_SETTINGS: DefaultShortcutSettings = {
   subtitleFavorites: [],
   audioFavorites: [],
   subtitleSize: 'medium',
+  subtitleBackground: 'none',
+  subtitleBackgroundCycle: [...DEFAULT_SUBTITLE_BACKGROUND_CYCLE],
   subtitleSizeCycle: DEFAULT_SUBTITLE_SIZE_CYCLE,
   subtitleSizeShortcuts: [],
   holdSpeed: DEFAULT_HOLD_SPEED_SETTINGS,
@@ -250,6 +255,7 @@ const isCompleteSettingsForBackup = (
         return isRecord(binding) && typeof binding.enabled === 'boolean' && isKeyForVersion(binding.key, version)
       }))) ||
     (version >= 20 && (!isSubtitleSize(settings.subtitleSize) || (version < 24 && typeof settings.subtitleSize !== 'string'))) ||
+    (version >= 34 && (!isSubtitleBackground(settings.subtitleBackground) || !isSubtitleBackgroundCycle(settings.subtitleBackgroundCycle))) ||
     (version >= 21 && typeof settings.autoNextEpisode !== 'boolean') ||
     (version >= 31 && typeof settings.hidePauseOverlay !== 'boolean') ||
     (version >= 22 && (!Array.isArray(settings.seekShortcuts) ||
@@ -297,10 +303,7 @@ const isCompleteSettingsForBackup = (
     hasFiniteNumber(seek, 'seconds') &&
     typeof pip.subtitlesEnabled === 'boolean' &&
     isSubtitleSize(pip.subtitleSize) && (version >= 24 || typeof pip.subtitleSize === 'string') &&
-    typeof pip.subtitleBackground === 'string' &&
-    PIP_SUBTITLE_BACKGROUNDS.includes(
-      pip.subtitleBackground as PipSettings['subtitleBackground']
-    ) &&
+    isSubtitleBackground(pip.subtitleBackground) && (version >= 34 || typeof pip.subtitleBackground === 'string') &&
     requiredActions.every(action => {
       const binding = bindings[action]
       return isRecord(binding) && typeof binding.enabled === 'boolean' && isKeyForVersion(binding.key, version)
@@ -369,10 +372,8 @@ export const normalizePipSettings = (raw: Partial<PipSettings> | undefined): Pip
   subtitleSize: isSubtitleSize(raw?.subtitleSize)
     ? (raw?.subtitleSize as PipSettings['subtitleSize'])
     : DEFAULT_PIP_SETTINGS.subtitleSize,
-  subtitleBackground: PIP_SUBTITLE_BACKGROUNDS.includes(
-    raw?.subtitleBackground as PipSettings['subtitleBackground']
-  )
-    ? (raw?.subtitleBackground as PipSettings['subtitleBackground'])
+  subtitleBackground: isSubtitleBackground(raw?.subtitleBackground)
+    ? raw.subtitleBackground
     : DEFAULT_PIP_SETTINGS.subtitleBackground,
 })
 
@@ -420,6 +421,7 @@ const hasMigratedDefaultConflict = (
 
 export const normalizeSettings = (raw: unknown): ShortcutSettings => {
   const source = raw && typeof raw === 'object' ? (raw as Partial<ShortcutSettings>) : {}
+  const backgroundCycle = migrateSubtitleBackgroundCycle(source.subtitleBackgroundCycle)
   const legacySource = source as Partial<ShortcutSettings> & {
     spaceHold?: Partial<HoldSpeedSettings>
     subtitlePractice?: Partial<SubtitleNavigationSettings>
@@ -550,6 +552,12 @@ export const normalizeSettings = (raw: unknown): ShortcutSettings => {
     subtitleSize: isSubtitleSize(source.subtitleSize)
       ? source.subtitleSize as PipSettings['subtitleSize']
       : DEFAULT_SETTINGS.subtitleSize,
+    subtitleBackground: isSubtitleBackground(source.subtitleBackground)
+      ? source.subtitleBackground
+      : DEFAULT_SETTINGS.subtitleBackground,
+    subtitleBackgroundCycle: isSubtitleBackgroundCycle(backgroundCycle)
+      ? [...backgroundCycle]
+      : [...DEFAULT_SUBTITLE_BACKGROUND_CYCLE],
     subtitleSizeCycle: isSubtitleSizeList(source.subtitleSizeCycle) ? [...source.subtitleSizeCycle] : [...DEFAULT_SUBTITLE_SIZE_CYCLE],
     subtitleSizeShortcuts,
     holdSpeed: normalizeHoldSpeedSettings(
@@ -597,6 +605,9 @@ const isCurrentSettingsNormalized = (
         keyBindingsEqual(binding.key, nextBinding.key) && binding.key?.key === nextBinding.key?.key
     }) &&
     settings.subtitleSize === normalized.subtitleSize &&
+    settings.subtitleBackground === normalized.subtitleBackground &&
+    settings.subtitleBackgroundCycle.length === normalized.subtitleBackgroundCycle.length &&
+    settings.subtitleBackgroundCycle.every((background, index) => background === normalized.subtitleBackgroundCycle[index]) &&
     settings.subtitleSizeCycle.length === normalized.subtitleSizeCycle.length &&
     settings.subtitleSizeCycle.every((size, index) => size === normalized.subtitleSizeCycle[index]) &&
     settings.subtitleSizeShortcuts.length === normalized.subtitleSizeShortcuts.length &&
@@ -672,6 +683,9 @@ export const parseSettingsForBackup = (
   }
   if (version < MIN_SETTINGS_BACKUP_VERSION || version > SHORTCUT_SETTINGS_VERSION) {
     return { ok: false, error: 'unsupportedSettingsVersion' }
+  }
+  if (version === 34) {
+    raw = { ...raw, subtitleBackgroundCycle: migrateSubtitleBackgroundCycle(raw.subtitleBackgroundCycle) }
   }
   if (!isCompleteSettingsForBackup(raw, version)) {
     return { ok: false, error: 'invalidSettings' }

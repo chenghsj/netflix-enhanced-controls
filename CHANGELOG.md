@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.7.6
+
+- Open **What’s new** below **User guide** in Settings to search recent updates in your language and jump to the relevant setting. Reading an announcement in the popup or What’s new clears its reminder.
+- Press `Shift+B` to cycle subtitle background opacity through 0%, 55% and 80%. Regular playback and Picture-in-Picture remember their selections separately.
+- In Settings → Subtitles, use the pencil beside Cycle subtitle background to change the keys, add your own percentages and drag to reorder. Choose two to six values from 0% to 100%.
+- The Picture-in-Picture subtitle menu uses the percentages and order from your subtitle size and background shortcuts. It updates while the window is open.
+- If an enabled shortcut already uses `Shift+B`, it keeps the key and the new shortcut starts disabled.
+- The same backup file works in v0.7.5 and v0.7.6. Version 0.7.5 restores shared settings and uses a preset for custom PiP opacity. Version 0.7.6 restores all subtitle background settings.
+- Choosing Translucent in v0.7.5 now syncs 55% to v0.7.6 even when intermediate changes are missing. A theme-only edit preserves the exact custom opacity.
+- An updated device remembers your final PiP background choice when you switch away and back to the same preset offline.
+
 ## v0.7.5
 
 - Start typing as soon as the toolbar popup opens. When saved settings arrive, the popup shows the matching shortcuts and their assigned keys.

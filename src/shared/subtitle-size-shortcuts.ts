@@ -23,8 +23,8 @@ export const isSubtitleSizeList = (sizes: unknown, minCount = 2, maxCount = MAX_
   Array.isArray(sizes) && sizes.length >= minCount && sizes.length <= maxCount &&
   sizes.every(isSubtitleSizePercent) && new Set(sizes).size === sizes.length
 
-export const getSubtitleSizeEditLimit = (savedSizes: readonly number[]): number =>
-  Math.max(SUBTITLE_SIZE_LIMITS.count, savedSizes.length)
+export const getSubtitleSizeEditLimit = (savedCount: number): number =>
+  Math.max(SUBTITLE_SIZE_LIMITS.count, savedCount)
 
 export const isSubtitleSizeShortcut = (value: unknown): value is SubtitleSizeShortcut => {
   if (!value || typeof value !== 'object') return false
@@ -39,7 +39,7 @@ export const nextSubtitleSize = (sizes: readonly number[], current: SubtitleSize
   return subtitleSizeFromPercent(sizes[(index + 1) % sizes.length])
 }
 
-export const formatSubtitleSizes = (sizes: readonly number[]): string => sizes.map(size => `${size}%`).join(' → ')
+export const formatSubtitlePercentages = (values: readonly number[]): string => values.map(value => `${value}%`).join(' → ')
 
 export const SUBTITLE_SIZE_COPY = {
   en: { title: 'Subtitle size', edit: 'Subtitle size shortcut', cycle: 'Cycle sizes', fixed: 'Set size', sizes: 'Sizes', size: 'Size', addSize: 'Add size', removeSize: 'Remove size {index}', original: 'Original size', range: 'Choose a size from 50–300%. 100% is the original size.', invalid: 'Use different whole percentages from 50 to 300.', description: 'Choose sizes and their order. The shortcut is optional.', changed: 'This shortcut changed. Close and reopen the dialog to edit its latest settings.', remove: 'Remove {action}', cycleRange: 'Choose 2–{count} different sizes from 50–300%. 100% is the original size.', fixedDescription: 'Choose a subtitle size. The shortcut is optional.', reorder: 'Reorder size {index}', dragHint: 'Drag to reorder', keyboardHint: 'Use the Up and Down arrow keys to reorder.' },
@@ -155,4 +155,4 @@ export const SUBTITLE_SIZE_COPY = {
 } satisfies Record<Locale, Record<string, string>>
 
 export const getSubtitleSizeShortcutLabel = (shortcut: Pick<SubtitleSizeShortcut, 'kind' | 'sizes'>, locale: Locale): string =>
-  `${SUBTITLE_SIZE_COPY[locale][shortcut.kind]} · ${formatSubtitleSizes(shortcut.sizes)}`
+  `${SUBTITLE_SIZE_COPY[locale][shortcut.kind]} · ${formatSubtitlePercentages(shortcut.sizes)}`

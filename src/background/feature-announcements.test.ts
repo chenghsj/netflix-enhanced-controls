@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerFeatureAnnouncements as register } from '@/background/feature-announcements'
-import { subtitleNavigationAnnouncement } from '@/shared/feature-announcements'
+import { subtitleBackgroundAnnouncement, subtitleNavigationAnnouncement } from '@/shared/feature-announcements'
 import { createFeatureAnnouncement } from '@/shared/feature-announcement'
 import { DEFAULT_SETTINGS } from '@/shared/shortcut-settings'
 import { saveSettings } from '@/shared/storage'
@@ -237,6 +237,30 @@ describe('feature announcement lifecycle', () => {
     vi.mocked(chrome.action.setBadgeText).mockClear()
     registerFeatureAnnouncements(features)
     await vi.waitFor(() => expect(chrome.action.setBadgeText).toHaveBeenLastCalledWith({ text: '' }))
+    expect(chrome.action.setBadgeText).not.toHaveBeenCalledWith({ text: 'NEW' })
+  })
+
+  it.each([
+    ['install', undefined, false],
+    ['update', '0.7.5', true],
+    ['update', '0.7.1', true],
+    ['update', '0.7.6', false],
+  ] as const)('gates the background shortcut announcement on %s from %s', async (reason, previousVersion, eligible) => {
+    vi.mocked(chrome.runtime.getManifest).mockReturnValue({ version: '0.7.6' } as chrome.runtime.Manifest)
+    registerFeatureAnnouncements()
+    installed(reason, previousVersion)
+    await vi.waitFor(() => expect(vi.mocked(chrome.action.setBadgeText).mock.calls.length).toBeGreaterThanOrEqual(2))
+    expect(await subtitleBackgroundAnnouncement.getState()).toEqual({ pending: eligible, unread: eligible })
+    expect(chrome.action.setBadgeText).toHaveBeenLastCalledWith({ text: eligible ? 'NEW' : '' })
+    expect(chrome.tabs.create).not.toHaveBeenCalled()
+    expect(chrome.runtime.openOptionsPage).not.toHaveBeenCalled()
+  })
+
+  it('keeps an ordinary update unread locally without setting a toolbar badge', async () => {
+    const update = createFeatureAnnouncement({ id: 'regular-update', introducedIn: '0.6.3', sidebarOnly: true })
+    registerFeatureAnnouncements([update])
+    installed('update', '0.6.2')
+    await vi.waitFor(async () => expect((await update.getState()).unread).toBe(true))
     expect(chrome.action.setBadgeText).not.toHaveBeenCalledWith({ text: 'NEW' })
   })
 

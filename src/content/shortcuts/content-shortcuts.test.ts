@@ -433,6 +433,9 @@ describe('content media shortcuts', () => {
     expect(press().defaultPrevented).toBe(true)
     await vi.waitFor(async () => expect((await getSettings()).subtitleSize).toBe(175))
     expect(document.getElementById('shortcut-override-subtitle-size')).toHaveTextContent('zoom: 1.75')
+    const hint = document.getElementById('shortcut-override-media-hint')
+    expect(hint).toHaveTextContent(/^175%$/)
+    expect(hint?.querySelector('svg')).toHaveAttribute('data-hint-icon', 'subtitle-size')
     press('KeyG')
     await vi.waitFor(async () => expect((await getSettings()).subtitleSize).toBe(200))
     expect(press('KeyG', { repeat: true }).defaultPrevented).toBe(true)
@@ -481,11 +484,90 @@ describe('content media shortcuts', () => {
     expect(document.documentElement).toHaveAttribute('data-shortcut-override-subtitle-size', 'large')
   })
 
+  it('cycles subtitle backgrounds once per press, preserves size and restores Netflix styling', async () => {
+    await saveSettings({ ...DEFAULT_SETTINGS, locale: 'zh-TW', subtitleSize: 150 })
+    const press = (repeat = false) => {
+      const event = new KeyboardEvent('keydown', {
+        code: 'KeyB', key: 'B', shiftKey: true, repeat, bubbles: true, cancelable: true,
+      })
+      window.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    expect(press()).toBe(false)
+    document.body.innerHTML = '<video></video><input><div class="player-timedtext-text-container"><span>字幕</span></div>'
+    const input = document.querySelector('input')!
+    input.focus()
+    expect(press()).toBe(false)
+    input.blur()
+    const cue = document.querySelector('.player-timedtext-text-container > span')!
+    vi.spyOn(cue, 'getClientRects').mockReturnValue([new DOMRect(100, 100, 200, 30)] as unknown as DOMRectList)
+    const shape = () => document.querySelector('[data-shortcut-override-subtitle-shape] path')
+    for (const [mode, label, color] of [
+      ['translucent', '55%', 'rgba(0, 0, 0, 0.55)'], ['dark', '80%', 'rgba(0, 0, 0, 0.8)'],
+      ['none', '0%', 'rgba(0, 0, 0, 0)'],
+    ]) {
+      expect(press()).toBe(true)
+      expect(press(true)).toBe(true)
+      await vi.waitFor(async () => expect(await getSettings()).toMatchObject({
+        subtitleBackground: mode, subtitleSize: 150, pip: { subtitleBackground: 'translucent' },
+      }))
+      const hint = document.getElementById('shortcut-override-media-hint')
+      expect(hint?.textContent).toBe(label)
+      expect(hint?.querySelector('svg')).toHaveAttribute('data-hint-icon', 'subtitle-background')
+      expect(getComputedStyle(cue).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+      if (mode === 'none') expect(shape()).toBeNull()
+      else {
+        expect(getComputedStyle(shape()!).fill).toBe(color)
+        expect(shape()?.getAttribute('d')).toContain('Q')
+      }
+    }
+    expect(document.getElementById('shortcut-override-subtitle-background')).toBeNull()
+    expect(press()).toBe(true)
+    await vi.waitFor(async () => expect((await getSettings()).subtitleBackground).toBe('translucent'))
+    await saveSettings({ ...(await getSettings()), enabled: false })
+    expect(document.getElementById('shortcut-override-subtitle-background')).toBeNull()
+    expect(press()).toBe(false)
+    await saveSettings({ ...(await getSettings()), enabled: true })
+    expect(getComputedStyle(shape()!).fill).toBe('rgba(0, 0, 0, 0.55)')
+  })
+
+  it('respects the remapped background key, custom order and enabled state', async () => {
+    const settings = structuredClone(DEFAULT_SETTINGS)
+    settings.subtitleBackgroundCycle = [42, 100, 0]
+    settings.subtitleBackground = 'translucent'
+    settings.bindings.cycleSubtitleBackground.key = { ...settings.bindings.mute.key, code: 'KeyJ', key: 'j' }
+    await saveSettings(settings)
+    document.body.append(document.createElement('video'))
+    const press = (key = 'j') => {
+      const event = new KeyboardEvent('keydown', {
+        code: 'Key' + key.toUpperCase(), key, shiftKey: key === 'B', bubbles: true, cancelable: true,
+      })
+      window.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    expect(press('B')).toBe(false)
+    const cue = document.createElement('span')
+    cue.className = 'player-timedtext-text-container'
+    cue.innerHTML = '<span>Test</span>'
+    document.body.append(cue)
+    for (const [background, color] of [[42, 'rgba(0, 0, 0, 0.42)'], [100, 'rgb(0, 0, 0)'],
+      ['none', 'rgba(0, 0, 0, 0)'], [42, 'rgba(0, 0, 0, 0.42)']] as const) {
+      expect(press()).toBe(true)
+      await vi.waitFor(async () => expect((await getSettings()).subtitleBackground).toBe(background))
+      const path = () => cue.querySelector('[data-shortcut-override-subtitle-shape] path')
+      if (background === 'none') expect(path()).toBeNull()
+      else await vi.waitFor(() => expect(getComputedStyle(path()!).fill).toBe(color))
+    }
+    settings.bindings.cycleSubtitleBackground.enabled = false
+    await saveSettings(settings)
+    expect(press()).toBe(false)
+  })
+
   it('honors remapped caption-size keys and leaves typing and pages without video alone', async () => {
     const settings = structuredClone(DEFAULT_SETTINGS)
-    settings.bindings.cycleSubtitleSize.key = { ...settings.bindings.cycleSubtitleSize.key, code: 'KeyB', key: 'B' }
+    settings.bindings.cycleSubtitleSize.key = { ...settings.bindings.cycleSubtitleSize.key, code: 'KeyJ', key: 'J' }
     await saveSettings(settings)
-    const press = (code = 'KeyB') => {
+    const press = (code = 'KeyJ') => {
       const event = new KeyboardEvent('keydown', { code, key: code.slice(-1), shiftKey: true, bubbles: true, cancelable: true })
       window.dispatchEvent(event)
       return event

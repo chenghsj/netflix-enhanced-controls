@@ -7,6 +7,8 @@ import { formatKeyBinding, getBindingKeys } from './shortcut-bindings'
 import { LOCALES, type ShortcutAction, type ShortcutBinding, type ShortcutSettings, type SubtitleNavigationAction } from './shortcut-types'
 import { SUBTITLE_NAVIGATION_COPY } from './subtitle-navigation'
 import { subtitleLanguageCatalog } from './subtitle-language-catalog'
+import { SUBTITLE_BACKGROUND_COPY } from './subtitle-background'
+import { formatSubtitlePercentages } from './subtitle-size-shortcuts'
 
 const actionAliases: Partial<Record<ShortcutAction, readonly string[]>> = {
   playPause: ['toggle playback', 'resume', 'continue playing', '繼續播放', '继续播放', '再開', '재개'],
@@ -18,6 +20,7 @@ const actionAliases: Partial<Record<ShortcutAction, readonly string[]>> = {
   volumeUp: ['louder', '調高音量', '调高音量', '音量を上げる', '소리 키우기'],
   volumeDown: ['quieter', '調低音量', '调低音量', '音量を下げる', '소리 줄이기'],
   toggleSubtitles: ['toggle captions', 'cc', '字幕開關', '字幕开关', '字幕切替', '자막 전환'],
+  cycleSubtitleBackground: ['caption background', '字幕底色', ...LOCALES.map(locale => SUBTITLE_BACKGROUND_COPY[locale].opacity)],
   cycleSubtitleTrack: ['change subtitles', 'switch subtitle language', '切換字幕', '切换字幕', '字幕言語切替', '자막 언어 변경'],
   previousSubtitleTrack: ['previous captions', '上一種字幕', '上一种字幕', '前の字幕言語', '이전 자막 언어'],
   previousAudioTrack: ['previous audio track', 'previous dubbing', '上一個音軌', '上一个音轨', '前の音声トラック', '이전 음성 트랙'],
@@ -70,6 +73,7 @@ export function createShortcutSearchIndex(settings: ShortcutSettings) {
       ...(languageActions.has(action) ? languageKeywords : []),
       ...(getPreferredSpeed(settings, action) !== undefined ? [String(getPreferredSpeed(settings, action))] : []),
       ...(sizeActions.has(action) ? subtitleSizeAliases : []),
+      ...(action === 'cycleSubtitleBackground' ? [formatSubtitlePercentages(settings.subtitleBackgroundCycle)] : []),
     ],
     subtitleNavigation: (action: SubtitleNavigationAction) => [
       ...LOCALES.map(locale => SUBTITLE_NAVIGATION_COPY[locale][action]), ...categoryKeywords('subtitleNavigation'),

@@ -5,6 +5,7 @@ import { getSeekShortcutActions, SEEK_SHORTCUT_LIMITS } from './seek-shortcuts'
 import { normalizeSpeedSettings, SEEK_LIMITS } from './shortcut-settings'
 import type { ShortcutTarget } from './shortcut-routing'
 import { getSubtitleSizeEditLimit, isSubtitleSizeList } from './subtitle-size-shortcuts'
+import { isSubtitleBackgroundCycle } from './subtitle-background'
 import { fitsSettingsStorageLimit } from './storage'
 import type {
   KeyBinding, PreferredSpeedShortcutAction, SeekShortcut, ShortcutBinding, ShortcutSettings,
@@ -16,6 +17,7 @@ export type ShortcutEditTarget =
   | { kind: 'preferredSpeed'; action: 'setPreferredSpeed' | PreferredSpeedShortcutAction; isNew?: boolean }
   | { kind: 'seek'; shortcut: SeekShortcut | null; isNew?: boolean }
   | { kind: 'subtitleSize'; action: 'cycleSubtitleSize' | SubtitleSizeShortcutAction }
+  | { kind: 'subtitleBackground'; action: 'cycleSubtitleBackground' }
 
 export type ShortcutEditSnapshot = {
   readonly target: ShortcutEditTarget
@@ -60,6 +62,11 @@ const readEntry = (settings: ShortcutSettings, target: ShortcutEditTarget) => {
       exists = !target.shortcut || Boolean(entry) || targets.some(item => bindingFor(settings, item))
       break
     }
+    case 'subtitleBackground':
+      targets = [{ group: 'general', action: target.action }]
+      value = settings.subtitleBackgroundCycle
+      exists = Boolean(settings.bindings[target.action])
+      break
     case 'subtitleSize': {
       targets = [{ group: 'general', action: target.action }]
       value = target.action === 'cycleSubtitleSize' ? settings.subtitleSizeCycle
@@ -71,11 +78,18 @@ const readEntry = (settings: ShortcutSettings, target: ShortcutEditTarget) => {
   const bindings = targets.map(item => bindingFor(settings, item))
   // A plain key recorder preserves the latest enabled state; parameter editors
   // protect the entire entry, including its enabled state and metadata.
-  const physicalKey = (key: KeyBinding | null | undefined) => key && [key.code, key.ctrl, key.alt, key.shift, key.meta]
+  // Chrome storage may reorder object properties after an unrelated write.
+  // Compare the recorded fields in a stable order, including the displayed
+  // character for subtitle editors that restore the whole saved assignment.
+  const keyIdentity = (key: KeyBinding) => {
+    const physical = [key.code, key.ctrl, key.alt, key.shift, key.meta]
+    return target.kind === 'subtitleSize' || target.kind === 'subtitleBackground' ? [...physical, key.key] : physical
+  }
   const identity = JSON.stringify(target.kind === 'binding'
-    ? { exists, keys: getBindingKeys(bindings[0]).map(physicalKey) }
-    : { exists, value, bindings: target.kind === 'subtitleSize' ? bindings
-      : bindings.map(binding => binding && { enabled: binding.enabled, keys: getBindingKeys(binding).map(physicalKey) }) })
+    ? { exists, keys: getBindingKeys(bindings[0]).map(keyIdentity) }
+    : { exists, value, bindings: bindings.map(binding => binding && {
+      enabled: binding.enabled, keys: getBindingKeys(binding).map(keyIdentity),
+    }) })
   return { targets, bindings, value, exists, identity }
 }
 
@@ -105,6 +119,7 @@ export function evaluateShortcutEdit(settings: ShortcutSettings, draft: Shortcut
   let valid = entry.targets.every(item => isShortcutKey(keys[item.action]))
   valid &&= assignments.every(item => getBindingKeys(item).length <= MAX_SHORTCUT_KEYS && item.additionalKeys.every(isShortcutKey))
   if (target.kind === 'preferredSpeed') valid &&= typeof value === 'number' && Number.isFinite(value)
+  if (target.kind === 'subtitleBackground') valid &&= isSubtitleBackgroundCycle(value)
   if (target.kind === 'seek') {
     const percentage = target.shortcut?.kind === 'percentage'
     valid &&= typeof value === 'number' && Number.isInteger(value) && value >= (percentage ? 0 : 1) &&
@@ -115,7 +130,7 @@ export function evaluateShortcutEdit(settings: ShortcutSettings, draft: Shortcut
       : settings.subtitleSizeShortcuts.find(item => item.id === target.action)
     const fixed = shortcut?.kind === 'fixed'
     const savedSizes = target.action === 'cycleSubtitleSize' ? settings.subtitleSizeCycle : shortcut?.sizes ?? []
-    valid &&= isSubtitleSizeList(value, fixed ? 1 : 2, getSubtitleSizeEditLimit(savedSizes)) && (!fixed || value.length === 1)
+    valid &&= isSubtitleSizeList(value, fixed ? 1 : 2, getSubtitleSizeEditLimit(savedSizes.length)) && (!fixed || value.length === 1)
   }
   const subtitleBlocked = !draft.allowSubtitleEnable && enabled && entry.targets.some(item =>
     item.group === 'subtitleNavigation' && !bindingFor(settings, item)?.enabled &&
@@ -141,6 +156,8 @@ export function evaluateShortcutEdit(settings: ShortcutSettings, draft: Shortcut
           next = { ...next, seekShortcuts: target.isNew ? [...next.seekShortcuts, shortcut]
             : next.seekShortcuts.map(item => item.id === shortcut.id ? shortcut : item) }
         }
+      } else if (target.kind === 'subtitleBackground' && isSubtitleBackgroundCycle(value)) {
+        next = { ...next, subtitleBackgroundCycle: [...value] }
       } else if (target.kind === 'subtitleSize') {
         const sizes = [...value as readonly number[]]
         next = target.action === 'cycleSubtitleSize' ? { ...next, subtitleSizeCycle: sizes }

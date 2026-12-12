@@ -14,8 +14,16 @@ import {
 const setSync = (values: Record<string, unknown>) =>
   new Promise<void>(resolve => chrome.storage.sync.set(values, resolve))
 
+const v33Settings = () => {
+  const { bindings, ...saved }: ShortcutSettings = structuredClone(DEFAULT_SETTINGS)
+  return {
+    ...saved, version: 33, subtitleBackground: undefined, subtitleBackgroundCycle: undefined,
+    bindings: Object.fromEntries(Object.entries(bindings).filter(([action]) => action !== 'cycleSubtitleBackground')),
+  }
+}
+
 const addedActions: BuiltinShortcutAction[] = [
-  'cycleSubtitleTrack', 'previousSubtitleTrack', 'cycleSubtitleSize', 'previousEpisode', 'nextEpisode',
+  'cycleSubtitleTrack', 'previousSubtitleTrack', 'cycleSubtitleSize', 'cycleSubtitleBackground', 'previousEpisode', 'nextEpisode',
   'previousFrame', 'nextFrame', 'previousAudioTrack', 'nextAudioTrack',
 ]
 
@@ -106,6 +114,132 @@ const currentPreferences = (): ShortcutSettings => {
 }
 
 describe('settings shared with older clients', () => {
+  it.each([true, false])('keeps a v33 key edit through a later v0.6.8 theme change (removal: %s)', async remove => {
+    const current = structuredClone(DEFAULT_SETTINGS)
+    const extra = { ...current.bindings.mute.key, alt: true }
+    const previous = v33Settings()
+    if (remove) current.bindings.mute.additionalKeys = [extra]
+    else previous.bindings.mute.additionalKeys = [extra]
+    current.subtitleBackground = 38
+    current.pip.subtitleBackground = 72
+    current.bindings.cycleSubtitleBackground.enabled = false
+    current.hiddenFeatures = ['general:cycleSubtitleBackground']
+    await saveSettings(current)
+    previous.pip.subtitleBackground = 'dark'
+    await setSync({ [SETTINGS_STORAGE_KEY]: previous, shortcutSettingsCompatibilityV33: previous })
+    const older = structuredClone(legacy.settings)
+    older.pip.subtitleBackground = 'dark'
+    older.theme = 'dark'
+    await setSync({ [SETTINGS_STORAGE_KEY]: older })
+    const recovered = await getSettings()
+    expect(recovered.bindings.mute).toEqual(previous.bindings.mute)
+    expect(recovered).toMatchObject({
+      theme: 'dark', subtitleBackground: 38, pip: { subtitleBackground: 72 }, hiddenFeatures: current.hiddenFeatures,
+    })
+    await saveSettings(DEFAULT_SETTINGS)
+    await setSync({ [SETTINGS_STORAGE_KEY]: older })
+    expect((await getSettings()).bindings.mute).toEqual(DEFAULT_SETTINGS.bindings.mute)
+  })
+
+  it.each([[24, 'none'], [72, 'dark']] as const)('honors a v33 return from %i percent to %s when only the marker changes', async (opacity, preset) => {
+    const current = { ...DEFAULT_SETTINGS, pip: { ...DEFAULT_SETTINGS.pip, subtitleBackground: opacity }, subtitleBackground: 33 }
+    await saveSettings(current)
+    const previous = v33Settings()
+    previous.pip.subtitleBackground = preset
+    const shared = { ...previous, theme: 'dark' }
+    // An unrelated edit from the old client still carries its initial preset.
+    await setSync({ [SETTINGS_STORAGE_KEY]: shared, shortcutSettingsCompatibilityV33: shared })
+    expect((await getSettings()).pip.subtitleBackground).toBe(opacity)
+    // The device switched away and back offline. No intermediate settings
+    // arrive, and the shared object is byte-for-byte unchanged.
+    await setSync({ shortcutLegacyPipPresetSelected: true })
+    await initializeSettingsCompatibility()
+    expect(await getSettings()).toEqual({ ...current, theme: 'dark', pip: { ...current.pip, subtitleBackground: preset } })
+    expect((await updateSettings(s => ({ ...s, enabled: false }))).pip.subtitleBackground).toBe(preset)
+    await saveSettings(current)
+    expect(await getSettings()).toEqual(current)
+  })
+
+  it.each([17, 39, 40, 54, 56, 72, 92])('honors a coalesced v33 Translucent write after %i%% with no worker running', async opacity => {
+    const current = structuredClone(DEFAULT_SETTINGS)
+    current.pip.subtitleBackground = opacity
+    current.subtitleBackground = 38
+    await saveSettings(current)
+    expect(await getSettings()).toEqual(current)
+    const previous = { ...v33Settings(), theme: 'dark' }
+    // Only the final snapshot arrives, with no oldValue or intermediate presets.
+    await setSync({ [SETTINGS_STORAGE_KEY]: previous, shortcutSettingsCompatibilityV33: previous })
+    expect(await getSettings()).toMatchObject({ theme: 'dark', subtitleBackground: 38, pip: { subtitleBackground: 'translucent' } })
+    await initializeSettingsCompatibility()
+    expect((await updateSettings(settings => ({ ...settings, enabled: false }))).pip.subtitleBackground).toBe('translucent')
+  })
+
+  it('keeps a numeric opacity across a theme-only edit from before projected PiP presets', async () => {
+    const current = { ...DEFAULT_SETTINGS, pip: { ...DEFAULT_SETTINGS.pip, subtitleBackground: 72 } }
+    const previous = { ...v33Settings(), theme: 'dark' }
+    await setSync({
+      [SETTINGS_STORAGE_KEY]: previous, [SETTINGS_COMPATIBILITY_KEY]: current,
+      shortcutLegacyPipPresetSelected: false,
+    })
+    expect(await getSettings()).toMatchObject({ theme: 'dark', pip: { subtitleBackground: 72 } })
+  })
+
+  it('respects v33 removal and reassignment of the last extra key on shared actions', async () => {
+    const current = structuredClone(DEFAULT_SETTINGS)
+    const extra = { ...current.bindings.mute.key, code: 'KeyJ', key: 'j' }
+    current.bindings.mute.additionalKeys = [extra]
+    current.subtitleNavigation.bindings.previous.additionalKeys = [{ ...extra, shift: true }]
+    current.bindings.cycleSubtitleBackground.additionalKeys = [{ ...extra, alt: true }]
+    await saveSettings(current)
+
+    const previous = v33Settings()
+    previous.bindings.fullscreen.key = extra
+    previous.subtitleNavigation.bindings.previous.key = null
+    await setSync({ [SETTINGS_STORAGE_KEY]: previous, shortcutSettingsCompatibilityV33: previous })
+    const settings = await getSettings()
+    expect(settings.bindings.mute).toEqual(previous.bindings.mute)
+    expect(settings.bindings.fullscreen).toEqual(previous.bindings.fullscreen)
+    expect(settings.subtitleNavigation.bindings.previous).toEqual(previous.subtitleNavigation.bindings.previous)
+    expect(settings.bindings.cycleSubtitleBackground).toEqual(current.bindings.cycleSubtitleBackground)
+  })
+
+  it('preserves the hidden background row while accepting v33 edits to shared visibility', async () => {
+    const current = structuredClone(DEFAULT_SETTINGS)
+    current.bindings.cycleSubtitleBackground.enabled = false
+    current.bindings.mute.enabled = false
+    current.hiddenFeatures = ['general:cycleSubtitleBackground', 'general:mute']
+    await saveSettings(current)
+    const previous = v33Settings()
+    previous.bindings.fullscreen.enabled = false
+    previous.hiddenFeatures = ['general:fullscreen']
+    await setSync({ [SETTINGS_STORAGE_KEY]: previous, shortcutSettingsCompatibilityV33: previous })
+    const settings = await updateSettings(saved => ({ ...saved, theme: 'dark' }))
+    expect(settings.hiddenFeatures).toEqual(['general:fullscreen', 'general:cycleSubtitleBackground'])
+    expect(settings.bindings.cycleSubtitleBackground.enabled).toBe(false)
+    expect(await getSettings()).toEqual(settings)
+  })
+
+  it('migrates the v33 snapshot and protects the background cycle against subsequent v33 saves', async () => {
+    const { bindings } = DEFAULT_SETTINGS
+    const previous = v33Settings()
+    previous.bindings.mute.additionalKeys = [{ ...bindings.mute.key, code: 'KeyJ', key: 'j' }]
+    await setSync({ [SETTINGS_STORAGE_KEY]: legacy.settings, shortcutSettingsCompatibilityV33: previous })
+    await initializeSettingsCompatibility()
+    expect((await getSettings()).bindings.mute.additionalKeys).toEqual(previous.bindings.mute.additionalKeys)
+    const current = await getSettings()
+    current.subtitleBackground = 'dark'
+    current.pip.subtitleBackground = 41
+    current.subtitleBackgroundCycle = [0, 41, 80]
+    current.bindings.cycleSubtitleBackground.key = { ...bindings.mute.key, code: 'KeyG', key: 'g' }
+    await saveSettings(current)
+    const olderWrite = { ...previous, theme: 'dark', pip: { ...previous.pip, subtitleBackground: 'dark' } }
+    await setSync({ [SETTINGS_STORAGE_KEY]: olderWrite, shortcutSettingsCompatibilityV33: olderWrite })
+    expect(await getSettings()).toMatchObject({
+      theme: 'dark', subtitleBackground: 'dark', subtitleBackgroundCycle: [0, 41, 80], pip: { subtitleBackground: 41 },
+      bindings: { cycleSubtitleBackground: current.bindings.cycleSubtitleBackground },
+    })
+  })
+
   it('keeps both Previous episode keys active when a legacy Firefox client syncs its PiP key', async () => {
     const browser = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 Firefox/128.0')
     try {

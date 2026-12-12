@@ -2,6 +2,16 @@
 
 The announcement flow lives in `src/shared/feature-announcement.ts`. Each definition owns its release gate, eligibility, seen state, dismissal, and storage subscription. `src/background/feature-announcements.ts` manages the shared toolbar badge. `FeatureAnnouncementCard` manages the popup introduction, recording a view only after the card renders in a visible document.
 
+## Update What’s new
+
+Keep the newest summary first in `src/options/whats-new-page.tsx`. Use `src/options/whats-new-copy.ts` for short historical summaries in all ten locales. A feature with a custom shortcut can share its localized description with the popup, as in `src/shared/subtitle-background-news.ts`. Read the active binding before displaying a key.
+
+- For a major feature, point `whatsNewAnnouncement` at its definition and render a popup card. Options and the popup share the same local read state.
+- For a regular update, point `whatsNewAnnouncement` at a new definition with `sidebarOnly: true` and omit the popup card. The background records upgrade eligibility and excludes it from the toolbar badge.
+- For a fixes-only release, add the localized summary and leave `whatsNewAnnouncement` unchanged.
+
+Keep any older popup definitions that still have cards in `FEATURE_ANNOUNCEMENTS`. Register each definition once. Publishing a release does not require fetching notes or opening a tab on the reader's device.
+
 ## Add a feature
 
 1. Create a stable, module-level definition in `src/shared/feature-announcements.ts`:
@@ -16,7 +26,7 @@ The announcement flow lives in `src/shared/feature-announcement.ts`. Each defini
 
    Use a unique lowercase ID containing letters, numbers, and hyphens. Keep the same ID and release version across later releases. `isEnabled` receives normalized, persisted settings; an optimistic toggle does not retire an announcement. Omit `isEnabled` for an informational feature that has no activation setting.
 
-2. Add the definition to `FEATURE_ANNOUNCEMENTS`. The background records eligible upgrades for all definitions and keeps `NEW` while **any** registered feature remains unread. No new background event handlers are needed.
+2. Include the definition in `FEATURE_ANNOUNCEMENTS`, directly or through `whatsNewAnnouncement`. The background records eligible upgrades for all definitions and keeps `NEW` while any toolbar announcement remains unread.
 
 3. Provide localized copy and render the shared card inside the loaded popup:
 

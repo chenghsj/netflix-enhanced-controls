@@ -140,6 +140,8 @@ export class AdoptedVideoBinding {
     return {
       seekSeconds: this.settings.seek.seconds,
       pip: this.settings.pip,
+      subtitleSizeCycle: this.settings.subtitleSizeCycle,
+      subtitleBackgroundCycle: this.settings.subtitleBackgroundCycle,
       copy: getCopy(locale).pipControls,
     }
   }

@@ -35,7 +35,11 @@ export const useFeatureAnnouncement = (announcement: FeatureAnnouncement, visibl
     const markSeen = () => {
       if (saving || document.visibilityState === 'hidden') return
       saving = true
-      void announcement.markSeen().catch(() => { saving = false })
+      void announcement.markSeen().then(() => {
+        // The localStorage fallback only sends storage events to other windows.
+        setState(previous => previous.announcement === announcement && previous.unread
+          ? { ...previous, unread: false } : previous)
+      }).catch(() => { saving = false })
     }
     markSeen()
     document.addEventListener('visibilitychange', markSeen)

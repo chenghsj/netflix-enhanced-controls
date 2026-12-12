@@ -1,21 +1,26 @@
 import { DEFAULT_SETTINGS, normalizeSettings, parseSettingsForBackup, SHORTCUT_SETTINGS_VERSION } from '@/shared/shortcut-settings'
-import type { ShortcutSettings, UiStyle } from '@/shared/shortcut-types'
+import type { ShortcutSettings, SubtitleBackgroundPreset, UiStyle } from '@/shared/shortcut-types'
+import { isSubtitleBackgroundPercent } from '@/shared/subtitle-background'
 import { isUiStyle } from '@/shared/ui-styles'
 import { resolveLocalePreference } from '@/shared/browser-locale'
 import { getCopy } from '@/shared/i18n'
-import { recoverCompatibleSettings } from '@/shared/settings-compatibility'
+import { recoverCompatibleSettings, splitBackgroundSettings } from '@/shared/settings-compatibility'
+import { fitsSyncItem, pipSyncPreset, SETTINGS_STORAGE_KEY, settingsForStorage } from '@/shared/settings-storage-format'
 
-export const SETTINGS_STORAGE_KEY = 'shortcutSettings'
-export const SETTINGS_COMPATIBILITY_KEY = 'shortcutSettingsCompatibilityV33'
+export { SETTINGS_STORAGE_KEY }
+export const SETTINGS_COMPATIBILITY_KEY = 'shortcutSettingsCompatibilityV34'
+const V33_SETTINGS_COMPATIBILITY_KEY = 'shortcutSettingsCompatibilityV33'
 const LEGACY_SETTINGS_COMPATIBILITY_KEY = 'shortcutSettingsCompatibility'
+const LEGACY_PIP_PRESET_KEY = 'shortcutLegacyPipPresetSelected'
 export const UI_STYLE_STORAGE_KEY = 'shortcutUiStyle'
 export const UI_STYLE_DEFAULT_KEY = 'shortcutUiStyleDefault'
-const SYNC_ITEM_LIMIT_BYTES = 8192
 type StorageValues = Record<string, unknown>
 type SettingsSnapshot = {
   functional?: unknown
   compatibility?: unknown
+  v33Compatibility?: unknown
   legacyCompatibility?: unknown
+  legacyPipPreset?: unknown
   selection?: unknown
   syncedDefault?: unknown
   localDefault?: unknown
@@ -23,7 +28,9 @@ type SettingsSnapshot = {
 const storageFields = [
   { area: 'sync', key: SETTINGS_STORAGE_KEY, field: 'functional' },
   { area: 'sync', key: SETTINGS_COMPATIBILITY_KEY, field: 'compatibility' },
+  { area: 'sync', key: V33_SETTINGS_COMPATIBILITY_KEY, field: 'v33Compatibility' },
   { area: 'sync', key: LEGACY_SETTINGS_COMPATIBILITY_KEY, field: 'legacyCompatibility' },
+  { area: 'sync', key: LEGACY_PIP_PRESET_KEY, field: 'legacyPipPreset' },
   { area: 'sync', key: UI_STYLE_STORAGE_KEY, field: 'selection' },
   { area: 'sync', key: UI_STYLE_DEFAULT_KEY, field: 'syncedDefault' },
   { area: 'local', key: UI_STYLE_DEFAULT_KEY, field: 'localDefault' },
@@ -64,7 +71,9 @@ const readSnapshot = async (): Promise<SettingsSnapshot> => {
     return {
       functional: sync[SETTINGS_STORAGE_KEY],
       compatibility: sync[SETTINGS_COMPATIBILITY_KEY],
+      v33Compatibility: sync[V33_SETTINGS_COMPATIBILITY_KEY],
       legacyCompatibility: sync[LEGACY_SETTINGS_COMPATIBILITY_KEY],
+      legacyPipPreset: sync[LEGACY_PIP_PRESET_KEY],
       selection: sync[UI_STYLE_STORAGE_KEY],
       syncedDefault: sync[UI_STYLE_DEFAULT_KEY],
     }
@@ -76,7 +85,9 @@ const readSnapshot = async (): Promise<SettingsSnapshot> => {
   return {
     functional: sync[SETTINGS_STORAGE_KEY],
     compatibility: sync[SETTINGS_COMPATIBILITY_KEY],
+    v33Compatibility: sync[V33_SETTINGS_COMPATIBILITY_KEY],
     legacyCompatibility: sync[LEGACY_SETTINGS_COMPATIBILITY_KEY],
+    legacyPipPreset: sync[LEGACY_PIP_PRESET_KEY],
     selection: sync[UI_STYLE_STORAGE_KEY],
     syncedDefault: sync[UI_STYLE_DEFAULT_KEY],
     localDefault: local[UI_STYLE_DEFAULT_KEY],
@@ -108,10 +119,46 @@ const styleForInitialization = (
     .find(isUiStyle)
 }
 
+const pipFallbackForRead = (marker: unknown): SubtitleBackgroundPreset | null => {
+  if (marker === true) return null // A legacy client explicitly changed the preset.
+  // Earlier v34 saves wrote false or omitted this key.
+  return marker === 'dark' || marker === 'none' ? marker : 'translucent'
+}
+
+// v33 replaces its compatibility record with normalized settings on every
+// save. The projection tag disappears even when the last extra key is deleted.
+const isV34Projection = (value: unknown) =>
+  value && typeof value === 'object' && 'projectedByV34' in value && value.projectedByV34 === true
+
+const compatibilityForRead = (snapshot: SettingsSnapshot) => {
+  const { compatibility, v33Compatibility, legacyCompatibility } = snapshot
+  if (!compatibility) return v33Compatibility ?? legacyCompatibility
+  const raw = snapshot.functional as Partial<ShortcutSettings> | undefined
+  if (raw && (raw.version ?? 1) < 33 && v33Compatibility && typeof v33Compatibility === 'object' &&
+    !isV34Projection(v33Compatibility)) {
+    const previous = parseSettingsForBackup(v33Compatibility as Record<string, unknown>)
+    if (previous.ok && previous.settingsVersion === 33) {
+      // A v33 edit followed by a still older write needs both generations.
+      return recoverCompatibleSettings(v33Compatibility, compatibility, pipFallbackForRead(snapshot.legacyPipPreset))
+    }
+  }
+  return compatibility
+}
+
+const decodeSyncSettings = (raw: unknown) => {
+  const settings = raw as Partial<ShortcutSettings> | undefined
+  const pip = settings?.pip
+  if (settings?.version !== 34 || !pip || typeof pip !== 'object' || !('customBackgroundPercent' in pip)) return raw
+  const percent = pip.customBackgroundPercent
+  if (!isSubtitleBackgroundPercent(percent) || pip.subtitleBackground !== pipSyncPreset(percent)) return raw
+  return { ...settings, pip: { ...pip, subtitleBackground: percent } }
+}
+
 const projectSettings = (snapshot: SettingsSnapshot): ShortcutSettings => {
   const settings = recoverCompatibleSettings(
-    snapshot.functional ?? DEFAULT_SETTINGS,
-    snapshot.compatibility ?? snapshot.legacyCompatibility,
+    decodeSyncSettings(snapshot.functional) ?? DEFAULT_SETTINGS,
+    compatibilityForRead(snapshot),
+    pipFallbackForRead(snapshot.legacyPipPreset),
   )
   const style = styleForRead(snapshot)
   return style ? { ...settings, uiStyle: style } : settings
@@ -124,6 +171,8 @@ const watchSnapshotChanges = (callback: (changes: SettingsSnapshot) => void): ((
     for (const { area: storageArea, key, field } of storageFields) {
       if (area === storageArea && changes[key]) changed[field] = changes[key].newValue
     }
+    // A second legacy edit may arrive before the worker's flag reaches this tab.
+    if (area === 'sync' && legacyPipChanged(changes)) changed.legacyPipPreset = true
     if (snapshotKeys.some(key => key in changed)) callback(changed)
   }
   chrome.storage.onChanged.addListener(listener)
@@ -157,49 +206,106 @@ export const initializeUiStyleDefault = async (reason?: 'install' | 'update'): P
   await writeArea('sync', { [UI_STYLE_DEFAULT_KEY]: style })
 }
 
-const settingsForStorage = (settings: ShortcutSettings) => ({
-  ...settings,
-  // Keep this alias while v0.5.x installations may share sync storage with v0.6.x.
-  spaceHold: settings.holdSpeed,
-  // Older installations sharing sync storage still read this former name.
-  subtitlePractice: settings.subtitleNavigation,
-})
+const fullSyncRecord = (settings: ShortcutSettings) => {
+  const percent = settings.pip.subtitleBackground
+  return settingsForStorage(typeof percent === 'number' ? {
+    ...settings, pip: { ...settings.pip, subtitleBackground: pipSyncPreset(percent), customBackgroundPercent: percent },
+  } : settings)
+}
 
-const settingsStorageValues = (settings: ShortcutSettings) => ({
-  [SETTINGS_STORAGE_KEY]: settingsForStorage(settings),
-  [SETTINGS_COMPATIBILITY_KEY]: settings,
-  [UI_STYLE_STORAGE_KEY]: settings.uiStyle,
-})
+const settingsStorageValues = (settings: ShortcutSettings) => {
+  // Near the limit, keep the legacy aliases and recover v34 fields from the
+  // complete snapshot written in the same call.
+  const shared = splitBackgroundSettings(settings).settings
+  const full = fullSyncRecord(settings)
+  const compact = !fitsSyncItem(SETTINGS_STORAGE_KEY, full)
+  const values = {
+    [SETTINGS_STORAGE_KEY]: compact ? settingsForStorage(shared) : full,
+    [SETTINGS_COMPATIBILITY_KEY]: settings,
+    [V33_SETTINGS_COMPATIBILITY_KEY]: { ...shared, projectedByV34: true },
+    [UI_STYLE_STORAGE_KEY]: settings.uiStyle,
+    // Record intent on the writing device. Sync can coalesce an offline
+    // round trip into the same preset that previously represented a number.
+    [LEGACY_PIP_PRESET_KEY]: typeof settings.pip.subtitleBackground === 'number' ? shared.pip.subtitleBackground : true,
+  }
+  return Object.entries(values).every(([key, value]) => fitsSyncItem(key, value)) ? values : null
+}
 
-// Sync counts the JSON bytes and storage key, including compatibility aliases.
 export const fitsSettingsStorageLimit = (settings: ShortcutSettings): boolean =>
-  Object.entries(settingsStorageValues(normalizeSettings(settings))).every(([key, value]) =>
-    new TextEncoder().encode(JSON.stringify(value)).byteLength + key.length <= SYNC_ITEM_LIMIT_BYTES)
+  settingsStorageValues(normalizeSettings(settings)) !== null
+
+const legacyPipSelection = (raw: unknown) => {
+  const settings = raw as Partial<ShortcutSettings> | undefined
+  const preset = settings?.pip?.subtitleBackground
+  if (typeof settings?.version !== 'number' || settings.version >= 34) return undefined
+  return preset === 'translucent' || preset === 'none' || preset === 'dark' ? preset : undefined
+}
+
+// Sync can deliver the shared record separately from its metadata. Both v33
+// and compact v34 write version 33 there, but only v33 writes an untagged
+// v33 snapshot. Earlier versions only have the shared record in common.
+const legacyPipChanged = (changes: Record<string, chrome.storage.StorageChange>) => {
+  if (changes[SETTINGS_COMPATIBILITY_KEY] || changes[LEGACY_PIP_PRESET_KEY]) return false
+  const previous = changes[V33_SETTINGS_COMPATIBILITY_KEY]
+  const functional = changes[SETTINGS_STORAGE_KEY]
+  const change = previous ?? functional
+  if (!change || isV34Projection(change.newValue)) return false
+  if (!previous && (functional.newValue as Partial<ShortcutSettings> | undefined)?.version === 33) return false
+  const selected = legacyPipSelection(change.newValue)
+  const before = ((change.oldValue ?? functional?.oldValue) as Partial<ShortcutSettings> | undefined)?.pip?.subtitleBackground
+  if (!selected || before === undefined) return false
+  return selected !== (typeof before === 'number' ? 'translucent' : before)
+}
+
+export const trackLegacyPipSelection = () => {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'sync' || !legacyPipChanged(changes)) return
+    void writeArea('sync', { [LEGACY_PIP_PRESET_KEY]: true }).catch(error => {
+      console.error('Unable to preserve the legacy PiP background choice', error)
+    })
+  })
+}
 
 // Seed or upgrade protection without discarding preferences retained for older clients.
 // Never rewrite the shared object or classify an empty installation here.
 export const initializeSettingsCompatibility = (): Promise<void> => withStableSnapshot(async snapshot => {
-  const raw = snapshot.functional
+  const raw = decodeSyncSettings(snapshot.functional)
   if (!raw || typeof raw !== 'object') return
   const saved = snapshot.compatibility
   if (saved && typeof saved === 'object' && 'version' in saved && typeof saved.version === 'number') {
     if (saved.version > SHORTCUT_SETTINGS_VERSION) return
-    if (saved.version === SHORTCUT_SETTINGS_VERSION && parseSettingsForBackup(saved as Record<string, unknown>).ok) return
+    if (saved.version === SHORTCUT_SETTINGS_VERSION) {
+      const current = parseSettingsForBackup(saved as Record<string, unknown>)
+      if (current.ok) {
+        const selected = legacyPipSelection(raw)
+        const fallback = pipFallbackForRead(snapshot.legacyPipPreset)
+        const percent = current.settings.pip.subtitleBackground
+        if (hasChromeStorage() && selected && fallback && selected !== fallback && typeof percent === 'number') {
+          // The worker may start between deliveries. A stale shared record
+          // cannot prove intent for compact saves. The legacy change listener
+          // still detects an actual switch back to the projected preset.
+          if (typeof snapshot.legacyPipPreset === 'string' && fallback !== pipSyncPreset(percent)) return
+          if (!fitsSyncItem(SETTINGS_STORAGE_KEY, fullSyncRecord(current.settings))) return
+          await writeArea('sync', { [LEGACY_PIP_PRESET_KEY]: true })
+        }
+        return
+      }
+    }
   }
   const parsed = parseSettingsForBackup(raw as Record<string, unknown>)
   if (!parsed.ok) return
-  const settings = recoverCompatibleSettings(raw, saved ?? snapshot.legacyCompatibility)
-  if (!fitsSettingsStorageLimit(settings)) return
+  const settings = recoverCompatibleSettings(raw, compatibilityForRead(snapshot), pipFallbackForRead(snapshot.legacyPipPreset))
+  if (!fitsSyncItem(SETTINGS_COMPATIBILITY_KEY, settings)) return
   if (hasChromeStorage()) await writeArea('sync', { [SETTINGS_COMPATIBILITY_KEY]: settings })
   else globalThis.localStorage?.setItem(SETTINGS_COMPATIBILITY_KEY, JSON.stringify(settings))
 })
 
 const persistSettings = async (settings: ShortcutSettings): Promise<ShortcutSettings> => {
   const normalized = normalizeSettings(settings)
-  if (!fitsSettingsStorageLimit(normalized)) {
+  const values = settingsStorageValues(normalized)
+  if (!values) {
     throw new Error(getCopy(resolveLocalePreference(normalized.locale)).settingsStorageFull)
   }
-  const values = settingsStorageValues(normalized)
   if (!hasChromeStorage()) {
     for (const [key, value] of Object.entries(values)) {
       globalThis.localStorage?.setItem(key, JSON.stringify(value))

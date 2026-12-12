@@ -43,7 +43,7 @@ it('preserves an upgrade appearance initialized during cold subscription hydrati
     })
     pipWindow.document.querySelector<HTMLButtonElement>('[data-pip-control="subtitles-button"]')?.click()
     pipWindow.document.querySelector<HTMLButtonElement>('[data-pip-subtitle-nav="background"]')?.click()
-    const dark = pipWindow.document.querySelector<HTMLInputElement>('[data-pip-subtitle-background="dark"]')
+    const dark = pipWindow.document.querySelector<HTMLInputElement>('input[data-pip-subtitle-background="80"]')
     if (!dark) throw new Error('Missing dark background option')
     deferNextRead = 'pip'
     dark.click()

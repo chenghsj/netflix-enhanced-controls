@@ -1,4 +1,7 @@
-import { normalizeSettings, parseSettingsForBackup } from '@/shared/shortcut-settings'
+import { DEFAULT_PIP_SETTINGS, normalizeSettings, parseSettingsForBackup } from '@/shared/shortcut-settings'
+import { BACKGROUND_FEATURE, splitBackgroundSettings } from '@/shared/settings-compatibility'
+import { fitsSyncItem, pipSyncPreset, SETTINGS_STORAGE_KEY, settingsForStorage } from '@/shared/settings-storage-format'
+import { isSubtitleBackgroundPercent } from '@/shared/subtitle-background'
 import type { ShortcutSettings } from '@/shared/shortcut-types'
 
 export const SETTINGS_BACKUP_FORMAT = 'netflix-shortcut-override-settings'
@@ -66,8 +69,46 @@ export const createSettingsBackup = (
   settings: normalizeSettings(settings),
 })
 
-export const serializeSettingsBackup = (backup: SettingsBackup): string =>
-  `${JSON.stringify(backup, null, 2)}\n`
+// v0.7.5 adds its aliases on import. Keep its usual Translucent fallback
+// unless only the shorter sync preset will fit.
+const fitsTranslucent = (base: Record<string, unknown>, pip: Record<string, unknown>) =>
+  fitsSyncItem(SETTINGS_STORAGE_KEY, settingsForStorage({
+    ...base, pip: { ...pip, subtitleBackground: DEFAULT_PIP_SETTINGS.subtitleBackground },
+  }))
+
+export const serializeSettingsBackup = (backup: SettingsBackup): string => {
+  if (backup.settings.version !== 34) return `${JSON.stringify(backup, null, 2)}\n`
+  const { settings, subtitleBackgroundV34 } = splitBackgroundSettings(backup.settings)
+  if (subtitleBackgroundV34.pip !== null && fitsTranslucent(settings, settings.pip)) {
+    settings.pip.subtitleBackground = DEFAULT_PIP_SETTINGS.subtitleBackground
+  }
+  return `${JSON.stringify({ ...backup, settings, subtitleBackgroundV34 }, null, 2)}\n`
+}
+
+const restoreBackgroundSettings = (base: Record<string, unknown>, extra: unknown) => {
+  if (base.version !== 33 || !isRecord(extra) || !isRecord(base.bindings) || !isRecord(base.pip) ||
+    !Array.isArray(base.hiddenFeatures) || base.hiddenFeatures.includes(BACKGROUND_FEATURE) ||
+    'cycleSubtitleBackground' in base.bindings || 'subtitleBackground' in base || 'subtitleBackgroundCycle' in base) return null
+  const { hiddenIndex, pip } = extra
+  if (typeof hiddenIndex !== 'number' || !Number.isInteger(hiddenIndex) ||
+    hiddenIndex < -1 || hiddenIndex > base.hiddenFeatures.length) return null
+  const preset = base.pip.subtitleBackground
+  if (typeof preset !== 'string') return null
+  if (pip !== null) {
+    if (!isSubtitleBackgroundPercent(pip)) return null
+    if (preset !== DEFAULT_PIP_SETTINGS.subtitleBackground &&
+      (preset !== pipSyncPreset(pip) || fitsTranslucent(base, base.pip))) return null
+  }
+  const hiddenFeatures = [...base.hiddenFeatures]
+  if (hiddenIndex >= 0) hiddenFeatures.splice(hiddenIndex, 0, BACKGROUND_FEATURE)
+  return {
+    ...base, version: 34, hiddenFeatures,
+    bindings: { ...base.bindings, cycleSubtitleBackground: extra.binding },
+    subtitleBackground: extra.background,
+    subtitleBackgroundCycle: extra.cycle,
+    pip: pip === null ? base.pip : { ...base.pip, subtitleBackground: pip },
+  }
+}
 
 export const getSettingsBackupFilename = (exportedAt: Date): string =>
   `netflix-shortcut-override-settings-${exportedAt.toISOString().slice(0, 10)}.json`
@@ -99,7 +140,11 @@ export const parseSettingsBackup = (source: string): SettingsBackupParseResult =
     return { ok: false, error: 'missingSettings' }
   }
 
-  const result = parseSettingsForBackup(parsed.settings)
+  const raw = 'subtitleBackgroundV34' in parsed
+    ? restoreBackgroundSettings(parsed.settings, parsed.subtitleBackgroundV34)
+    : parsed.settings
+  if (!raw) return { ok: false, error: 'invalidSettings' }
+  const result = parseSettingsForBackup(raw)
   if (!result.ok) return result
   const { settingsVersion, settings } = result
 

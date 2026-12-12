@@ -5,7 +5,7 @@ import { getAudioFavoritesCopy } from '@/shared/audio-favorites-copy'
 import { FEATURE_MANAGEMENT_COPY } from '@/shared/feature-management-copy'
 import { useFeatureManagement } from '@/options/use-feature-management'
 import { FeatureCheckbox } from '@/components/feature-checkbox'
-import { formatSubtitleSizes } from '@/shared/subtitle-size-shortcuts'
+import { formatSubtitlePercentages } from '@/shared/subtitle-size-shortcuts'
 import { ResetButton } from '@/components/reset-button'
 import { DeleteButton } from '@/components/delete-button'
 import { RESET_SCOPE_COPY } from '@/shared/reset-scopes'
@@ -35,9 +35,9 @@ import { SUBTITLE_ACTIVATION_COPY } from '@/options/subtitle-activation-copy'
 import { SUBTITLE_NAVIGATION_POPUP_COPY } from '@/popup/subtitle-navigation-copy'
 import { useSubtitleActivation } from '@/shared/use-subtitle-activation'
 import { useShortcutEditor } from '@/options/use-shortcut-editor'
-import { SubtitleSizeDialog } from '@/options/subtitle-size-dialog'
-import { SubtitleSizeShortcutRows } from '@/options/subtitle-size-shortcut-rows'
-import { useSubtitleSizeEditor } from '@/options/use-subtitle-size-editor'
+import { SubtitleAppearanceDialog } from '@/options/subtitle-appearance-dialog'
+import { SubtitleAppearanceShortcutRows } from '@/options/subtitle-appearance-shortcut-rows'
+import { useSubtitleAppearanceEditor } from '@/options/use-subtitle-appearance-editor'
 import { SeekShortcutDialog } from '@/options/seek-shortcut-dialog'
 import { useSeekShortcutEditor, type SeekEditorTarget } from '@/options/use-seek-shortcut-editor'
 import { ShortcutGroupToggle, ShortcutRow, shortcutRowId, ShortcutTableGroup } from '@/options/shortcut-table-group'
@@ -114,7 +114,10 @@ import { useShortcutSettingsForm } from '@/shared/use-shortcut-settings-form'
 import { EXTERNAL_LINKS, getShortcutOverrideRatingUrl } from '@/shared/external-links'
 import { useTheme } from '@/shared/use-theme'
 import { useUiStyle } from '@/shared/use-ui-style'
-import { SUBTITLE_OPTIONS_HASH } from '@/shared/feature-announcements'
+import { SUBTITLE_OPTIONS_HASH, whatsNewAnnouncement } from '@/shared/feature-announcements'
+import { useFeatureAnnouncement } from '@/shared/use-feature-announcement'
+import { WhatsNewPage } from '@/options/whats-new-page'
+import { WHATS_NEW_COPY } from '@/options/whats-new-copy'
 import { DISPLAY_SHORTCUT_ACTIONS, SEEK_GROUPS, SHORTCUT_GROUPS } from '@/shared/shortcut-groups'
 import { OptionsBreadcrumb, OptionsLayout, OPTIONS_LAYOUT_COPY, type OptionsPage, type OptionsPageDescriptor, type ShortcutCategory } from '@/options/options-layout'
 import { HelpPage } from '@/help/help-page'
@@ -196,6 +199,8 @@ export function OptionsApp() {
   const subtitleActivationAnchor = useRef<HTMLDivElement>(null)
   const [activeShortcutCategory, setActiveShortcutCategory] = useState<OptionsPage>(() => getOptionsPageFromHash(window.location.hash))
   const [shortcutQuery, setShortcutQuery] = useState('')
+  const news = useFeatureAnnouncement(whatsNewAnnouncement,
+    loaded && activeShortcutCategory === 'whatsNew' && !shortcutQuery.trim())
   const [managingPage, setManagingPage] = useState<string | null>(null)
   const pendingShortcutFocus = useRef<string | null>(null)
   useLayoutEffect(() => {
@@ -216,7 +221,7 @@ export function OptionsApp() {
     })
   }
   const [subtitleGuideRequested, setSubtitleGuideRequested] = useState(() => window.location.hash === SUBTITLE_OPTIONS_HASH)
-  const [subtitleNavigationRequest, setSubtitleNavigationRequest] = useState(0)
+  const [subtitleSectionRequest, setSubtitleSectionRequest] = useState(0)
   const selectOptionsPage = (page: OptionsPage) => {
     setManagingPage(null)
     cancelFeaturePreview()
@@ -232,18 +237,23 @@ export function OptionsApp() {
       cancelFeaturePreview()
       setShortcutQuery('')
       setSubtitleGuideRequested(requested)
-      if (requested) {
-        setSubtitleNavigationRequest(current => current + 1)
+      if (requested || window.location.hash === OPTIONS_PAGE_HASHES.subtitleBackground) {
+        setSubtitleSectionRequest(current => current + 1)
       }
     }
     window.addEventListener('hashchange', navigate)
     return () => window.removeEventListener('hashchange', navigate)
   }, [cancelFeaturePreview])
   useEffect(() => {
-    if (!loaded || window.location.hash !== SUBTITLE_OPTIONS_HASH) return
-    subtitleSection.current?.focus({ preventScroll: true })
-    subtitleSection.current?.scrollIntoView({ block: 'start' })
-  }, [loaded, subtitleNavigationRequest])
+    if (!loaded) return
+    const hash = window.location.hash
+    const target = hash === SUBTITLE_OPTIONS_HASH ? subtitleSection.current
+      : hash === OPTIONS_PAGE_HASHES.subtitleBackground
+        ? document.getElementById(shortcutRowId({ group: 'general', action: 'cycleSubtitleBackground' }))
+          ?? document.querySelector<HTMLButtonElement>('[data-feature-manager-trigger]') : null
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: hash === SUBTITLE_OPTIONS_HASH ? 'start' : 'center' })
+  }, [loaded, subtitleSectionRequest])
   const resolvedLocale = resolveLocalePreference(settings.locale)
   useEffect(() => { document.documentElement.lang = resolvedLocale }, [resolvedLocale])
   const browserCapabilities = getBrowserCapabilities()
@@ -275,7 +285,7 @@ export function OptionsApp() {
   const shortcutEditor = useShortcutEditor({ settings, updateSettings, supportsSubtitlePreservingPip: browserCapabilities.supportsSubtitlePreservingPip })
   const editor = shortcutEditor
   const seekEditor = useSeekShortcutEditor({ settings, updateSettings, supportsSubtitlePreservingPip: browserCapabilities.supportsSubtitlePreservingPip })
-  const sizeEditor = useSubtitleSizeEditor({ settings, updateSettings, supportsSubtitlePreservingPip: browserCapabilities.supportsSubtitlePreservingPip })
+  const appearanceEditor = useSubtitleAppearanceEditor({ settings, updateSettings, supportsSubtitlePreservingPip: browserCapabilities.supportsSubtitlePreservingPip })
   const { recorder, conflict } = editor
   const editingPreferredSpeed = recorder?.preferredSpeed !== undefined
   const actionLabels: Record<string, string> = { ...getShortcutLabels(settings, resolvedLocale), ...subtitleNavigationCopy }
@@ -299,7 +309,7 @@ export function OptionsApp() {
     return !isFeatureHidden(settings, { group: 'general', action }) && matchesShortcutSearch([...searchIndex.general(action, category), ...extra], binding, shortcutQuery)
   }
   const firstDisplayShortcut = DISPLAY_SHORTCUT_ACTIONS.find(action => matchesShortcut(action, 'playback'))
-  const matchesSubtitleSize = (action: ShortcutAction) => matchesShortcut(action, 'subtitles')
+  const matchesSubtitleAppearance = (action: ShortcutAction) => matchesShortcut(action, 'subtitles')
   const matchesHoldSpeed = !settings.hiddenFeatures.includes(catalog.holdSpeed.id) && !isFeatureHidden(settings, { group: 'general', action: catalog.holdSpeed.parentAction }) && (matchesShortcut(catalog.holdSpeed.parentAction, 'playback', [...searchIndex.holdSpeed, String(settings.holdSpeed.speed)]) || matchesSettings('holdSpeed', shortcutQuery))
   const matchesSeekPair = (pair: ShortcutSeekPair = catalog.groups.seek.pairs[0]) => {
     const actions = [pair.actions.backward, pair.actions.forward]
@@ -353,8 +363,9 @@ export function OptionsApp() {
       onCheckedChange={enabled => editor.setBindingEnabled(target, enabled)}
       onChangeKey={button => {
         const shortcut = target.group === 'general' && settings.seekShortcuts.find(item => item.id === target.action)
-        if (target.group === 'general' && (target.action === 'cycleSubtitleSize' || settings.subtitleSizeShortcuts.some(item => item.id === target.action))) {
-          editor.dismissConflict(); sizeEditor.open(target.action as 'cycleSubtitleSize' | `subtitle-size:${string}`, button, true)
+        if (target.group === 'general' && (target.action === 'cycleSubtitleSize' || target.action === 'cycleSubtitleBackground' || settings.subtitleSizeShortcuts.some(item => item.id === target.action))) {
+          editor.dismissConflict()
+          appearanceEditor.open(target.action as 'cycleSubtitleSize' | 'cycleSubtitleBackground' | `subtitle-size:${string}`, button, true)
         }
         else if (shortcut) { editor.dismissConflict(); seekEditor.open({ kind: 'custom', shortcut }, button, false, true) }
         else editor.changeConflictKey(button)
@@ -393,7 +404,9 @@ export function OptionsApp() {
   const generalFeature = (action: ShortcutAction, category: ShortcutCategory) => {
     const supported = getShortcutAvailability(settings, action, browserCapabilities.supportsSubtitlePreservingPip).supported
     const label = action === 'setPreferredSpeed' ? `${actionLabels[action]} · ${settings.speed.preferred}×`
-      : action === 'cycleSubtitleSize' ? `${actionLabels[action]} · ${formatSubtitleSizes(settings.subtitleSizeCycle)}` : actionLabels[action]
+      : action === 'cycleSubtitleSize' ? `${actionLabels[action]} · ${formatSubtitlePercentages(settings.subtitleSizeCycle)}`
+      : action === 'cycleSubtitleBackground' ? `${actionLabels[action]} · ${formatSubtitlePercentages(settings.subtitleBackgroundCycle)}`
+      : actionLabels[action]
     return { id: String(action), label, matches: matchesShortcut(action, category), visible: !isFeatureHidden(settings, { group: 'general', action }),
       control: featureCheckbox([{ group: 'general', action }], actionLabels[action], !supported) }
   }
@@ -553,7 +566,7 @@ export function OptionsApp() {
                       afterContentInCard: title === 'subtitles',
                       afterContentMatches: (title === 'speed' && matchesSpeedRange) || (title === 'subtitles' && (visibleSubtitleNavigationActions.length > 0 || matchesSettings('subtitleNavigation', shortcutQuery))),
                       matches: pageFeatures(title).some(entry => entry.matches) || (title === 'seeking' ? visibleSeekGroups.length > 0 : actions.some(action => action === 'cycleSubtitleSize'
-                        ? matchesSubtitleSize(action) || settings.subtitleSizeShortcuts.some(shortcut => matchesSubtitleSize(shortcut.id))
+                        ? matchesSubtitleAppearance(action) || settings.subtitleSizeShortcuts.some(shortcut => matchesSubtitleAppearance(shortcut.id))
                         : matchesShortcut(action, title)) || (title === 'speed' && catalog.groups.preferredSpeed.actions.some(action => matchesShortcut(action, 'speed'))) || (title === 'playback' && matchesHoldSpeed) || (title === 'subtitles' && matchesSubtitleFavorites) || (title === 'volume' && matchesAudioFavorites)),
                       content: <section role="group" aria-label={shortcutGroupLabels[title]} className="flex min-w-0 flex-col gap-3">
                         {!pageFeatures(title).some(entry => entry.visible) && <p role="status" className="py-3 text-sm text-muted-foreground">{featureCopy.empty}</p>}
@@ -569,8 +582,8 @@ export function OptionsApp() {
                             editor={editor} updateSettings={updateSettings} conflictSwitch={conflictSwitch} isVisible={id => matchesShortcut(id, 'speed')}
                             open={searchingShortcuts || expandedShortcutGroups.has('preferredSpeed')} collapsible={!searchingShortcuts}
                             onOpenChange={open => setShortcutGroupOpen('preferredSpeed', open)} />
-                          if (action === 'cycleSubtitleSize') return <SubtitleSizeShortcutRows key={action} isVisible={matchesSubtitleSize}
-                            settings={settings} locale={resolvedLocale} editor={sizeEditor}
+                          if (action === 'cycleSubtitleSize' || action === 'cycleSubtitleBackground') return <SubtitleAppearanceShortcutRows key={action} action={action} isVisible={matchesSubtitleAppearance}
+                            settings={settings} locale={resolvedLocale} editor={appearanceEditor}
                             updateSettings={updateSettings} conflictSwitch={conflictSwitch}
                             />
                           if (!matchesShortcut(action, title) && !(action === catalog.holdSpeed.parentAction && matchesHoldSpeed)) return null
@@ -769,6 +782,8 @@ export function OptionsApp() {
               /> },
     { id: 'help', label: HELP_UI_COPY[resolvedLocale].title, group: 'help', content: <HelpPage
       locale={resolvedLocale} query={shortcutQuery} /> },
+    { id: 'whatsNew', label: WHATS_NEW_COPY[resolvedLocale].title, group: 'help', unread: news.unread,
+      content: <WhatsNewPage locale={resolvedLocale} settings={settings} query={shortcutQuery} /> },
   )
 
   return (
@@ -793,7 +808,7 @@ export function OptionsApp() {
                     />
                   </Field>}
         header={          <header className="flex flex-col gap-2 py-2">
-            <div className="flex min-w-0 items-center justify-between gap-2 sm:gap-3">
+            <div className="flex min-w-0 items-center justify-between gap-2 max-[365px]:flex-col max-[365px]:items-start sm:gap-3">
               <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-4 sm:pl-2">
                 <img src="/icons/icon48.png" alt="" className="app-brand-icon size-8 shrink-0 sm:size-10" />
                 <h1 className="min-w-0 font-heading text-xl font-black leading-tight tracking-tight wrap-break-word sm:text-2xl">
@@ -857,7 +872,7 @@ export function OptionsApp() {
           </header>}
         shortcutActions={<ResetButton locale={resolvedLocale} label={copy.resetAll} description={RESET_SCOPE_COPY[resolvedLocale].generalShortcuts} onClick={resetShortcutBindings}>{copy.reset}</ResetButton>} />
 
-      <SubtitleSizeDialog editor={sizeEditor} settings={settings} locale={resolvedLocale} />
+      <SubtitleAppearanceDialog editor={appearanceEditor} settings={settings} locale={resolvedLocale} />
       <SeekShortcutDialog editor={seekEditor} settings={settings} locale={resolvedLocale} />
 
       <Dialog open={Boolean(recorder)} onOpenChange={open => !open && editor.closeRecorder()}>

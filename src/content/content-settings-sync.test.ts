@@ -51,7 +51,7 @@ it('preserves stored appearance when PiP preferences change before the initial s
     const backgroundMenu = pipWindow.document.querySelector<HTMLButtonElement>('[data-pip-subtitle-nav="background"]')
     if (!backgroundMenu) throw new Error('Missing subtitle background menu')
     backgroundMenu.click()
-    const darkBackground = pipWindow.document.querySelector<HTMLInputElement>('[data-pip-subtitle-background="dark"]')
+    const darkBackground = pipWindow.document.querySelector<HTMLInputElement>('input[data-pip-subtitle-background="80"]')
     if (!darkBackground) throw new Error('Missing dark background option')
     darkBackground.click()
     await vi.waitFor(async () => {

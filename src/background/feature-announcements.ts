@@ -6,6 +6,7 @@ export const registerFeatureAnnouncements = (
 ) => {
   // Serialize refreshes so a slow initial read cannot restore a cleared badge.
   let queue = Promise.resolve()
+  const toolbarAnnouncements = announcements.filter(announcement => !announcement.sidebarOnly)
   let active = true
   const refresh = (activated?: FeatureAnnouncement, installed?: chrome.runtime.InstalledDetails) => {
     queue = queue.then(async () => {
@@ -16,7 +17,7 @@ export const registerFeatureAnnouncements = (
       }
       // Remember activation even if the feature is disabled before this read.
       if (activated) await activated.dismiss()
-      const states = await Promise.all(announcements.map(announcement => announcement.getState()))
+      const states = await Promise.all(toolbarAnnouncements.map(announcement => announcement.getState()))
       if (!active) return
       const unread = states.some(state => state.unread)
       if (unread) {
@@ -26,7 +27,7 @@ export const registerFeatureAnnouncements = (
       await chrome.action.setBadgeText({ text: unread ? 'NEW' : '' })
     }).catch(() => undefined)
   }
-  const unsubscribes = announcements.map(announcement =>
+  const unsubscribes = toolbarAnnouncements.map(announcement =>
     announcement.subscribe(activated => refresh(activated ? announcement : undefined)),
   )
   const installed = (details: chrome.runtime.InstalledDetails) => refresh(undefined, details)

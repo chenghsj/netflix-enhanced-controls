@@ -194,7 +194,12 @@ export const useShortcutSettingsForm = () => {
   }
 
   const resetShortcutBindings = () => {
-    updateSettings(current => ({ ...current, seekShortcuts: [], preferredSpeedShortcuts: [], hiddenFeatures: current.hiddenFeatures.filter(id => !id.startsWith('group:')), subtitleSizeCycle: DEFAULT_SETTINGS.subtitleSizeCycle, subtitleSizeShortcuts: [], bindings: DEFAULT_SETTINGS.bindings }))
+    updateSettings(current => ({
+      ...current, seekShortcuts: [], preferredSpeedShortcuts: [],
+      hiddenFeatures: current.hiddenFeatures.filter(id => !id.startsWith('group:')),
+      subtitleSizeCycle: DEFAULT_SETTINGS.subtitleSizeCycle, subtitleSizeShortcuts: [],
+      subtitleBackgroundCycle: DEFAULT_SETTINGS.subtitleBackgroundCycle, bindings: DEFAULT_SETTINGS.bindings,
+    }))
   }
 
   const resetHoldSpeed = () => {

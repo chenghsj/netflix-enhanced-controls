@@ -28,7 +28,8 @@ import { getActiveFavorites } from '@/shared/feature-management'
 import { getCopy } from '@/shared/i18n'
 import { formatPlaybackRate, resolveNextPlaybackRate } from '@/shared/playback-speed'
 import { nextSubtitleSize, subtitleSizeFromPercent, subtitleSizePercent } from '@/shared/subtitle-size-shortcuts'
-import { type SubtitleSize, type Locale, type ShortcutAction, type BuiltinShortcutAction, type ShortcutSettings } from '@/shared/shortcut-types'
+import { nextSubtitleBackground, subtitleBackgroundPercent } from '@/shared/subtitle-background'
+import type { Locale, ShortcutAction, BuiltinShortcutAction, ShortcutSettings } from '@/shared/shortcut-types'
 
 const SUBTITLES_OFF_HINT_COLOR = 'rgba(255, 255, 255, 0.62)'
 const EXPLICIT_SPEED_ACTIONS = new Set<ShortcutAction>([
@@ -48,7 +49,7 @@ export type ShortcutCommandController = HoldSpeedInteractionController & {
 type ShortcutCommandControllerOptions = {
   createPlaybackDispatcher?: (targetDoc: Document, request?: ShortcutRequest) => PlaybackDispatcher
   onSeekRequested?: (request?: ShortcutRequest) => void
-  onSubtitleSizeChanged?: (size: SubtitleSize, targetDoc: Document) => void
+  onSubtitleAppearanceChanged?: (patch: Partial<Pick<ShortcutSettings, 'subtitleSize' | 'subtitleBackground'>>, targetDoc: Document) => void
   onSubtitlesToggled?: (enabled: boolean, targetDoc: Document) => void
 }
 
@@ -293,11 +294,13 @@ const audioTrackCommand = (
 const changeSubtitleSize = (
   context: CommandContext, sizes: readonly number[], cycle: boolean, options: ShortcutCommandControllerOptions,
 ): boolean => {
-  if (!findVideo(context.targetDoc) || !options.onSubtitleSizeChanged) return false
+  if (!findVideo(context.targetDoc) || !options.onSubtitleAppearanceChanged) return false
   const current = isPipDocument(context.targetDoc) ? context.settings.pip.subtitleSize : context.settings.subtitleSize
   const size = cycle ? nextSubtitleSize(sizes, current) : subtitleSizeFromPercent(sizes[0])
-  options.onSubtitleSizeChanged(size, context.targetDoc)
-  showHintRequest(context, { type: 'media', icon: icons.subtitles, label: `${subtitleSizePercent(size)}%` })
+  options.onSubtitleAppearanceChanged({ subtitleSize: size }, context.targetDoc)
+  showHintRequest(context, {
+    type: 'media', icon: icons.subtitleSize, label: `${subtitleSizePercent(size)}%`, compact: true,
+  })
   return true
 }
 
@@ -358,6 +361,17 @@ const createCommandMap = (
   cycleSubtitleTrack: cycleSubtitleTrack(playbackSession, 1, getSettings, options.onSubtitlesToggled),
   previousSubtitleTrack: cycleSubtitleTrack(playbackSession, -1, getSettings, options.onSubtitlesToggled),
   cycleSubtitleSize: context => changeSubtitleSize(context, context.settings.subtitleSizeCycle, true, options),
+  cycleSubtitleBackground: context => {
+    if (!findVideo(context.targetDoc) || !options.onSubtitleAppearanceChanged) return false
+    const { settings, targetDoc } = context
+    const current = isPipDocument(targetDoc) ? settings.pip.subtitleBackground : settings.subtitleBackground
+    const subtitleBackground = nextSubtitleBackground(settings.subtitleBackgroundCycle, current)
+    options.onSubtitleAppearanceChanged({ subtitleBackground }, targetDoc)
+    showHintRequest(context, {
+      type: 'media', icon: icons.subtitleBackground, label: `${subtitleBackgroundPercent(subtitleBackground)}%`, compact: true,
+    })
+    return true
+  },
   fullscreen: context => {
     toggleFullscreen(context.targetDoc)
     return true

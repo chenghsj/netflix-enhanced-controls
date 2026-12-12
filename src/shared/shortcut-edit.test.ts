@@ -7,7 +7,7 @@ import type { KeyBinding, ShortcutSettings } from './shortcut-types'
 const key = (code: string): KeyBinding => ({ code, key: code, ctrl: false, alt: false, shift: false, meta: false })
 const settings = (): ShortcutSettings => structuredClone(DEFAULT_SETTINGS)
 
-const edits: { name: string; target: ShortcutEditTarget; keys: ShortcutEditDraft['keys']; value: number | number[];
+const edits: { name: string; target: ShortcutEditTarget; keys: ShortcutEditDraft['keys']; value: ShortcutEditDraft['value'];
   change: (current: ShortcutSettings) => void; check: (next: ShortcutSettings) => void }[] = [
   { name: 'preferred speed', target: { kind: 'preferredSpeed', action: 'setPreferredSpeed' },
     keys: { setPreferredSpeed: key('F20') }, value: 2.25,
@@ -18,6 +18,10 @@ const edits: { name: string; target: ShortcutEditTarget; keys: ShortcutEditDraft
     change: current => { current.seek.seconds = 25 },
     check: next => { expect(next.seek.seconds).toBe(35); expect(next.bindings.seekBackward.key).toEqual(key('F21'));
       expect(next.bindings.seekForward.key).toEqual(key('F22')) } },
+  { name: 'subtitle background', target: { kind: 'subtitleBackground', action: 'cycleSubtitleBackground' },
+    keys: { cycleSubtitleBackground: key('F24') }, value: [77, 0],
+    change: current => { current.subtitleBackgroundCycle = [0, 55] },
+    check: next => { expect(next.subtitleBackgroundCycle).toEqual([77, 0]); expect(next.bindings.cycleSubtitleBackground.key).toEqual(key('F24')) } },
   { name: 'subtitle size', target: { kind: 'subtitleSize', action: 'cycleSubtitleSize' },
     keys: { cycleSubtitleSize: key('F23') }, value: [100, 175, 125],
     change: current => { current.subtitleSizeCycle = [100, 200] },
@@ -25,6 +29,21 @@ const edits: { name: string; target: ShortcutEditTarget; keys: ShortcutEditDraft
 ]
 
 describe('shortcut edits', () => {
+  it('keeps the background editor usable when playback sync returns keys in a different property order', () => {
+    const original = settings()
+    const draft: ShortcutEditDraft = {
+      snapshot: captureShortcutEdit(original, { kind: 'subtitleBackground', action: 'cycleSubtitleBackground' }),
+      keys: { cycleSubtitleBackground: key('F24') }, value: [0, 80], enabled: 'preserve',
+    }
+    const updated = structuredClone(original)
+    updated.subtitleBackground = 'translucent'
+    updated.bindings.cycleSubtitleBackground.key = { alt: false, code: 'KeyB', ctrl: false, key: 'B', meta: false, shift: true }
+    const result = evaluateShortcutEdit(updated, draft, true)
+    expect(result.canSave).toBe(true)
+    expect(result.settings.subtitleBackground).toBe('translucent')
+    expect(result.settings.subtitleBackgroundCycle).toEqual([0, 80])
+  })
+
   it.each([3, 7, 12])('caps cycle growth while preserving a saved %i-size cycle', savedCount => {
     const original = settings()
     original.subtitleSizeCycle = Array.from({ length: savedCount }, (_, index) => 50 + index)

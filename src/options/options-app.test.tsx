@@ -27,8 +27,8 @@ function focusAsKeyboard(element: HTMLElement) {
 }
 
 async function selectShortcutCategory(name: string) {
-  const category = ['Subtitle language and size', 'Sentence jumps and replay'].includes(name) ? 'Subtitles'
-    : ['字幕切換與大小', '逐句跳轉與重播'].includes(name) ? '字幕' : name
+  const category = ['Subtitle language and appearance', 'Sentence jumps and replay'].includes(name) ? 'Subtitles'
+    : ['字幕語言與外觀', '逐句跳轉與重播'].includes(name) ? '字幕' : name
   fireEvent.click(await screen.findByRole('button', { name: category }))
 }
 
@@ -123,6 +123,7 @@ describe('OptionsApp', () => {
     ['進度與跳轉', '編輯 前進／後退 10 秒'],
     ['播放速度', '編輯 套用常用倍速'],
     ['字幕', '編輯 切換字幕大小'],
+    ['字幕', '編輯 切換字幕背景'],
     ['字幕', '編輯 上一句'],
   ])('shows a disabled 還原 button on opening %s / %s', async (section, editButton) => {
     await saveSettings({ ...DEFAULT_SETTINGS, locale: 'zh-TW' })
@@ -398,9 +399,9 @@ describe('OptionsApp', () => {
     expect(dialog).toHaveTextContent('Settings changed. Reopen this editor.')
   })
 
-  it.each(['Playback', 'Seeking and navigation', 'Subtitle language and size', 'Volume and audio', 'Playback speed', 'Sentence jumps and replay'])(
+  it.each(['Playback', 'Seeking and navigation', 'Subtitle language and appearance', 'Volume and audio', 'Playback speed', 'Sentence jumps and replay'])(
     'displays static keys and keeps a visible edit button in the Actions column for %s shortcuts', async category => {
-      if (category === 'Subtitle language and size') {
+      if (category === 'Subtitle language and appearance') {
         const settings = structuredClone(DEFAULT_SETTINGS)
         settings.subtitleSizeShortcuts = [{ id: 'subtitle-size:custom', kind: 'fixed', sizes: [150] }]
         settings.bindings['subtitle-size:custom'] = { enabled: true, key: { ...settings.bindings.mute.key, code: 'KeyZ', key: 'z' } }
@@ -831,7 +832,7 @@ describe('OptionsApp', () => {
     expect(screen.getByRole('switch', { name: 'Volume up Enabled' })).toBeChecked()
     expect(screen.getByRole('switch', { name: 'Next audio language Enabled' })).toBeChecked()
     expect(screen.queryByRole('table', { name: 'Playback' })).not.toBeInTheDocument()
-    await selectShortcutCategory('Subtitle language and size')
+    await selectShortcutCategory('Subtitle language and appearance')
     expect(screen.getByRole('switch', { name: 'Next subtitle language Enabled' })).toBeChecked()
     expect(screen.getByRole('switch', { name: 'Cycle subtitle size Enabled' })).toBeChecked()
     expect(screen.queryByRole('button', { name: 'Add subtitle size shortcut' })).not.toBeInTheDocument()
@@ -896,7 +897,7 @@ describe('OptionsApp', () => {
   it('finds and edits favorite subtitles from the global search', async () => {
     await saveSettings({ ...DEFAULT_SETTINGS, subtitleFavorites: [{ language: 'ja' }] })
     render(<OptionsApp />)
-    await selectShortcutCategory('Subtitle language and size')
+    await selectShortcutCategory('Subtitle language and appearance')
     fireEvent.click(screen.getByRole('button', { name: 'Favorite subtitles' }))
     expect(screen.queryByRole('button', { name: 'Remove Japanese' })).not.toBeInTheDocument()
     const search = await screen.findByRole('searchbox')
@@ -992,14 +993,14 @@ describe('OptionsApp', () => {
     settings.seekShortcuts = [{ id: 'seek:jump', kind: 'percentage', value: 37 }]
     settings.bindings['seek:jump'] = { enabled: true, key: { ...settings.bindings.mute.key, code: 'Digit5', key: '5' } }
     settings.subtitleSizeShortcuts = [{ id: 'subtitle-size:custom', kind: 'fixed', sizes: [150] }]
-    settings.bindings['subtitle-size:custom'] = { enabled: true, key: { ...settings.bindings.mute.key, code: 'KeyB', key: 'b' } }
+    settings.bindings['subtitle-size:custom'] = { enabled: true, key: { ...settings.bindings.mute.key, code: 'KeyJ', key: 'j' } }
     await saveSettings(settings)
     render(<OptionsApp />)
     const search = await screen.findByRole('searchbox')
     fireEvent.change(search, { target: { value: '37%' } })
     expect(screen.getByRole('button', { name: 'Edit 37%' })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Edit Forward / Rewind 10 seconds' })).not.toBeInTheDocument()
-    fireEvent.change(search, { target: { value: 'KeyB' } })
+    fireEvent.change(search, { target: { value: 'KeyJ' } })
     expect(screen.getByRole('button', { name: /Edit.*150%/ })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Edit Cycle subtitle size' })).not.toBeInTheDocument()
     settings.bindings['subtitle-size:custom'].key = { ...settings.bindings.mute.key, code: 'KeyY', key: 'y' }
@@ -1087,11 +1088,11 @@ describe('OptionsApp', () => {
   it.each(['general', 'seek', 'size'] as const)('returns focus to search when editing a %s key removes its result', async kind => {
     const settings = structuredClone(DEFAULT_SETTINGS)
     settings.subtitleSizeShortcuts = [{ id: 'subtitle-size:custom', kind: 'fixed', sizes: [150] }]
-    settings.bindings['subtitle-size:custom'] = { enabled: true, key: { ...settings.bindings.mute.key, code: 'KeyB', key: 'b' } }
+    settings.bindings['subtitle-size:custom'] = { enabled: true, key: { ...settings.bindings.mute.key, code: 'KeyJ', key: 'j' } }
     await saveSettings(settings)
     render(<OptionsApp />)
     const search = await screen.findByRole('searchbox')
-    fireEvent.change(search, { target: { value: kind === 'general' ? 'KeyM' : kind === 'seek' ? 'ArrowLeft' : 'KeyB' } })
+    fireEvent.change(search, { target: { value: kind === 'general' ? 'KeyM' : kind === 'seek' ? 'ArrowLeft' : 'KeyJ' } })
     fireEvent.click(screen.getByRole('button', { name: kind === 'general' ? 'Edit Mute' : kind === 'seek' ? 'Edit Forward / Rewind 10 seconds' : /Edit.*150%/ }))
     const dialog = await screen.findByRole('dialog')
     const field = kind === 'seek' ? within(dialog).getByRole('group', { name: 'Rewind' })
@@ -1119,7 +1120,7 @@ describe('OptionsApp', () => {
     const search = screen.getByRole('searchbox')
     fireEvent.change(search, { target: { value: 'Space' } })
     expect(screen.getByRole('button', { name: 'Edit Play / Pause' })).toBeVisible()
-    await selectShortcutCategory('Subtitle language and size')
+    await selectShortcutCategory('Subtitle language and appearance')
     expect(search).toHaveValue('')
     expect(screen.getByRole('switch', { name: 'Toggle subtitles Enabled' })).toBeVisible()
   })
@@ -1132,7 +1133,7 @@ describe('OptionsApp', () => {
     await selectShortcutCategory('Sentence jumps and replay')
     const section = screen.getByRole('group', { name: 'Sentence jumps and replay' })
     const card = section.closest<HTMLElement>('[data-slot="card"]')!
-    expect(card).toContainElement(screen.getByRole('group', { name: 'Subtitle language and size' }))
+    expect(card).toContainElement(screen.getByRole('group', { name: 'Subtitle language and appearance' }))
     expect(card).toContainElement(screen.getByRole('heading', { name: 'Sentence jumps and replay' }))
     const header = within(section).getByRole('heading', { name: 'Sentence jumps and replay' }).parentElement!
     expect(header).toContainElement(screen.getByRole('switch', { name: 'Enable subtitle navigation shortcuts' }))
@@ -1169,7 +1170,7 @@ describe('OptionsApp', () => {
   it('searches, orders and removes subtitle favorites across interface languages', async () => {
     await saveSettings({ ...DEFAULT_SETTINGS, locale: 'zh-TW' })
     render(<OptionsApp />)
-    await selectShortcutCategory('字幕切換與大小')
+    await selectShortcutCategory('字幕語言與外觀')
     const card = await screen.findByRole('group', { name: '常用字幕' })
     const pickLanguage = async (query: string, label: string) => {
       fireEvent.click(within(card).getByRole('combobox', { name: '字幕語言' }))
@@ -1225,7 +1226,7 @@ describe('OptionsApp', () => {
     const japanese = { language: 'ja' } as const
     await saveSettings({ ...DEFAULT_SETTINGS, locale: 'en', subtitleFavorites: [french, english, japanese] })
     render(<OptionsApp />)
-    await selectShortcutCategory('Subtitle language and size')
+    await selectShortcutCategory('Subtitle language and appearance')
     const card = await screen.findByRole('group', { name: 'Favorite subtitles' })
     card.style.backgroundColor = 'rgb(252, 250, 245)'
     const [first, second, last] = await within(card).findAllByRole('listitem')
@@ -2085,7 +2086,7 @@ describe('OptionsApp', () => {
     await selectShortcutCategory('Seeking and navigation')
     expect(screen.getByRole('button', { name: 'Reset seek interval' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Edit Forward / Rewind 10 seconds' })).toBeInTheDocument()
-    await selectShortcutCategory('Subtitle language and size')
+    await selectShortcutCategory('Subtitle language and appearance')
     expect(within(screen.getByText('Toggle subtitles').closest('tr')!).getByText('C')).toBeInTheDocument()
 
     await selectSpeedSettings()
@@ -2138,7 +2139,7 @@ describe('OptionsApp', () => {
 
     const playPauseRow = (await screen.findByText('Play / Pause')).closest('tr')
     expect(within(playPauseRow!).getByText('Replaces Netflix: Space')).toBeInTheDocument()
-    await selectShortcutCategory('Subtitle language and size')
+    await selectShortcutCategory('Subtitle language and appearance')
     const subtitleRow = screen.getByText('Toggle subtitles').closest('tr')
     expect(playPauseRow).not.toBeNull()
     expect(subtitleRow).not.toBeNull()
@@ -2683,6 +2684,7 @@ describe('OptionsApp', () => {
     settings.seekShortcuts = [{ id: 'seek:custom', kind: 'percentage', value: 37 }]
     settings.preferredSpeedShortcuts = [{ id: 'preferred-speed:custom', speed: 2.75 }]
     settings.subtitleSizeCycle = [175, 100]
+    settings.subtitleBackgroundCycle = [80, 0]
     settings.subtitleSizeShortcuts = [{ id: 'subtitle-size:custom', kind: 'fixed', sizes: [150] }]
     for (const id of ['seek:custom', 'preferred-speed:custom', 'subtitle-size:custom'] as const) settings.bindings[id] = { enabled: true, key: null }
     await saveSettings(settings)
@@ -2717,6 +2719,7 @@ describe('OptionsApp', () => {
         bindings: DEFAULT_SETTINGS.bindings,
         seekShortcuts: [], preferredSpeedShortcuts: [], subtitleSizeShortcuts: [],
         subtitleSizeCycle: DEFAULT_SETTINGS.subtitleSizeCycle,
+        subtitleBackgroundCycle: DEFAULT_SETTINGS.subtitleBackgroundCycle,
       })
     })
     await selectShortcutCategory('Seeking and navigation')

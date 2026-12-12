@@ -52,7 +52,7 @@ describe('Options category links', () => {
     window.history.replaceState(null, '', '/options.html#subtitle-navigation')
     render(<OptionsApp />)
     expect(await screen.findByRole('button', { name: 'Subtitles' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('group', { name: 'Subtitle language and size' })).toBeVisible()
+    expect(screen.getByRole('group', { name: 'Subtitle language and appearance' })).toBeVisible()
     const sentenceSection = screen.getByRole('group', { name: 'Sentence jumps and replay' })
     expect(within(sentenceSection).getByRole('row', { name: /Play \/ pause Sentence mode/ })).toBeVisible()
   })

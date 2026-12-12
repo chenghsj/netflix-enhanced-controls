@@ -15,7 +15,8 @@ import { usePopupFocusRestoration } from '@/popup/use-popup-focus-restoration'
 import { FEATURE_ANNOUNCEMENT_COPY } from '@/popup/feature-announcement-copy'
 import { FeatureAnnouncementCard } from '@/popup/feature-announcement-card'
 import { PopupShortcutsPanel, type PopupCategory } from '@/popup/popup-shortcuts-panel'
-import { subtitleNavigationAnnouncement } from '@/shared/feature-announcements'
+import { subtitleBackgroundAnnouncement, subtitleNavigationAnnouncement } from '@/shared/feature-announcements'
+import { getSubtitleBackgroundNews } from '@/shared/subtitle-background-news'
 import { EXTERNAL_LINKS, getShortcutOverrideRatingUrl } from '@/shared/external-links'
 import { OPTIONS_PAGE_HASHES, type OptionsLink } from '@/shared/options-navigation'
 import { resolveLocalePreference } from '@/shared/browser-locale'
@@ -103,6 +104,9 @@ export function PopupApp() {
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
         <div className="flex flex-col gap-3">
+          {loaded && <FeatureAnnouncementCard announcement={subtitleBackgroundAnnouncement}
+            copy={{ ...FEATURE_ANNOUNCEMENT_COPY[locale], ...getSubtitleBackgroundNews(locale, settings), enable: HELP_UI_COPY[locale].settings }}
+            onEnable={() => openOptionsPage(suppressFocusRestoration, 'subtitleBackground')} />}
           {loaded && <FeatureAnnouncementCard announcement={subtitleNavigationAnnouncement} copy={FEATURE_ANNOUNCEMENT_COPY[locale]}
             onEnable={() => openOptionsPage(suppressFocusRestoration, 'subtitleNavigation')} />}
           <PopupShortcutsPanel loadState={loadState} retryLoad={retryLoad} settings={settings} updateSettings={updateSettings} locale={locale} supportsSubtitlePreservingPip={browserCapabilities.supportsSubtitlePreservingPip}

@@ -37,6 +37,123 @@ const createDocumentPipFixture = () => {
 describe('content PiP shortcuts', () => {
   setupContentIndexTests()
 
+  it.each(['player', 'pip'])('keeps cycling in %s when the first save arrives between the second and third presses', async target => {
+    const fixture = target === 'pip' ? createDocumentPipFixture() : undefined
+    const doc = fixture?.pipWindow.document ?? document
+    const originalGet = vi.mocked(chrome.storage.sync.get).getMockImplementation()!
+    const reads: (() => void)[] = []
+    try {
+      await saveSettings({ ...DEFAULT_SETTINGS, pip: { ...DEFAULT_SETTINGS.pip, subtitleBackground: 'none' } })
+      document.body.append(document.createElement('video'))
+      if (fixture) {
+        window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP', key: 'p', bubbles: true, cancelable: true }))
+        await vi.waitFor(() => expect(doc.querySelector('[data-pip-control="subtitles-button"]')).toBeInTheDocument())
+      }
+      const press = () => {
+        for (const type of ['keydown', 'keyup']) {
+          doc.body.dispatchEvent(new KeyboardEvent(type, { code: 'KeyB', key: 'B', shiftKey: true, bubbles: true, cancelable: true }))
+        }
+      }
+      for (let index = 0; index < 2; index++) {
+        vi.mocked(chrome.storage.sync.get).mockImplementationOnce((keys, callback) => {
+          originalGet(keys, values => reads.push(() => callback?.(values)))
+          return Promise.resolve({})
+        })
+      }
+      vi.mocked(chrome.storage.sync.set).mockClear()
+      press()
+      await vi.waitFor(() => expect(reads).toHaveLength(1))
+      press()
+      reads.shift()!()
+      await vi.waitFor(() => expect(reads).toHaveLength(1))
+      press()
+      const hint = doc.getElementById('shortcut-override-media-hint')?.textContent
+      reads.shift()!()
+      await vi.waitFor(() => expect(chrome.storage.sync.set).toHaveBeenCalledTimes(3))
+      expect(hint).toBe('0%')
+      expect(await getSettings()).toMatchObject({ subtitleBackground: 'none', pip: { subtitleBackground: 'none' } })
+    } finally {
+      for (const finish of reads) finish()
+      fixture?.cleanup()
+    }
+  })
+
+  it('uses both shortcut lists in saved order, updates an open menu and saves only PiP choices', async () => {
+    const { pipWindow, cleanup } = createDocumentPipFixture()
+    try {
+      const original = {
+        ...DEFAULT_SETTINGS, locale: 'zh-TW' as const, subtitleSize: 160, subtitleBackground: 73,
+        subtitleSizeCycle: [140, 85, 100], subtitleBackgroundCycle: [55, 0, 44, 100],
+      }
+      await saveSettings(original)
+      document.body.append(document.createElement('video'))
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP', key: 'p', bubbles: true, cancelable: true }))
+      const doc = pipWindow.document
+      const find = (selector: string) => doc.querySelector<HTMLElement>(selector)!
+      const choices = (panel: string) => Array.from(
+        doc.querySelectorAll(`[data-pip-subtitle-panel="${panel}"] label`), label => label.textContent)
+      await vi.waitFor(() => expect(find('[data-pip-control="subtitles-button"]')).toBeInTheDocument())
+      find('[data-pip-control="subtitles-button"]').click()
+      const sizeNav = find('[data-pip-subtitle-nav="size"]')
+      const backgroundNav = find('[data-pip-subtitle-nav="background"]')
+      expect(sizeNav).toHaveAccessibleName('字型大小: 100%')
+      expect(backgroundNav).toHaveAccessibleName('字幕背景: 55%')
+      expect(choices('size')).toEqual(['140%', '85%', '100%'])
+      expect(choices('background')).toEqual(['55%', '0%', '44%', '100%'])
+      sizeNav.click()
+      find('input[data-pip-subtitle-size="140"]').click()
+      await vi.waitFor(async () => expect((await getSettings()).pip.subtitleSize).toBe(140))
+      expect(sizeNav).toHaveTextContent('140%')
+      backgroundNav.click()
+      const subtitleSizeCycle = [140, 130, 90]
+      const subtitleBackgroundCycle = [100, 35, 0]
+      await saveSettings({ ...await getSettings(), subtitleSizeCycle, subtitleBackgroundCycle })
+      await vi.waitFor(() => expect(choices('background')).toEqual(['100%', '35%', '0%', '55%']))
+      expect(choices('size')).toEqual(['140%', '130%', '90%'])
+      expect(doc.activeElement).toBe(find('input[data-pip-subtitle-background="55"]'))
+      expect((await getSettings()).pip.subtitleBackground).toBe('translucent')
+      find('input[data-pip-subtitle-background="35"]').click()
+      await vi.waitFor(async () => expect(await getSettings()).toMatchObject({
+        subtitleSize: 160, subtitleBackground: 73, subtitleSizeCycle, subtitleBackgroundCycle,
+        pip: { subtitleSize: 140, subtitleBackground: 35 },
+      }))
+      expect(choices('background')).toEqual(['100%', '35%', '0%'])
+      expect(backgroundNav).toHaveAccessibleName('字幕背景: 35%')
+      expect(doc.activeElement).toBe(backgroundNav)
+    } finally { cleanup() }
+  })
+
+  it('cycles the PiP background from the menu selection and keeps the player preference separate', async () => {
+    const { pipWindow, cleanup } = createDocumentPipFixture()
+    try {
+      await saveSettings({ ...DEFAULT_SETTINGS, subtitleBackground: 'dark', subtitleBackgroundCycle: [38, 80, 0] })
+      document.body.append(document.createElement('video'))
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP', key: 'p', bubbles: true, cancelable: true }))
+      const doc = pipWindow.document
+      await vi.waitFor(() => expect(doc.querySelector('input[data-pip-subtitle-background="55"]')).toBeChecked())
+      const press = () => doc.body.dispatchEvent(new KeyboardEvent('keydown', {
+        code: 'KeyB', key: 'B', shiftKey: true, bubbles: true, cancelable: true,
+      }))
+      press()
+      const custom = doc.querySelector('input[data-pip-subtitle-background="38"]')!
+      await vi.waitFor(() => expect(custom).toBeChecked())
+      expect(custom).toHaveAccessibleName('38%')
+      const hint = doc.getElementById('shortcut-override-media-hint')
+      expect(hint).toHaveTextContent(/^38%$/)
+      expect(hint?.querySelector('svg')).toHaveAttribute('data-hint-icon', 'subtitle-background')
+      expect(doc.querySelector('[data-pip-subtitle-nav-value="background"]')).toHaveTextContent('38%')
+      press()
+      await vi.waitFor(() => expect(doc.querySelector('input[data-pip-subtitle-background="80"]')).toBeChecked())
+      expect(custom).not.toBeChecked()
+      expect(custom).toBeInTheDocument()
+      press()
+      await vi.waitFor(async () => expect((await getSettings()).pip.subtitleBackground).toBe('none'))
+      expect(doc.querySelector('input[data-pip-subtitle-background="0"]')).toBeChecked()
+      expect((await getSettings()).subtitleBackground).toBe('dark')
+      expect(doc.documentElement).not.toHaveAttribute('data-shortcut-override-subtitle-background')
+    } finally { cleanup() }
+  })
+
   it('cycles PiP sizes in the saved custom order without changing regular playback', async () => {
     const { pipWindow, cleanup } = createDocumentPipFixture()
     try {
@@ -51,6 +168,9 @@ describe('content PiP shortcuts', () => {
           code: 'KeyC', key: 'C', shiftKey: true, bubbles: true, cancelable: true,
         }))
         await vi.waitFor(async () => expect((await getSettings()).pip.subtitleSize).toBe(size))
+        const hint = pipWindow.document.getElementById('shortcut-override-media-hint')
+        expect(hint?.textContent).toBe(size === 'medium' ? '100%' : `${size}%`)
+        expect(hint?.querySelector('svg')).toHaveAttribute('data-hint-icon', 'subtitle-size')
         expect((await getSettings()).subtitleSize).toBe(175)
       }
     } finally { cleanup() }
@@ -74,7 +194,7 @@ describe('content PiP shortcuts', () => {
       }
       pipWindow.document.querySelector<HTMLButtonElement>('[data-pip-control="subtitles-button"]')?.click()
       pipWindow.document.querySelector<HTMLButtonElement>('[data-pip-subtitle-nav="size"]')?.click()
-      expect(pipWindow.document.querySelector('[data-pip-subtitle-size="medium"]')).toBeChecked()
+      expect(pipWindow.document.querySelector('input[data-pip-subtitle-size="100"]')).toBeChecked()
     } finally { cleanup() }
   })
 
@@ -96,15 +216,14 @@ describe('content PiP shortcuts', () => {
       expect(sizeNav).toHaveTextContent('175%')
       pipWindow.document.querySelector<HTMLButtonElement>('[data-pip-control="subtitles-button"]')!.click()
       sizeNav.click()
-      const current = pipWindow.document.querySelector<HTMLInputElement>('[data-pip-subtitle-size="custom"]')!
+      const current = pipWindow.document.querySelector<HTMLInputElement>('input[data-pip-subtitle-size="175"]')!
       expect(current).toBeChecked()
       expect(current).toHaveAccessibleName('175%')
       expect(pipWindow.document.activeElement).toBe(current)
-      pipWindow.document.querySelector<HTMLInputElement>('[data-pip-subtitle-size="medium"]')!.click()
+      pipWindow.document.querySelector<HTMLInputElement>('input[data-pip-subtitle-size="100"]')!.click()
       await vi.waitFor(async () => expect((await getSettings()).pip.subtitleSize).toBe('medium'))
       expect((await getSettings()).subtitleSize).toBe(150)
-      expect(current.closest('label')).not.toBeVisible()
-      expect(pipWindow.getComputedStyle(current.closest('label')!).display).toBe('none')
+      expect(current).not.toBeInTheDocument()
     } finally { cleanup() }
   })
 
@@ -758,7 +877,7 @@ describe('content PiP shortcuts', () => {
         .querySelector<HTMLButtonElement>('[data-pip-subtitle-nav="background"]')
         ?.click()
       pipWindow.document
-        .querySelector<HTMLInputElement>('[data-pip-subtitle-background="dark"]')
+        .querySelector<HTMLInputElement>('input[data-pip-subtitle-background="80"]')
         ?.click()
       await vi.waitFor(async () => {
         expect((await getSettings()).pip.subtitleBackground).toBe('dark')
@@ -784,7 +903,7 @@ describe('content PiP shortcuts', () => {
       })
       pipWindow.document.querySelector<HTMLButtonElement>('[data-pip-control="subtitles-button"]')?.click()
       pipWindow.document.querySelector<HTMLButtonElement>('[data-pip-subtitle-nav="background"]')?.click()
-      const darkBackground = pipWindow.document.querySelector<HTMLInputElement>('[data-pip-subtitle-background="dark"]')
+      const darkBackground = pipWindow.document.querySelector<HTMLInputElement>('input[data-pip-subtitle-background="80"]')
       if (!darkBackground) throw new Error('Missing dark background option')
       vi.spyOn(chrome.storage.sync, 'get').mockImplementationOnce((keys, callback) => {
         originalGet(keys, values => { finishRead = () => callback?.(values) })
@@ -839,8 +958,8 @@ describe('content PiP shortcuts', () => {
       })
       pipWindow.document.querySelector<HTMLButtonElement>('[data-pip-control="subtitles-button"]')?.click()
       pipWindow.document.querySelector<HTMLButtonElement>('[data-pip-subtitle-nav="background"]')?.click()
-      const darkBackground = pipWindow.document.querySelector<HTMLInputElement>('[data-pip-subtitle-background="dark"]')
-      const noBackground = pipWindow.document.querySelector<HTMLInputElement>('[data-pip-subtitle-background="none"]')
+      const darkBackground = pipWindow.document.querySelector<HTMLInputElement>('input[data-pip-subtitle-background="80"]')
+      const noBackground = pipWindow.document.querySelector<HTMLInputElement>('input[data-pip-subtitle-background="0"]')
       if (!darkBackground || !noBackground) throw new Error('Missing subtitle background options')
       vi.spyOn(chrome.storage.sync, 'get').mockImplementationOnce((keys, callback) => {
         originalGet(keys, values => {

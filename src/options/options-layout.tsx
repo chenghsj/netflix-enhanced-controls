@@ -1,5 +1,6 @@
-import { BookOpenIcon, KeyboardIcon, SearchIcon, SettingsIcon, XIcon } from 'lucide-react'
+import { BookOpenIcon, KeyboardIcon, SearchIcon, SettingsIcon, SparklesIcon, XIcon } from 'lucide-react'
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { Badge } from '@/components/app-ui/badge'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/app-ui/input-group'
 import { Button } from '@/components/app-ui/button'
 import { Breadcrumb, BreadcrumbItem, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from '@/components/app-ui/breadcrumb'
@@ -9,13 +10,14 @@ import { HELP_UI_COPY } from '@/help/help-copy'
 import { getCopy } from '@/shared/i18n'
 import { cn } from '@/lib/utils'
 import { useSidebarShortcuts } from '@/options/use-sidebar-shortcuts'
+import { WHATS_NEW_COPY } from '@/options/whats-new-copy'
 import { OPTIONS_LAYOUT_COPY, SETTINGS_SEARCH_COPY, type OptionsPage } from '@/shared/options-navigation'
 import type { Locale } from '@/shared/shortcut-types'
 import { useSearchShortcut } from '@/shared/use-search-shortcut'
 
 export { OPTIONS_LAYOUT_COPY, type ShortcutCategory, type OptionsPage } from '@/shared/options-navigation'
 
-export type OptionsPageDescriptor = { id: OptionsPage; label: string; group: 'shortcuts' | 'settings' | 'help'; content: ReactNode; afterContent?: ReactNode; afterContentInCard?: boolean; matches?: boolean; afterContentMatches?: boolean; titleHelp?: ReactNode; titleActions?: ReactNode }
+export type OptionsPageDescriptor = { id: OptionsPage; label: string; group: 'shortcuts' | 'settings' | 'help'; content: ReactNode; unread?: boolean; afterContent?: ReactNode; afterContentInCard?: boolean; matches?: boolean; afterContentMatches?: boolean; titleHelp?: ReactNode; titleActions?: ReactNode }
 
 type OptionsLayoutProps = {
   locale: Locale
@@ -80,9 +82,10 @@ function OptionsLayoutContent({ locale, pages, activePage, onPageChange, query, 
 
   const searching = Boolean(query.trim())
   const page = pages.find(page => page.id === activePage)!
-  const helpPage = pages.find(page => page.group === 'help')
+  const helpPages = pages.filter(page => page.group === 'help')
   const readingHelp = page.group === 'help'
-  const searchLabel = readingHelp ? HELP_UI_COPY[locale].search : searchCopy.search
+  const searchLabel = page.id === 'whatsNew' ? WHATS_NEW_COPY[locale].search
+    : readingHelp ? HELP_UI_COPY[locale].search : searchCopy.search
   const results = pages.filter(page => page.matches || page.afterContentMatches)
   const showShortcutActions = searching ? results.some(page => page.group === 'shortcuts' && page.matches) : page.group === 'shortcuts'
   const titleActions = !searching && page.titleActions !== undefined ? page.titleActions : showShortcutActions ? shortcutActions : null
@@ -92,7 +95,8 @@ function OptionsLayoutContent({ locale, pages, activePage, onPageChange, query, 
     setOpenMobile(false)
   }
   const sidebarPages = (['shortcuts', 'settings'] as const).flatMap(group => pages.filter(page => page.group === group))
-  const navigationPages = [...sidebarPages, ...(helpPage ? [helpPage] : [])]
+  // Keep the existing 1–9 bindings. The browser reserves Ctrl/Cmd+0 for zoom.
+  const navigationPages = [...sidebarPages, ...helpPages.filter(page => page.id === 'help')]
   const sidebarShortcuts = useSidebarShortcuts(navigationPages.map(page => page.id), select)
   const shortcutHint = (page: OptionsPageDescriptor) => <kbd aria-hidden="true"
     className="ml-auto w-3 shrink-0 text-right font-sans text-xs font-normal text-muted-foreground tabular-nums group-data-[active=true]/menu-button:text-current">
@@ -117,21 +121,26 @@ function OptionsLayoutContent({ locale, pages, activePage, onPageChange, query, 
                 <SidebarMenuButton isActive={!searching && activePage === page.id} aria-current={!searching && activePage === page.id ? 'page' : undefined}
                   aria-keyshortcuts={`${sidebarShortcuts.modifier}+${navigationPages.indexOf(page) + 1}`}
                   onClick={() => select(page.id)}>
-                  <span className="min-w-0 flex-1">{page.label}</span>
+                  <span className="min-w-0 flex-1 wrap-anywhere">{page.label}</span>
                   {shortcutHint(page)}
                 </SidebarMenuButton>
               </SidebarMenuItem>)}
             </SidebarMenu></SidebarGroupContent>
           </SidebarGroup>)}
         </nav>
-      {helpPage && <div className="mx-2 mt-2 border-t border-border pt-2">
-        <SidebarMenu><SidebarMenuItem>
-          <SidebarMenuButton isActive={readingHelp} aria-current={readingHelp ? 'page' : undefined}
-            aria-keyshortcuts={`${sidebarShortcuts.modifier}+${navigationPages.indexOf(helpPage) + 1}`} onClick={() => select(helpPage.id)}>
-            <BookOpenIcon aria-hidden="true" /><span className="min-w-0 flex-1">{helpPage.label}</span>
-            {shortcutHint(helpPage)}
-          </SidebarMenuButton>
-        </SidebarMenuItem></SidebarMenu>
+      {helpPages.length > 0 && <div className="mx-2 mt-2 border-t border-border pt-2">
+        <SidebarMenu className="gap-1">{helpPages.map(item => {
+          const Icon = item.id === 'whatsNew' ? SparklesIcon : BookOpenIcon
+          const index = navigationPages.indexOf(item)
+          return <SidebarMenuItem key={item.id}>
+            <SidebarMenuButton isActive={activePage === item.id} aria-current={activePage === item.id ? 'page' : undefined}
+              aria-keyshortcuts={index >= 0 ? `${sidebarShortcuts.modifier}+${index + 1}` : undefined} onClick={() => select(item.id)}>
+              <Icon aria-hidden="true" /><span className="min-w-0 flex-1 wrap-anywhere">{item.label}</span>
+              {item.unread && <> <Badge>NEW</Badge></>}
+              {index >= 0 && shortcutHint(item)}
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        })}</SidebarMenu>
       </div>}
       </SidebarContent>
     </Sidebar>

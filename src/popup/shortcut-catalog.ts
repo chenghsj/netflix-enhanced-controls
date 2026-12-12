@@ -7,7 +7,7 @@ import { SHORTCUT_GROUPS } from '@/shared/shortcut-groups'
 import type { ShortcutTarget } from '@/shared/shortcut-routing'
 import { SUBTITLE_NAVIGATION_ACTIONS, type KeyBinding, type Locale, type ShortcutSettings } from '@/shared/shortcut-types'
 import { SUBTITLE_NAVIGATION_COPY } from '@/shared/subtitle-navigation'
-import { formatSubtitleSizes } from '@/shared/subtitle-size-shortcuts'
+import { formatSubtitlePercentages } from '@/shared/subtitle-size-shortcuts'
 
 export type PopupShortcutRow = {
   id: string
@@ -42,7 +42,8 @@ export function getPopupShortcutCategories(settings: ShortcutSettings, locale: L
   }
   for (const { title, actions } of SHORTCUT_GROUPS) {
     for (const action of actions) {
-      const label = action === 'cycleSubtitleSize' ? `${labels[action]} · ${formatSubtitleSizes(settings.subtitleSizeCycle)}`
+      const label = action === 'cycleSubtitleSize' ? `${labels[action]} · ${formatSubtitlePercentages(settings.subtitleSizeCycle)}`
+        : action === 'cycleSubtitleBackground' ? `${labels[action]} · ${formatSubtitlePercentages(settings.subtitleBackgroundCycle)}`
         : action === 'setPreferredSpeed' ? `${labels[action]} · ${settings.speed.preferred}×` : labels[action]
       addGeneral(title, action, label)
       if (action === holdSpeed.parentAction && !settings.hiddenFeatures.includes(holdSpeed.id)) {

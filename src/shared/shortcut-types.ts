@@ -20,6 +20,7 @@ export const SHORTCUT_ACTIONS = [
   'previousAudioTrack',
   'nextAudioTrack',
   'cycleSubtitleSize',
+  'cycleSubtitleBackground',
   'fullscreen',
   'pictureInPicture',
   'skipIntro',
@@ -116,13 +117,14 @@ export const PIP_SUBTITLE_SIZES = ['small', 'medium', 'large'] as const
 export type PipSubtitleSize = (typeof PIP_SUBTITLE_SIZES)[number]
 export type SubtitleSize = PipSubtitleSize | number
 
-export const PIP_SUBTITLE_BACKGROUNDS = ['none', 'translucent', 'dark'] as const
-export type PipSubtitleBackground = (typeof PIP_SUBTITLE_BACKGROUNDS)[number]
+export const SUBTITLE_BACKGROUNDS = ['none', 'translucent', 'dark'] as const
+export type SubtitleBackgroundPreset = (typeof SUBTITLE_BACKGROUNDS)[number]
+export type SubtitleBackground = SubtitleBackgroundPreset | number
 
 export type PipSettings = {
   subtitlesEnabled: boolean
   subtitleSize: SubtitleSize
-  subtitleBackground: PipSubtitleBackground
+  subtitleBackground: SubtitleBackground
 }
 
 export const SUBTITLE_NAVIGATION_ACTIONS = ['previous', 'next', 'replay', 'playback'] as const
@@ -142,6 +144,8 @@ export type ShortcutSettings = {
   subtitleFavorites: SubtitleFavorite[]
   audioFavorites: AudioFavorite[]
   subtitleSize: SubtitleSize
+  subtitleBackground: SubtitleBackground
+  subtitleBackgroundCycle: number[]
   subtitleSizeCycle: number[]
   subtitleSizeShortcuts: SubtitleSizeShortcut[]
   holdSpeed: HoldSpeedSettings

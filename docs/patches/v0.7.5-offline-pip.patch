@@ -1,0 +1,79 @@
+diff --git a/src/shared/storage.ts b/src/shared/storage.ts
+index dc922f4..cc03426 100644
+--- a/src/shared/storage.ts
++++ b/src/shared/storage.ts
+@@ -194,12 +194,21 @@ export const initializeSettingsCompatibility = (): Promise<void> => withStableSn
+   else globalThis.localStorage?.setItem(SETTINGS_COMPATIBILITY_KEY, JSON.stringify(settings))
+ })
+
+-const persistSettings = async (settings: ShortcutSettings): Promise<ShortcutSettings> => {
++const persistSettings = async (
++  settings: ShortcutSettings,
++  previousBackground?: ShortcutSettings['pip']['subtitleBackground'],
++): Promise<ShortcutSettings> => {
+   const normalized = normalizeSettings(settings)
+   if (!fitsSettingsStorageLimit(normalized)) {
+     throw new Error(getCopy(resolveLocalePreference(normalized.locale)).settingsStorageFull)
+   }
+-  const values = settingsStorageValues(normalized)
++  // An older client sees a preset in place of a custom opacity. Mark a
++  // deliberate edit or full replacement in the same sync write. Leave the
++  // marker alone on unrelated edits, including ones made while offline.
++  const values = {
++    ...settingsStorageValues(normalized),
++    ...(previousBackground !== normalized.pip.subtitleBackground && { shortcutLegacyPipPresetSelected: true }),
++  }
+   if (!hasChromeStorage()) {
+     for (const [key, value] of Object.entries(values)) {
+       globalThis.localStorage?.setItem(key, JSON.stringify(value))
+@@ -221,7 +230,11 @@ const enqueueSettingsWrite = (write: () => Promise<ShortcutSettings>): Promise<S
+ export const updateSettings = (
+   updater: (current: ShortcutSettings) => ShortcutSettings
+ ): Promise<ShortcutSettings> => enqueueSettingsWrite(() =>
+-  withStableSnapshot(snapshot => persistSettings(updater(projectSettings(snapshot))))
++  withStableSnapshot(snapshot => {
++    const current = projectSettings(snapshot)
++    const previousBackground = current.pip.subtitleBackground
++    return persistSettings(updater(current), previousBackground)
++  })
+ )
+
+ export const saveSettings = (settings: ShortcutSettings): Promise<ShortcutSettings> =>
+diff --git a/src/shared/storage.test.ts b/src/shared/storage.test.ts
+index 1d3746e..531db14 100644
+--- a/src/shared/storage.test.ts
++++ b/src/shared/storage.test.ts
+@@ -1,10 +1,24 @@
+ import { describe, expect, it, vi } from 'vitest'
+
+ import { DEFAULT_SETTINGS } from '@/shared/shortcut-settings'
+-import { SETTINGS_STORAGE_KEY, SETTINGS_COMPATIBILITY_KEY, UI_STYLE_STORAGE_KEY, getSettings, saveSettings } from '@/shared/storage'
++import { SETTINGS_STORAGE_KEY, SETTINGS_COMPATIBILITY_KEY, UI_STYLE_STORAGE_KEY, getSettings, saveSettings, updateSettings } from '@/shared/storage'
+ import { UI_STYLES } from '@/shared/ui-styles'
+
+ describe('settings storage', () => {
++  it.each(['none', 'dark'] as const)('records a return to %s even if sync coalesces all offline writes', async preset => {
++    const key = 'shortcutLegacyPipPresetSelected'
++    const projected = { ...DEFAULT_SETTINGS, pip: { ...DEFAULT_SETTINGS.pip, subtitleBackground: preset } }
++    await chrome.storage.sync.set({ [SETTINGS_STORAGE_KEY]: projected, [key]: preset })
++    const marker = () => new Promise<unknown>(resolve => chrome.storage.sync.get(key, values => resolve(values[key])))
++    await updateSettings(s => ({ ...s, theme: 'dark' }))
++    expect(await marker()).toBe(preset)
++    await updateSettings(s => ({ ...s, pip: { ...s.pip, subtitleBackground: 'translucent' } }))
++    await updateSettings(s => ({ ...s, pip: { ...s.pip, subtitleBackground: preset } }))
++    await updateSettings(s => ({ ...s, theme: 'auto' }))
++    expect(await marker()).toBe(true)
++    expect(await getSettings()).toEqual(projected)
++  })
++
+   it('counts compatibility aliases, the storage key and UTF-8 bytes at the sync boundary', async () => {
+     await saveSettings(DEFAULT_SETTINGS)
+     const values = vi.mocked(chrome.storage.sync.set).mock.calls.at(-1)![0] as Record<string, unknown>
+@@ -52,6 +66,7 @@ describe('settings storage', () => {
+
+     expect(vi.mocked(chrome.storage.sync.set)).toHaveBeenCalledWith(
+       {
++        shortcutLegacyPipPresetSelected: true,
+         [UI_STYLE_STORAGE_KEY]: settings.uiStyle,
+         [SETTINGS_COMPATIBILITY_KEY]: settings,
+         [SETTINGS_STORAGE_KEY]: {

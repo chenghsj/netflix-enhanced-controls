@@ -48,7 +48,7 @@ Ordinary shortcuts and `2x` hold speed are enabled by default. Subtitle navigati
 
 - Customize shortcuts, leave keys unassigned, enable or disable actions, and resolve key conflicts in Options.
 - Control playback, frame stepping, seeking, episode navigation, volume, fullscreen, and playback speed.
-- Add seek pairs, jumps to a video percentage, and preferred-speed shortcuts; customize the subtitle-size cycle.
+- Add seek pairs, jumps to a video percentage, and preferred-speed shortcuts; customize the subtitle size and background cycles.
 - Cycle through favorite subtitle and audio tracks in your chosen order, including audio-description variants.
 - Jump to the previous or next subtitle, or replay the current one.
 - Watch in Picture-in-Picture with mirrored Netflix subtitles and playback controls on Chrome and Edge.
@@ -81,12 +81,13 @@ The 23 built-in actions below follow the current Options categories. All playbac
 | Forward | `→` | Forward 10 seconds by default; built-in interval: 1–300 seconds. |
 | Rewind | `←` | Rewind by the same interval as Forward. |
 
-### Subtitle language and size
+### Subtitle language and appearance
 
 | Action | Default key | Behavior |
 | --- | --- | --- |
 | Toggle subtitles | `C` | Turn native Netflix subtitles off/on, restoring the last available track. |
 | Cycle subtitle size | `Shift + C` | Cycle 80% → 100% → 125%; starts at 100%, so the first press selects 125%. |
+| Cycle subtitle background | `Shift + B` | 0% → 55% → 80%. Regular playback and PiP remember their selections separately. |
 | Next subtitle language | `Shift + X` | Select the next available subtitle/favorite; wrap at the end. |
 | Previous subtitle language | `Shift + Z` | Select the previous available subtitle/favorite; wrap at the start. |
 
@@ -109,7 +110,7 @@ The 23 built-in actions below follow the current Options categories. All playbac
 | Reset speed | `Shift + /` | Return to 1x. |
 | Set preferred speed | `Shift + Quote` | Apply the configured preferred speed; default 1.5x. |
 
-Hold Play / Pause for about 250 ms to use the hold speed (default `2x`); release to restore the previous speed and playing/paused state. This follows your remapped Play / Pause key. Holding a seek or frame-step key repeats that action; exact frame accuracy depends on Netflix. Track switching, subtitle-size cycling, preferred-speed, percentage, and episode shortcuts act once per press.
+Hold Play / Pause for about 250 ms to use the hold speed (default `2x`); release to restore the previous speed and playing/paused state. This follows your remapped Play / Pause key. Holding a seek or frame-step key repeats that action; exact frame accuracy depends on Netflix. Track switching, subtitle size and background cycling, preferred-speed, percentage, and episode shortcuts act once per press.
 
 Bindings use physical key positions plus modifiers. `Quote` means the quote key (`'` / `"` on a US keyboard); the popup may display it as `Shift + "`. See [Subtitle navigation](#subtitle-navigation) for the four separately enabled sentence actions and [Settings](#settings-and-customization) for custom shortcuts.
 
@@ -132,6 +133,7 @@ Use the Options sidebar to choose a shortcut category, General settings, Playbac
 
 - **Seeking:** set the built-in or any custom rewind/forward pair to 1–300 seconds, with separate keys for each direction, or add a jump to 0–100% of the video. Older custom intervals above 300 seconds become 300 seconds on upgrade while retaining their keys.
 - **Subtitle size:** edit the default 80% → 100% → 125% cycle with 2–6 different whole percentages from 50–300%, and drag to set their order. 100% restores the original size; this scales captions locally without changing Netflix account preferences. Regular playback and PiP keep their current sizes separately. Previously saved longer cycles are preserved, and fixed-size or extra cycle shortcuts remain editable and removable.
+- **Subtitle background** — Use the pencil to set two to six different opacity percentages. Select **Add background** to add a value, then drag to reorder. Use 0% to restore the original styling in regular playback and 100% for solid black. The row reset restores the default cycle and keeps your keys.
 - **Playback speed:** add preferred-speed shortcuts from `0.25x` to `5x`. Edit each speed and key together; configure hold speed beneath Play / Pause and speed limits and steps on the Playback speed page.
 - **Favorite tracks:** add subtitle languages or audio tracks in batches, then drag to set their switching order. Audio Description tracks are separate choices. Shortcuts skip unavailable favorites; an empty list cycles through all available tracks. Favorites apply when switching with shortcuts and do not automatically select a track when a title opens.
 - **Page features:** use **Manage page features** to hide unused controls and disable their shortcuts while retaining saved keys and values. Showing a feature again enables its shortcuts when their keys are free. You can also clear a key in its editor and save it as **Not set**.
@@ -200,7 +202,7 @@ On Chrome or Edge 116+, press `P` while a Netflix video is open to enter the ext
 
 - Resize the floating window; the video keeps its aspect ratio.
 - Click the video to play/pause. Use the controls to seek, mute, adjust volume, or click/drag the timeline. Controls hide after three seconds of pointer inactivity.
-- The subtitle menu follows Netflix's subtitle on/off state and lets you choose subtitle size and no background, a translucent background, or a dark background. It mirrors the selected Netflix subtitles.
+- The subtitle menu follows Netflix’s subtitle on/off state. Font size and background opacity use the same percentages and order as your two subtitle shortcuts. PiP remembers its own selections.
 - Playback shortcuts and enabled subtitle-navigation keys also work while the PiP video has focus. Fullscreen is available on the source Netflix page.
 - A confirmed episode transition closes PiP and returns playback to Netflix. Open PiP again for the next episode.
 
@@ -217,7 +219,7 @@ Settings use your browser's sync storage. Cross-device sync depends on the brows
 Reset controls have different scopes:
 
 - **Restore defaults** in Backup and restore resets all settings after confirmation, including custom shortcuts, favorite tracks, hidden features, language, theme and interface style. Export a backup first if you want to retain your preferences.
-- **Reset general shortcuts** restores all ordinary shortcut keys and enabled states, removes custom seek/preferred-speed/subtitle-size entries, and restores the subtitle-size cycle. Subtitle-navigation keys and other preferences are retained.
+- **Reset general shortcuts** restores all ordinary shortcut keys and enabled states, removes custom seek/preferred-speed/subtitle-size entries, and restores the subtitle size and background cycles. Subtitle-navigation keys and other preferences are retained.
 - **Reset subtitle navigation** restores its four rows while retaining its master switch. Default keys already owned by enabled ordinary shortcuts stay disabled.
 - Individual settings have narrower resets, such as only the seek interval, speed range/step, or hold-speed settings. Read the reset description before confirming.
 

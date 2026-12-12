@@ -26,7 +26,7 @@ const getPopupShortcuts = () => screen.findByRole('region', { name: 'Shortcuts' 
 
 const selectCategory = async (name: string) => {
   fireEvent.click(await screen.findByRole('combobox', { name: 'Shortcuts and settings' }))
-  const category = ['Subtitle language and size', 'Sentence jumps and replay'].includes(name) ? 'Subtitles' : name
+  const category = ['Subtitle language and appearance', 'Sentence jumps and replay'].includes(name) ? 'Subtitles' : name
   fireEvent.click(await screen.findByRole('option', { name: category }))
   return screen.findByRole('region', { name })
 }
@@ -264,8 +264,9 @@ describe('PopupApp', () => {
     await act(async () => { await saveSettings({ ...settings, seek: { ...settings.seek, seconds: 30 } }) })
     expect(within(seeking).getByRole('group', { name: 'Forward / Rewind 30 seconds' })).toBeVisible()
     expect(within(seeking).queryByRole('group', { name: 'Forward / Rewind 10 seconds' })).not.toBeInTheDocument()
-    await selectCategory('Subtitle language and size')
+    await selectCategory('Subtitle language and appearance')
     expect(screen.getByText('Cycle subtitle size · 80% → 100% → 125%')).toBeVisible()
+    expect(screen.getByText('Cycle subtitle background · 0% → 55% → 80%')).toBeVisible()
   })
 
   it('groups nested seeking and speed shortcuts and keeps matching groups in search', async () => {
@@ -406,7 +407,7 @@ describe('PopupApp', () => {
   it('searches all categories by action and physical key without persisting temporary navigation', async () => {
     const popup = render(<PopupApp />)
     await getPopupShortcuts()
-    await selectCategory('Subtitle language and size')
+    await selectCategory('Subtitle language and appearance')
     vi.mocked(chrome.storage.sync.set).mockClear()
     const search = screen.getByRole('searchbox')
     fireEvent.change(search, { target: { value: 'SHIFT + keyd' } })

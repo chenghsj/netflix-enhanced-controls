@@ -54,6 +54,7 @@ Frame feedback shows only the directional frame icon. Audio-language feedback us
 | Rewind | `←` | Rewind by the same interval as Forward. |
 | Toggle subtitles | `C` | Turn native Netflix subtitles off/on, restoring the last available track. |
 | Cycle subtitle size | `Shift + C` | Cycle 80% → 100% → 125%; starts at 100%, so the first press selects 125%. |
+| Cycle subtitle background | `Shift + B` | 0% → 55% → 80%. Regular playback and PiP remember their selections separately. |
 | Next subtitle language | `Shift + X` | Select the next available subtitle/favorite; wrap at the end. |
 | Previous subtitle language | `Shift + Z` | Select the previous available subtitle/favorite; wrap at the start. |
 | Volume up | `↑` | Increase volume by 5 percentage points. |
@@ -70,7 +71,11 @@ Frame feedback shows only the directional frame icon. Audio-language feedback us
 
 Press `C` to turn Netflix's native subtitles off or on. The extension restores the previously selected subtitle track when it remains available; otherwise, it selects the first available subtitle track. In the extension-managed PiP window, the shortcut and subtitle switch stay synchronized.
 
-Press `Shift + C` to cycle subtitle size through 80%, 100%, and 125%. The default is 100%, so the first press selects 125%. In **Options → Shortcuts → Subtitles**, select the pencil on **Cycle subtitle size** to edit this cycle and its shortcut. Choose whole percentages from 50% to 300%; a cycle needs 2–6 different sizes. Previously saved longer cycles are preserved and can still be edited or shortened; adding sizes stops at six. Drag the handles to arrange the cycle order, or focus a handle and use ArrowUp / ArrowDown. Drag a size label left or right to change its percentage. Saving and reopening preserves the order, and playback cycles in that order. If the current size is not in the cycle, the next press starts at its first entry. The percentages scale the video’s original subtitles: 150% means 1.5× the original size. The actual size depends on the video and player dimensions. The dialog records the key alongside the sizes. Regular playback and PiP save their current size separately. 100% restores Netflix’s original appearance. This scales rendered captions locally without changing Netflix account preferences.
+Press `Shift + C` to cycle subtitle size through 80%, 100%, and 125%. The default is 100%, so the first press selects 125%. In **Options → Shortcuts → Subtitles**, select the pencil on **Cycle subtitle size** to edit this cycle and its shortcut. Choose whole percentages from 50% to 300%; a cycle needs 2–6 different sizes. Previously saved longer cycles are preserved and can still be edited or shortened; adding sizes stops at six. Drag the handles to arrange the cycle order, or focus a handle and use ArrowUp / ArrowDown. Drag a size label left or right to change its percentage. Saving and reopening preserves the order, and playback cycles in that order. If the current size is not in the cycle, the next press starts at its first entry. The percentages scale the video’s original subtitles: 150% means 1.5× the original size. The actual size depends on the video and player dimensions. The dialog records the key alongside the sizes. Regular playback and PiP save their current size separately. 100% restores Netflix’s original subtitle size. This scales rendered captions locally without changing Netflix account preferences.
+
+Press `Shift + B` to cycle the subtitle background. Regular playback starts with Netflix’s original background and PiP starts at 55% opacity. In **Options → Shortcuts → Subtitles**, select the pencil beside **Cycle subtitle background**. Enter two to six distinct whole percentages from 0 to 100. Use **Add background** to add a value. Drag the handles or use the up and down arrows to reorder them. For a two-way toggle, keep 0% for no added background and 100% for solid black. Save the cycle and keys together. The row reset restores the three backgrounds and their order while preserving the keys and enabled state.
+
+In the PiP subtitle menu, **Font size** and **Subtitle background** use the percentages and order saved for the two shortcuts. Changes appear even while the menu is open. If you remove the active value, PiP keeps it visible and selected until you choose another value. Your regular playback settings stay unchanged.
 
 Press `Shift + X` for the next subtitle track or `Shift + Z` for the previous one. In **Favorite subtitles**, check the languages you want, then choose **Add (count)** to add them together. Search using a name in any of the supported interface languages, a native name, or a language code: for example, `Japanese`, `日文`, `日语`, `日本語`, `일본어`, and `ja` all find Japanese. They are appended in the order you selected them; drag the saved list to change the switching order. Languages already in the list stay checked and disabled in the picker. The shortcuts skip languages without an available subtitle track. An empty list cycles through all available subtitle tracks. When subtitles are off, the next shortcut starts at the first track and the previous shortcut starts at the last track. If no matching subtitle track exists, a hint appears and the current selection stays in place.
 
@@ -105,9 +110,15 @@ Turning off the global shortcut override disables the subtitle navigation contro
 
 Within either shortcut table, individually disabled rows keep their saved keys but allow other rows to reuse them. Enabled rows reserve their keys across both shortcut groups, even while a master switch is off. Enabling or resetting a row whose key is already reserved opens a popover without changing settings: choose **Change key** to record a different key and enable the row, or **Use this key** to disable the current owner and transfer the key. Clicking outside or pressing Escape cancels; cancelling the key editor also leaves settings unchanged. For existing duplicate settings, available general shortcuts keep playback ownership of the key.
 
-The popup opens directly on shortcut reference. Select **Subtitles** in its category selector and find **Sentence jumps and replay** beneath **Subtitle language and size** to view configured keys and individual disabled states. The keys remain available for reference while either master is off. Subtitle-navigation rows that overlap an enabled general shortcut display **Shortcut priority**, identifying the general action in their accessible description. Use **Open settings** to enable subtitle navigation, edit keys, or reset them in Options.
+The popup opens directly on shortcut reference. Select **Subtitles** in its category selector and find **Sentence jumps and replay** beneath **Subtitle language and appearance** to view configured keys and individual disabled states. The keys remain available for reference while either master is off. Subtitle-navigation rows that overlap an enabled general shortcut display **Shortcut priority**, identifying the general action in their accessible description. Use **Open settings** to enable subtitle navigation, edit keys, or reset them in Options.
 
 Options contains all preferences: language, interface style, brightness, playback automation, subtitle navigation, and playback-speed settings. Use its sidebar to select a settings page or shortcut category.
+
+**Backup and restore → Export settings** saves a single file that works in v0.7.5 and v0.7.6. Version 0.7.5 imports the settings it supports and normally shows a custom PiP background as Translucent. If that preset would exceed the sync storage limit, it shows None below 40% and Dark from 40% up. Keep the original file to restore your exact opacity, background cycle and shortcut in v0.7.6. Exporting again from v0.7.5 saves only the settings that version supports.
+
+When syncing between versions, v0.7.5 shows custom PiP opacity below 40% as None and higher values as Dark, except for 55% (Translucent). Changing the theme there preserves the exact opacity in v0.7.6. Choosing Translucent there sets the synced opacity to 55%.
+
+For offline changes, update the device where you change the PiP background to v0.7.6. If you switch away and back to the same preset while offline, the updated device syncs your final choice even when the intermediate changes never arrive.
 
 In **Backup and restore → Restore defaults**, confirm to restore all settings to their defaults. This also removes custom shortcuts and favorite subtitle/audio languages, restores hidden features, and resets language, theme and interface style. Export a backup first if you want to keep your current settings. Cancelling leaves settings unchanged.
 
@@ -134,6 +145,12 @@ Search by action name or key (for example, `Space`, `Shift+P`, or `ArrowLeft`) t
 Options also searches settings sections and field labels across all supported interface languages. Try `常用字幕`, `Range and step`, `Theme`, or `匯出設定`; matching settings appear directly in the results and can be edited there. Favorite subtitles and Favorite audio tracks can also be found by a saved language's name or alias. Search `進度跳轉` to add a percentage shortcut even when none exist yet.
 
 Both searches also share common function and language aliases. Try `resume` for Play / Pause or `floating player` / `畫中畫` for Picture-in-Picture. Language names such as `日語`, `일어`, `US English`, and `불어` find the shortcuts for switching subtitle and audio languages. You can narrow them by key, such as `日語 Shift+KeyD`. These results find the shortcut controls; they do not choose a language for the video.
+
+## What’s new
+
+Open **What’s new** below **User guide** in Settings. Search by version, keyword or the shortcut shown in an update. **Open settings** takes you to the relevant control. **Full changelog** opens the release history on GitHub.
+
+When you upgrade, major features can show a toolbar badge and a one-time introduction in the popup. Reading the introduction or opening What’s new clears that reminder. Other updates can show a badge in the sidebar alone. Fixes appear in the history without a reminder. A fresh installation starts with no unread updates.
 
 ## Interface keyboard navigation
 

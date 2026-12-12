@@ -8,5 +8,11 @@ export const subtitleNavigationAnnouncement = createFeatureAnnouncement({
   isEnabled: settings => settings.subtitleNavigation.enabled,
 })
 
-// Register every feature here so NEW reflects all unread announcements.
-export const FEATURE_ANNOUNCEMENTS = [subtitleNavigationAnnouncement] as const
+export const subtitleBackgroundAnnouncement = createFeatureAnnouncement({
+  id: 'subtitle-background',
+  introducedIn: '0.7.6',
+})
+
+// The sidebar tracks the latest announcement. A fixes-only release leaves it unchanged.
+export const whatsNewAnnouncement = subtitleBackgroundAnnouncement
+export const FEATURE_ANNOUNCEMENTS = [subtitleNavigationAnnouncement, whatsNewAnnouncement] as const

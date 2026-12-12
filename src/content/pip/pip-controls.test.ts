@@ -279,6 +279,8 @@ describe('PipControls', () => {
 
     controls.updateSettings({
       seekSeconds: 25,
+      subtitleSizeCycle: [80, 100, 125],
+      subtitleBackgroundCycle: [0, 55, 80],
       pip: {
         subtitlesEnabled: true,
         subtitleSize: 'medium',
@@ -297,13 +299,7 @@ describe('PipControls', () => {
         subtitlesEnabled: '字幕',
         back: '返回',
         subtitleFontSize: '字型大小',
-        subtitleSmall: '小',
-        subtitleMedium: '中',
-        subtitleLarge: '大',
         subtitleBackground: '字幕背景',
-        subtitleBackgroundNone: '無',
-        subtitleBackgroundTranslucent: '半透明',
-        subtitleBackgroundDark: '深色',
       },
     })
 
@@ -374,16 +370,16 @@ describe('PipControls', () => {
     const backgroundNav = videoArea.querySelector<HTMLButtonElement>(
       '[data-pip-subtitle-nav="background"]'
     )
-    const large = videoArea.querySelector<HTMLInputElement>('[data-pip-subtitle-size="large"]')
+    const large = videoArea.querySelector<HTMLInputElement>('input[data-pip-subtitle-size="125"]')
     const dark = videoArea.querySelector<HTMLInputElement>(
-      '[data-pip-subtitle-background="dark"]'
+      'input[data-pip-subtitle-background="80"]'
     )
 
     subtitlesButton?.click()
     expect(menu).toHaveAttribute('data-open', 'true')
     expect(menu).toHaveAttribute('data-panel', 'main')
-    expect(sizeNav).toHaveTextContent('Medium')
-    expect(backgroundNav).toHaveTextContent('Translucent')
+    expect(sizeNav).toHaveTextContent('100%')
+    expect(backgroundNav).toHaveTextContent('55%')
     vi.advanceTimersByTime(2_000)
     expect(root).toHaveAttribute('data-visible', 'true')
 
@@ -391,7 +387,7 @@ describe('PipControls', () => {
     sizeNav?.click()
     expect(menu).toHaveAttribute('data-panel', 'size')
     expect(document.activeElement).toBe(
-      videoArea.querySelector('[data-pip-subtitle-size="medium"]')
+      videoArea.querySelector('input[data-pip-subtitle-size="100"]')
     )
     videoArea
       .querySelector<HTMLElement>('[data-pip-subtitle-panel-title="size"]')

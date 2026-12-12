@@ -14,6 +14,7 @@ import {
 } from '@/shared/shortcut-settings'
 import { UI_STYLES } from '@/shared/ui-styles'
 import { legacySubtitleNavigation } from './fixtures/legacy-subtitle-navigation'
+import { nearLimitSettings } from './fixtures/near-limit-settings'
 
 const exportedAt = new Date('2026-08-12T03:04:05.000Z')
 
@@ -38,6 +39,99 @@ const createVersion9Settings = () => {
 }
 
 describe('settings backup', () => {
+  it.each([[24, 'none'], [72, 'dark']] as const)('keeps a near-limit %i%% backup writable by v33', (opacity, preset) => {
+    const settings = nearLimitSettings(opacity)
+    const source = serializeSettingsBackup(createSettingsBackup(settings, { extensionVersion: '0.7.6' }))
+    const file = JSON.parse(source)
+    const shared = file.settings
+    const bytes = (subtitleBackground: string) => 'shortcutSettings'.length + new TextEncoder().encode(JSON.stringify({
+      ...shared, pip: { ...shared.pip, subtitleBackground },
+      spaceHold: shared.holdSpeed, subtitlePractice: shared.subtitleNavigation,
+    })).byteLength
+    expect(bytes('translucent')).toBeGreaterThan(8192)
+    expect(bytes(shared.pip.subtitleBackground)).toBeLessThanOrEqual(8192)
+    expect(shared.pip.subtitleBackground).toBe(preset)
+    expect(parseSettingsBackup(source)).toMatchObject({ ok: true, value: { settingsVersion: 34, settings } })
+    shared.pip.subtitleBackground = preset === 'dark' ? 'none' : 'dark'
+    expect(parseSettingsBackup(JSON.stringify(file))).toEqual({ ok: false, error: 'invalidSettings' })
+  })
+
+  it('exports a v33 base and restores all background settings from the same file', () => {
+    const settings = structuredClone(DEFAULT_SETTINGS)
+    settings.subtitleBackground = 43
+    settings.subtitleBackgroundCycle = [0, 43, 100]
+    settings.pip.subtitleBackground = 72
+    settings.bindings.cycleSubtitleBackground.enabled = false
+    settings.bindings.cycleSubtitleBackground.additionalKeys = [{ ...settings.bindings.mute.key, alt: true }]
+    settings.bindings.mute.enabled = false
+    settings.hiddenFeatures = ['general:cycleSubtitleBackground', 'general:mute']
+    const source = serializeSettingsBackup(createSettingsBackup(settings, { extensionVersion: '0.7.6' }))
+    const file = JSON.parse(source)
+    expect(file.settings.version).toBe(33)
+    expect(file.settings.pip.subtitleBackground).toBe('translucent')
+    expect(file.settings.hiddenFeatures).toEqual(['general:mute'])
+    expect(file.settings.bindings).not.toHaveProperty('cycleSubtitleBackground')
+    expect(file.settings).not.toHaveProperty('subtitleBackgroundCycle')
+    expect(file.settings).not.toHaveProperty('subtitleBackground')
+    expect(parseSettingsBackup(source)).toMatchObject({ ok: true, value: { settingsVersion: 34, settings } })
+    expect(parseSettingsBackup(JSON.stringify({ ...file, subtitleBackgroundV34: undefined })))
+      .toMatchObject({ ok: true, value: { settingsVersion: 33, settings: { pip: { subtitleBackground: 'translucent' } } } })
+    for (const patch of [
+      null, {}, { ...file.subtitleBackgroundV34, cycle: [0, 0] }, { ...file.subtitleBackgroundV34, binding: undefined },
+      { ...file.subtitleBackgroundV34, pip: 101 }, { ...file.subtitleBackgroundV34, pip: undefined },
+      { ...file.subtitleBackgroundV34, hiddenIndex: 2 },
+    ]) {
+      expect(parseSettingsBackup(JSON.stringify({ ...file, subtitleBackgroundV34: patch })))
+        .toEqual({ ok: false, error: 'invalidSettings' })
+    }
+  })
+
+  it('upgrades v33 without taking Shift+B from an additional shortcut key', () => {
+    const backup = createSettingsBackup(DEFAULT_SETTINGS, { extensionVersion: 'test' })
+    const key = DEFAULT_SETTINGS.bindings.cycleSubtitleBackground.key
+    const mute = { ...DEFAULT_SETTINGS.bindings.mute, additionalKeys: [key] }
+    const settings = {
+      ...backup.settings, version: 33, subtitleBackground: undefined, subtitleBackgroundCycle: undefined,
+      bindings: { ...backup.settings.bindings, cycleSubtitleBackground: undefined, mute },
+    }
+    expect(parseSettingsBackup(JSON.stringify({ ...backup, settings }))).toMatchObject({
+      ok: true, value: { settings: {
+        subtitleBackground: 'none', subtitleBackgroundCycle: [0, 55, 80],
+        bindings: { mute, cycleSubtitleBackground: { enabled: false, key } },
+      } },
+    })
+  })
+
+  it('converts saved preset cycles to percentages without changing the order', () => {
+    const backup = createSettingsBackup(DEFAULT_SETTINGS, { extensionVersion: 'test' })
+    const settings = { ...backup.settings, subtitleBackgroundCycle: ['dark', 'none', 'translucent'] }
+    expect(parseSettingsBackup(JSON.stringify({ ...backup, settings }))).toMatchObject({
+      ok: true, value: { settings: { subtitleBackgroundCycle: [80, 0, 55] } },
+    })
+  })
+
+  it('round-trips independent backgrounds and rejects malformed current cycles and bindings', () => {
+    const settings = structuredClone(DEFAULT_SETTINGS)
+    settings.subtitleBackground = 67
+    settings.pip.subtitleBackground = 23
+    settings.subtitleBackgroundCycle = [100, 67, 0, 23]
+    const backup = createSettingsBackup(settings, { extensionVersion: 'test' })
+    expect(parseSettingsBackup(serializeSettingsBackup(backup))).toMatchObject({ ok: true, value: { settings } })
+    for (const patch of [
+      { subtitleBackground: 'invalid' }, { subtitleBackground: undefined }, { subtitleBackground: 101 },
+      { pip: { ...settings.pip, subtitleBackground: -1 } },
+      { subtitleBackgroundCycle: [0, 0] }, { subtitleBackgroundCycle: [0, 55.5] },
+      { subtitleBackgroundCycle: [0, 101] }, { subtitleBackgroundCycle: [0, 5, 10, 15, 20, 25, 30] },
+      { subtitleBackgroundCycle: ['dark', 0] }, { subtitleBackgroundCycle: ['0', '100'] },
+      { subtitleBackgroundCycle: undefined }, { subtitleBackgroundCycle: ['dark'] },
+      { subtitleBackgroundCycle: ['none', 'none'] }, { subtitleBackgroundCycle: ['none', 'invalid'] },
+      { bindings: { ...settings.bindings, cycleSubtitleBackground: undefined } },
+    ]) {
+      expect(parseSettingsBackup(JSON.stringify({ ...backup, settings: { ...settings, ...patch } })))
+        .toEqual({ ok: false, error: 'invalidSettings' })
+    }
+  })
+
   it.each(['LaunchMediaPlayer', 'Unidentified', 'Dead', 'a'])('can reimport an exported legacy unidentified %s binding', key => {
     const backup = createSettingsBackup(DEFAULT_SETTINGS, { extensionVersion: '0.6.9', exportedAt })
     const legacy = structuredClone(backup.settings)
@@ -309,7 +403,9 @@ describe('settings backup', () => {
       extensionVersion: '0.5.1',
       settings,
     })
-    expect(serializeSettingsBackup(backup)).toBe(`${JSON.stringify(backup, null, 2)}\n`)
+    const file = JSON.parse(serializeSettingsBackup(backup))
+    expect(file.settings.version).toBe(33)
+    expect(serializeSettingsBackup(backup)).toBe(`${JSON.stringify(file, null, 2)}\n`)
     expect(parseSettingsBackup(serializeSettingsBackup(backup))).toMatchObject({
       ok: true,
       value: { settings: { autoSkip: { intro: false, recap: true } } },

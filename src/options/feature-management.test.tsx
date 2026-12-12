@@ -513,7 +513,7 @@ describe('page feature checklist', () => {
   it.each([
     ['Playback', ['Play / Pause', 'Play / Pause hold speed', 'Previous episode', 'Next episode', 'Fullscreen', 'Picture-in-Picture']],
     ['Seeking and navigation', ['Previous frame', 'Next frame', 'Skip intro', 'Forward / Rewind', 'Forward / Rewind 10 seconds', 'Forward / Rewind 20 seconds', 'Jump to position', '50%']],
-    ['Subtitles', ['Toggle subtitles', 'Cycle subtitle size', 'Next subtitle language', 'Previous subtitle language', 'Set size · 150%', 'Favorite subtitles']],
+    ['Subtitles', ['Toggle subtitles', 'Cycle subtitle size', 'Cycle subtitle background', 'Next subtitle language', 'Previous subtitle language', 'Set size · 150%', 'Favorite subtitles']],
     ['Volume and audio', ['Volume up', 'Volume down', 'Mute', 'Previous audio language', 'Next audio language', 'Favorite audio tracks']],
     ['Playback speed', ['Increase speed', 'Decrease speed', 'Preferred speed', 'Set preferred speed', 'Set preferred speed · 2×', 'Reset speed']],
   ] as const)('covers every shortcut-table feature in %s', async (page, labels) => {

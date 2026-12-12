@@ -1,5 +1,6 @@
 import { createSubtitleNavigation } from './subtitle-navigation'
 import { applySubtitleSize } from './subtitle-size'
+import { applySubtitleBackground } from './subtitle-background'
 import { applyPauseOverlayVisibility } from './pause-overlay'
 import { createAutoSkip } from './auto-skip'
 import { createAutoNextEpisode } from './auto-next-episode'
@@ -42,8 +43,16 @@ const recordPlaybackIntent = (intent: PlaybackEffect = 'seek', request = createS
   playbackRequests.confirm(request, intent)
 }
 type PipSettingsPatch = Partial<ShortcutSettings['pip']>
+type SubtitleEdit = (current: ShortcutSettings) => ShortcutSettings
+const pendingSubtitleEdits = new Set<SubtitleEdit>()
 
-const persistPipSettings = (patch: PipSettingsPatch) => updateSettings(current => ({
+const saveSubtitleEdit = (edit: SubtitleEdit) => {
+  pendingSubtitleEdits.add(edit)
+  applySettings(normalizeSettings(edit(settings)))
+  void updateSettings(edit).finally(() => pendingSubtitleEdits.delete(edit)).catch(() => undefined)
+}
+
+const savePipSettings = (patch: PipSettingsPatch) => saveSubtitleEdit(current => ({
   ...current,
   pip: { ...current.pip, ...patch },
 }))
@@ -82,24 +91,12 @@ const commandController = createShortcutCommandController(
       subtitleNavigation.cancel()
       recordUserSeek(request)
     },
-    onSubtitleSizeChanged: (subtitleSize, targetDoc) => {
-      if (isPipDocument(targetDoc)) {
-        applySettings(normalizeSettings({ ...settings, pip: { ...settings.pip, subtitleSize } }))
-        void persistPipSettings({ subtitleSize }).catch(() => undefined)
-      } else {
-        applySettings(normalizeSettings({ ...settings, subtitleSize }))
-        void updateSettings(current => ({ ...current, subtitleSize })).catch(() => undefined)
-      }
+    onSubtitleAppearanceChanged: (patch, targetDoc) => {
+      if (isPipDocument(targetDoc)) savePipSettings(patch)
+      else saveSubtitleEdit(current => ({ ...current, ...patch }))
     },
     onSubtitlesToggled: (subtitlesEnabled, targetDoc) => {
-      if (!isPipDocument(targetDoc)) return
-
-      const nextSettings = normalizeSettings({
-        ...settings,
-        pip: { ...settings.pip, subtitlesEnabled },
-      })
-      applySettings(nextSettings)
-      void persistPipSettings({ subtitlesEnabled }).catch(() => undefined)
+      if (isPipDocument(targetDoc)) savePipSettings({ subtitlesEnabled })
     },
   }
 )
@@ -127,6 +124,7 @@ const stopContentListeners = () => {
   autoSkip.stop()
   autoNextEpisode.stop()
   applySubtitleSize(document, 'medium')
+  applySubtitleBackground(document, 'none')
   applyPauseOverlayVisibility(document, false)
   pipManager?.destroy()
 }
@@ -222,7 +220,15 @@ const routeKeydown = (
     return
   }
 
-  if ((action === 'setPreferredSpeed' || settings.preferredSpeedShortcuts.some(shortcut => shortcut.id === action) || action === 'cycleSubtitleTrack' || action === 'previousSubtitleTrack' || action === 'previousAudioTrack' || action === 'nextAudioTrack' || action === 'cycleSubtitleSize' || settings.subtitleSizeShortcuts.some(shortcut => shortcut.id === action) || action === 'previousEpisode' || action === 'nextEpisode' || settings.seekShortcuts.some(shortcut => shortcut.id === action && shortcut.kind === 'percentage')) && event.repeat) {
+  if (event.repeat && (
+    action === 'setPreferredSpeed' || settings.preferredSpeedShortcuts.some(shortcut => shortcut.id === action) ||
+    action === 'cycleSubtitleTrack' || action === 'previousSubtitleTrack' ||
+    action === 'previousAudioTrack' || action === 'nextAudioTrack' ||
+    action === 'cycleSubtitleSize' || action === 'cycleSubtitleBackground' ||
+    settings.subtitleSizeShortcuts.some(shortcut => shortcut.id === action) ||
+    action === 'previousEpisode' || action === 'nextEpisode' ||
+    settings.seekShortcuts.some(shortcut => shortcut.id === action && shortcut.kind === 'percentage')
+  )) {
     interceptShortcutEvent(event)
     return
   }
@@ -315,8 +321,7 @@ pipManager = new PipManager({
         ? { subtitleBackground: normalizedSettings.pip.subtitleBackground }
         : {}),
     }
-    applySettings(normalizedSettings)
-    void persistPipSettings(patch).catch(() => undefined)
+    savePipSettings(patch)
   },
 })
 const applySettings = (nextSettings: ShortcutSettings) => {
@@ -340,15 +345,20 @@ const applySettings = (nextSettings: ShortcutSettings) => {
   autoSkip.updateSettings(nextSettings)
   autoNextEpisode.updateSettings(nextSettings)
   applySubtitleSize(document, nextSettings.enabled ? nextSettings.subtitleSize : 'medium')
+  applySubtitleBackground(document, nextSettings.enabled ? nextSettings.subtitleBackground : 'none')
   applyPauseOverlayVisibility(document, nextSettings.enabled && nextSettings.hidePauseOverlay)
   pipManager?.updateSettings(nextSettings)
 }
 
 const settingsObservation = observeSettings(nextSettings => {
-  applySettings(normalizeSettings({
+  let latest = {
     ...nextSettings,
     uiStyle: nextSettings.uiStyle ?? settings.uiStyle,
-  }))
+  }
+  // An earlier save can echo between presses. Keep the latest local choices
+  // visible while still applying unrelated changes such as disabling shortcuts.
+  for (const edit of pendingSubtitleEdits) latest = edit(latest)
+  applySettings(normalizeSettings(latest))
 })
 void settingsObservation.ready.catch(() => {
   if (!settingsLoaded) applySettings(DEFAULT_SETTINGS)

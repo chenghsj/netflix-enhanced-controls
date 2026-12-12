@@ -4,9 +4,11 @@ import {
   renderHintIcon,
   type HintIcon,
 } from '@/content/hints/hint-definitions'
-import { EN_PIP_CONTROLS_COPY, type PipControlsCopy } from '@/shared/i18n'
+import { EN_PIP_CONTROLS_COPY } from '@/shared/i18n'
+import { DEFAULT_SUBTITLE_SIZE_CYCLE } from '@/shared/subtitle-size-shortcuts'
+import { DEFAULT_SUBTITLE_BACKGROUND_CYCLE } from '@/shared/subtitle-background'
 import type { PipSettings } from '@/shared/shortcut-types'
-import { createPipSubtitleMenu } from './pip-subtitle-menu'
+import { createPipSubtitleMenu, type PipSubtitleMenuSettings } from './pip-subtitle-menu'
 import { createPipTimelineController } from './pip-timeline-controller'
 
 const PIP_CONTROLS_MARKER = 'shortcutOverridePipControls'
@@ -16,14 +18,12 @@ const IDLE_HIDE_DELAY_MS = 3_000
 
 type PipControlAction = 'playPause' | 'seekBackward' | 'seekForward' | 'mute'
 
-export type PipControlsSettings = {
-  seekSeconds: number
-  pip: PipSettings
-  copy: PipControlsCopy
-}
+export type PipControlsSettings = PipSubtitleMenuSettings & { seekSeconds: number }
 
 const DEFAULT_CONTROLS_SETTINGS: PipControlsSettings = {
   seekSeconds: 10,
+  subtitleSizeCycle: DEFAULT_SUBTITLE_SIZE_CYCLE,
+  subtitleBackgroundCycle: DEFAULT_SUBTITLE_BACKGROUND_CYCLE,
   pip: {
     subtitlesEnabled: true,
     subtitleSize: 'medium',
@@ -267,7 +267,10 @@ const STYLE_TEXT = `
   position: absolute;
   right: 16px;
   bottom: 50px;
-  width: 190px;
+  width: min(190px, calc(100vw - 16px));
+  max-height: calc(100vh - 58px);
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
   padding: 12px;
   border: 1px solid rgba(255, 255, 255, .18);
@@ -295,11 +298,19 @@ const STYLE_TEXT = `
 }
 [data-pip-control="subtitle-heading-row"] { padding-left: 4px; }
 
+[data-pip-subtitle-panel] {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
 [data-pip-subtitle-panel][data-active="false"] { display: none; }
 
 [data-pip-control="subtitle-nav-list"],
 [data-pip-control="subtitle-options"] {
   display: grid;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   gap: 4px;
   padding-top: 8px;
 }
@@ -397,7 +408,6 @@ const STYLE_TEXT = `
   padding: 4px;
   cursor: pointer;
 }
-[data-pip-control="subtitle-option"][hidden] { display: none; }
 [data-pip-control="subtitle-option"] input {
   appearance: none;
   box-sizing: border-box;
@@ -446,7 +456,7 @@ const STYLE_TEXT = `
   [data-pip-control="seek-forward"] { padding: 0; }
   [data-pip-control="volume"] { width: 46px; }
   [data-pip-control="time"] { font-size: 10px; }
-  [data-pip-control="subtitle-menu"] { right: 8px; bottom: 42px; }
+  [data-pip-control="subtitle-menu"] { right: 8px; bottom: 42px; max-height: calc(100vh - 50px); }
 }
 `
 
@@ -559,8 +569,7 @@ export class PipControls {
     const subtitleMenu = createPipSubtitleMenu({
       pipWindow: this.pipWindow,
       button: subtitlesButton,
-      settings: this.settings.pip,
-      copy: this.settings.copy,
+      settings: this.settings,
       onSettingsChange: pip => {
         this.settings = { ...this.settings, pip }
         this.onPipSettingsChange?.(pip)
@@ -623,7 +632,7 @@ export class PipControls {
     this.settings = settings
     if (!this.started) return
 
-    const { seekSeconds, copy, pip } = settings
+    const { seekSeconds, copy } = settings
     this.timelineController?.updateLabel(copy.timeline)
     if (this.rewindButton) {
       setButtonIcon(this.rewindButton, seekIcon(-1))
@@ -639,7 +648,7 @@ export class PipControls {
       this.volumeSlider.setAttribute('aria-label', copy.volume)
       this.volumeSlider.title = copy.volume
     }
-    this.subtitleMenu?.update(pip, copy)
+    this.subtitleMenu?.update(settings)
     this.updatePlaybackButton()
     this.updateMuteButton()
   }

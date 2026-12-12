@@ -1,8 +1,10 @@
 import { subtitleSizePercent } from '@/shared/subtitle-size-shortcuts'
+import { SUBTITLE_BACKGROUND_CORNER_RATIO, subtitleBackgroundColor, subtitleBackgroundPercent } from '@/shared/subtitle-background'
+import { PLAYER_BACKGROUND_SHAPE, subtitleBackgroundPath, type SubtitleBackgroundRect } from '../subtitle-background-shape'
 import { PLAYER_ROOT_SELECTOR } from './pip-selectors'
 import type {
   PipSettings,
-  PipSubtitleBackground,
+  SubtitleBackground,
   SubtitleSize,
 } from '@/shared/shortcut-types'
 
@@ -23,10 +25,6 @@ const SUBTITLE_SELECTOR = SUBTITLE_SELECTORS.join(', ')
 const DEFAULT_PIP_SUBTITLE_BOTTOM = '8%'
 const CONTROLS_VISIBLE_SUBTITLE_CLEARANCE_PX = 36
 const DEFAULT_VIDEO_ASPECT_RATIO = 16 / 9
-const SUBTITLE_BACKGROUND_COLORS: Record<Exclude<PipSubtitleBackground, 'none'>, string> = {
-  translucent: 'rgba(0, 0, 0, 0.55)',
-  dark: 'rgba(0, 0, 0, 0.8)',
-}
 const SUBTITLE_BACKGROUND_SHAPE_ATTRIBUTE = 'data-pip-subtitle-background-shape'
 
 type Rect = {
@@ -133,13 +131,13 @@ const applyScaledSubtitleTypography = (
 
 const applySubtitleBackground = (
   root: HTMLElement,
-  background: PipSubtitleBackground
+  background: SubtitleBackground
 ): void => {
   for (const element of [root, ...root.querySelectorAll<HTMLElement>('*')]) {
     element.style.setProperty('background', 'transparent', 'important')
     element.style.setProperty('background-color', 'transparent', 'important')
   }
-  if (background === 'none') return
+  if (subtitleBackgroundPercent(background) === 0) return
 
   const textNodes: Text[] = []
   const walker = root.ownerDocument.createTreeWalker(root, 4)
@@ -153,10 +151,10 @@ const applySubtitleBackground = (
     const parent = textNode.parentNode
     if (!parent) continue
     const span = root.ownerDocument.createElement('span')
-    span.dataset.pipSubtitleBackground = background
+    span.dataset.pipSubtitleBackground = String(background)
     span.style.setProperty('background-color', 'transparent', 'important')
     span.style.padding = '0.1em 0.32em 0.14em'
-    span.style.borderRadius = '0.2em'
+    span.style.borderRadius = `${SUBTITLE_BACKGROUND_CORNER_RATIO}em`
     span.style.lineHeight = '1.35'
     span.style.position = 'relative'
     span.style.zIndex = '1'
@@ -165,127 +163,13 @@ const applySubtitleBackground = (
   }
 }
 
-type SubtitleBackgroundRect = {
-  left: number
-  top: number
-  width: number
-  height: number
-}
-
-const formatPathNumber = (value: number): string => Number(value.toFixed(3)).toString()
-
-const getRoundedRectPath = (rect: SubtitleBackgroundRect, radius: number): string => {
-  const left = rect.left
-  const top = rect.top
-  const right = rect.left + rect.width
-  const bottom = rect.top + rect.height
-  const corner = Math.min(radius, rect.width / 2, rect.height / 2)
-  const formatCoordinate = formatPathNumber
-  return [
-    `M ${formatCoordinate(left + corner)} ${formatCoordinate(top)}`,
-    `H ${formatCoordinate(right - corner)}`,
-    `Q ${formatCoordinate(right)} ${formatCoordinate(top)} ${formatCoordinate(right)} ${formatCoordinate(top + corner)}`,
-    `V ${formatCoordinate(bottom - corner)}`,
-    `Q ${formatCoordinate(right)} ${formatCoordinate(bottom)} ${formatCoordinate(right - corner)} ${formatCoordinate(bottom)}`,
-    `H ${formatCoordinate(left + corner)}`,
-    `Q ${formatCoordinate(left)} ${formatCoordinate(bottom)} ${formatCoordinate(left)} ${formatCoordinate(bottom - corner)}`,
-    `V ${formatCoordinate(top + corner)}`,
-    `Q ${formatCoordinate(left)} ${formatCoordinate(top)} ${formatCoordinate(left + corner)} ${formatCoordinate(top)}`,
-    'Z',
-  ].join(' ')
-}
-
-const getVariableRoundedRectPath = (
-  rect: SubtitleBackgroundRect,
-  radii: {
-    topLeft: number
-    topRight: number
-    bottomRight: number
-    bottomLeft: number
-  }
-): string => {
-  const formatCoordinate = formatPathNumber
-  const left = rect.left
-  const top = rect.top
-  const right = rect.left + rect.width
-  const bottom = rect.top + rect.height
-  const limitRadius = (radius: number): number =>
-    Math.min(radius, rect.width / 2, rect.height / 2)
-  const topLeft = limitRadius(radii.topLeft)
-  const topRight = limitRadius(radii.topRight)
-  const bottomRight = limitRadius(radii.bottomRight)
-  const bottomLeft = limitRadius(radii.bottomLeft)
-  return [
-    `M ${formatCoordinate(left + topLeft)} ${formatCoordinate(top)}`,
-    `H ${formatCoordinate(right - topRight)}`,
-    `Q ${formatCoordinate(right)} ${formatCoordinate(top)} ${formatCoordinate(right)} ${formatCoordinate(top + topRight)}`,
-    `V ${formatCoordinate(bottom - bottomRight)}`,
-    `Q ${formatCoordinate(right)} ${formatCoordinate(bottom)} ${formatCoordinate(right - bottomRight)} ${formatCoordinate(bottom)}`,
-    `H ${formatCoordinate(left + bottomLeft)}`,
-    `Q ${formatCoordinate(left)} ${formatCoordinate(bottom)} ${formatCoordinate(left)} ${formatCoordinate(bottom - bottomLeft)}`,
-    `V ${formatCoordinate(top + topLeft)}`,
-    `Q ${formatCoordinate(left)} ${formatCoordinate(top)} ${formatCoordinate(left + topLeft)} ${formatCoordinate(top)}`,
-    'Z',
-  ].join(' ')
-}
-
-const getConnectedRowsPath = (
-  rows: SubtitleBackgroundRect[],
-  outerRadius: number,
-  middleRadius: number
-): string => {
-  if (rows.length === 1 && rows[0]) return getRoundedRectPath(rows[0], outerRadius)
-
-  const pathParts = rows.map((row, index) => {
-    const previous = rows[index - 1]
-    const next = rows[index + 1]
-    const rowRight = row.left + row.width
-    const previousRight = previous ? previous.left + previous.width : 0
-    const nextRight = next ? next.left + next.width : 0
-    return getVariableRoundedRectPath(row, {
-      topLeft: index === 0 ? outerRadius : previous && row.left < previous.left ? middleRadius : 0,
-      topRight:
-        index === 0 ? outerRadius : previous && rowRight > previousRight ? middleRadius : 0,
-      bottomRight:
-        index === rows.length - 1
-          ? outerRadius
-          : next && rowRight > nextRight
-            ? middleRadius
-            : 0,
-      bottomLeft:
-        index === rows.length - 1
-          ? outerRadius
-          : next && row.left < next.left
-            ? middleRadius
-            : 0,
-    })
-  })
-  for (let index = 0; index < rows.length - 1; index += 1) {
-    const upper = rows[index]
-    const lower = rows[index + 1]
-    if (!upper || !lower) continue
-    const overlapLeft = Math.max(upper.left, lower.left)
-    const overlapRight = Math.min(upper.left + upper.width, lower.left + lower.width)
-    const inset = Math.min(middleRadius, Math.max(0, (overlapRight - overlapLeft) / 4))
-    const connectorLeft = overlapLeft + inset
-    const connectorRight = overlapRight - inset
-    if (connectorRight <= connectorLeft) continue
-    const upperBottom = upper.top + upper.height
-    const formatCoordinate = formatPathNumber
-    pathParts.push(
-      `M ${formatCoordinate(connectorLeft)} ${formatCoordinate(upperBottom)} H ${formatCoordinate(connectorRight)} V ${formatCoordinate(lower.top)} H ${formatCoordinate(connectorLeft)} Z`
-    )
-  }
-  return pathParts.join(' ')
-}
-
 const renderSubtitleBackgroundShape = (
   root: HTMLElement,
-  background: PipSubtitleBackground,
+  background: SubtitleBackground,
   scale: number
 ): void => {
   root.querySelector(`[${SUBTITLE_BACKGROUND_SHAPE_ATTRIBUTE}]`)?.remove()
-  if (background === 'none') return
+  if (subtitleBackgroundPercent(background) === 0) return
 
   const rootRect = root.getBoundingClientRect()
   const safeScale = Math.max(scale, 0.001)
@@ -303,41 +187,10 @@ const renderSubtitleBackgroundShape = (
       width: rect.width / safeScale,
       height: rect.height / safeScale,
     }))
-    .sort((left, right) => left.top - right.top || left.left - right.left)
   if (rects.length === 0) return
 
-  const groups: SubtitleBackgroundRect[][] = []
-  for (const rect of rects) {
-    const group = groups.at(-1)
-    const previous = group?.at(-1)
-    const previousRight = previous ? previous.left + previous.width : 0
-    const rectRight = rect.left + rect.width
-    const verticalGap = previous ? rect.top - (previous.top + previous.height) : Number.POSITIVE_INFINITY
-    const connectionLimit = previous ? Math.min(previous.height, rect.height) * 0.4 : 0
-    const isNextRow = previous ? rect.top - previous.top > 2 / safeScale : false
-    const horizontallyOverlaps = previous
-      ? previous.left < rectRight && previousRight > rect.left
-      : false
-
-    if (
-      group &&
-      previous &&
-      isNextRow &&
-      horizontallyOverlaps &&
-      verticalGap >= -connectionLimit &&
-      verticalGap <= connectionLimit
-    ) {
-      group.push(rect)
-    } else {
-      groups.push([rect])
-    }
-  }
-  const pathParts = groups.map(group =>
-    getConnectedRowsPath(group, 4 / safeScale, 4 / safeScale)
-  )
-
   const svg = root.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'svg')
-  svg.setAttribute(SUBTITLE_BACKGROUND_SHAPE_ATTRIBUTE, background)
+  svg.setAttribute(SUBTITLE_BACKGROUND_SHAPE_ATTRIBUTE, String(background))
   svg.setAttribute('aria-hidden', 'true')
   svg.setAttribute('width', '100%')
   svg.setAttribute('height', '100%')
@@ -349,8 +202,8 @@ const renderSubtitleBackgroundShape = (
     zIndex: '0',
   })
   const path = root.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'path')
-  path.setAttribute('d', pathParts.join(' '))
-  path.setAttribute('fill', SUBTITLE_BACKGROUND_COLORS[background])
+  path.setAttribute('d', subtitleBackgroundPath(rects, safeScale))
+  path.setAttribute('fill', subtitleBackgroundColor(background))
   svg.append(path)
   root.prepend(svg)
 }
@@ -383,6 +236,13 @@ const prepareSubtitlePosition = (
   for (const [index, mirroredElement] of mirroredElements.entries()) {
     const sourceElement = sourceElements[index]
     if (!sourceElement || !inner.contains(mirroredElement)) continue
+
+    // Both static node lists must include the player's SVG before we remove it.
+    // Netflix can append more cues after it, and PiP paints its own background.
+    if (mirroredElement.hasAttribute(PLAYER_BACKGROUND_SHAPE)) {
+      mirroredElement.remove()
+      continue
+    }
 
     const sourceStyle = getSubtitleStyle(sourceElement)
     if (isHiddenSubtitleElement(sourceElement, sourceStyle, sourceVisibilityHidden)) {
@@ -538,7 +398,7 @@ export class SubtitleMirror {
   private controlsVisible = false
   private subtitlesEnabled: boolean
   private subtitleSize: SubtitleSize
-  private subtitleBackground: PipSubtitleBackground
+  private subtitleBackground: SubtitleBackground
   private started = false
 
   constructor(options: SubtitleMirrorOptions) {
@@ -750,7 +610,6 @@ export class SubtitleMirror {
     copyComputedSubtitleStyles(source, inner)
     inner.replaceChildren(...Array.from(source.childNodes, node => node.cloneNode(true)))
     applyScaledSubtitleTypography(source, inner, subtitleSizePercent(this.subtitleSize) / 100)
-
     const { width: sourceWidth, height: sourceHeight } = getSubtitleFrameSize(
       source,
       this.video,
