@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.mjs",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node prerender.mjs",
+    "preview": "vite preview",
     "deploy": "npm run build && cf deploy ./dist"
   }
 }

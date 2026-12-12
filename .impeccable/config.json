@@ -16,10 +16,10 @@
         "rule": "overused-font",
         "value": "geist",
         "files": [
-          "website/style.css"
+          "website/src/styles.css"
         ],
         "createdAt": "2026-12-05T14:50:34.079Z",
-        "reason": "Agent review: the website build bundles and preloads Geist for its existing typography, and this stylesheet declares and applies it across the site."
+        "reason": "Agent review: the website build bundles Geist for its existing typography, and this stylesheet declares and applies it across the site."
       }
     ]
   }

@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "../node_modules/.tmp/website.tsbuildinfo",
+    "types": ["vite/client", "node"],
+    "strict": true
+  },
+  "include": ["src", "vite.config.ts"]
+}
