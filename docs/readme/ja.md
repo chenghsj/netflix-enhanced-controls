@@ -2,8 +2,8 @@
 
 [English](../../README.md) · [繁體中文](zh-TW.md) · [简体中文](zh-CN.md) · 日本語 · [한국어](ko.md)
 
-[![CI](https://github.com/chenghsj/netflix-shortcut-override/actions/workflows/ci.yml/badge.svg)](https://github.com/chenghsj/netflix-shortcut-override/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/chenghsj/netflix-shortcut-override?label=release)](https://github.com/chenghsj/netflix-shortcut-override/releases/latest)
+[![CI](https://github.com/chenghsj/netflix-enhanced-controls/actions/workflows/ci.yml/badge.svg)](https://github.com/chenghsj/netflix-enhanced-controls/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/chenghsj/netflix-enhanced-controls?label=release)](https://github.com/chenghsj/netflix-enhanced-controls/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
 
 Netflix の再生ショートカットをカスタマイズし、字幕に沿って移動したり、字幕付きピクチャーインピクチャーで視聴したりできます。
@@ -26,12 +26,12 @@ Neobrutalism スタイルの設定画面です。Classic も選択でき、ラ�
 
 ブラウザーのストアからインストールし、Netflix の動画を開いてください。ツールバーの拡張機能アイコンから状態を確認したり、設定を開いたりできます。
 
-手動でインストールする場合は、[GitHub Releases](https://github.com/chenghsj/netflix-shortcut-override/releases/latest) からブラウザーに合ったパッケージをダウンロードしてください。
+手動でインストールする場合は、[GitHub Releases](https://github.com/chenghsj/netflix-enhanced-controls/releases/latest) からブラウザーに合ったパッケージをダウンロードしてください。
 
 - **Chrome / Edge：**Chromium ZIP を展開し、`chrome://extensions` または `edge://extensions` でデベロッパーモードを有効にします。「パッケージ化されていない拡張機能を読み込む」を選び、`manifest.json` を含むフォルダーを指定します。
 - **Firefox：**`about:debugging#/runtime/this-firefox` で「一時的なアドオンを読み込む」を選び、Firefox ZIP を指定します。ブラウザーを再起動すると削除されます。継続して使用し、自動更新を受けるには Firefox Add-ons からインストールしてください。
 
-インストールには名前に `chromium` または `firefox` を含む ZIP を選んでください。`source` ZIP はソースからのビルド用です。ベータ版は[リリース一覧](https://github.com/chenghsj/netflix-shortcut-override/releases)のプレリリースから選べます。[ベータ版のインストール方法（英語）](../release.md#beta-releases)もご覧ください。手動版を試すときは、キーが二重に処理されないよう、別にインストールした同じ拡張機能を無効にしてください。設定はバックアップで移せます。
+インストールには名前に `chromium` または `firefox` を含む ZIP を選んでください。`source` ZIP はソースからのビルド用です。ベータ版は[リリース一覧](https://github.com/chenghsj/netflix-enhanced-controls/releases)のプレリリースから選べます。[ベータ版のインストール方法（英語）](../release.md#beta-releases)もご覧ください。手動版を試すときは、キーが二重に処理されないよう、別にインストールした同じ拡張機能を無効にしてください。設定はバックアップで移せます。
 
 この README は現在のソースの機能を説明しています。ストア版や安定版には一部の機能が含まれない場合があるため、インストールする版のリリースノートをご確認ください。
 
@@ -287,6 +287,6 @@ npm run lint:firefox
 
 ## 不具合の報告とライセンス
 
-[GitHub issue](https://github.com/chenghsj/netflix-shortcut-override/issues/new/choose) にブラウザーと拡張機能のバージョン、失敗した操作、取得できる場合はツールバーのポップアップからコピーした互換性の診断情報を記載してください。
+[GitHub issue](https://github.com/chenghsj/netflix-enhanced-controls/issues/new/choose) にブラウザーと拡張機能のバージョン、失敗した操作、取得できる場合はツールバーのポップアップからコピーした互換性の診断情報を記載してください。
 
 [MIT ライセンス](../../LICENSE)で公開しています。

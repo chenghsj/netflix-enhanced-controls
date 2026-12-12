@@ -2,8 +2,8 @@
 
 [English](../../README.md) · [繁體中文](zh-TW.md) · [简体中文](zh-CN.md) · [日本語](ja.md) · 한국어
 
-[![CI](https://github.com/chenghsj/netflix-shortcut-override/actions/workflows/ci.yml/badge.svg)](https://github.com/chenghsj/netflix-shortcut-override/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/chenghsj/netflix-shortcut-override?label=release)](https://github.com/chenghsj/netflix-shortcut-override/releases/latest)
+[![CI](https://github.com/chenghsj/netflix-enhanced-controls/actions/workflows/ci.yml/badge.svg)](https://github.com/chenghsj/netflix-enhanced-controls/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/chenghsj/netflix-enhanced-controls?label=release)](https://github.com/chenghsj/netflix-enhanced-controls/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
 
 Netflix 재생 단축키를 설정하고, 자막 위치로 이동하거나 자막이 유지되는 화면 속 화면으로 시청하세요.
@@ -26,12 +26,12 @@ Neobrutalism 스타일의 설정 화면입니다. Classic 스타일도 제공하
 
 브라우저 스토어에서 설치한 뒤 Netflix 동영상을 여세요. 도구 모음의 확장 프로그램 아이콘을 누르면 상태를 확인하거나 설정을 열 수 있습니다.
 
-수동으로 설치하려면 [GitHub Releases](https://github.com/chenghsj/netflix-shortcut-override/releases/latest)에서 브라우저에 맞는 패키지를 다운로드하세요.
+수동으로 설치하려면 [GitHub Releases](https://github.com/chenghsj/netflix-enhanced-controls/releases/latest)에서 브라우저에 맞는 패키지를 다운로드하세요.
 
 - **Chrome / Edge:** Chromium ZIP의 압축을 풀고 `chrome://extensions` 또는 `edge://extensions`에서 개발자 모드를 켜세요. 압축 해제된 확장 프로그램을 로드하는 항목을 선택한 뒤 `manifest.json`이 들어 있는 폴더를 지정하세요.
 - **Firefox:** `about:debugging#/runtime/this-firefox`에서 임시 부가 기능을 로드하는 항목을 선택하고 Firefox ZIP을 지정하세요. 브라우저를 다시 시작하면 제거됩니다. 계속 사용하고 자동 업데이트를 받으려면 Firefox Add-ons에서 설치하세요.
 
-설치에는 이름에 `chromium` 또는 `firefox`가 포함된 ZIP을 사용하세요. `source` ZIP은 소스 빌드용입니다. 베타는 [릴리스 목록](https://github.com/chenghsj/netflix-shortcut-override/releases)에서 사전 릴리스를 선택하고 [베타 설치 가이드(영어)](../release.md#beta-releases)를 참고하세요. 수동 버전을 테스트할 때는 같은 확장 프로그램의 다른 설치본을 비활성화해 단축키가 중복 처리되지 않도록 하세요. 설정 백업으로 환경설정을 옮길 수 있습니다.
+설치에는 이름에 `chromium` 또는 `firefox`가 포함된 ZIP을 사용하세요. `source` ZIP은 소스 빌드용입니다. 베타는 [릴리스 목록](https://github.com/chenghsj/netflix-enhanced-controls/releases)에서 사전 릴리스를 선택하고 [베타 설치 가이드(영어)](../release.md#beta-releases)를 참고하세요. 수동 버전을 테스트할 때는 같은 확장 프로그램의 다른 설치본을 비활성화해 단축키가 중복 처리되지 않도록 하세요. 설정 백업으로 환경설정을 옮길 수 있습니다.
 
 이 README는 현재 소스의 기능을 설명합니다. 스토어 패키지와 안정 버전에는 일부 기능이 없을 수 있으므로 설치한 버전의 릴리스 노트를 확인하세요.
 
@@ -287,6 +287,6 @@ npm run lint:firefox
 
 ## 문제 보고 및 라이선스
 
-[GitHub issue](https://github.com/chenghsj/netflix-shortcut-override/issues/new/choose)에 브라우저와 확장 프로그램 버전, 실패한 동작, 가능한 경우 도구 모음 팝업에서 복사한 호환성 진단 정보를 포함하세요.
+[GitHub issue](https://github.com/chenghsj/netflix-enhanced-controls/issues/new/choose)에 브라우저와 확장 프로그램 버전, 실패한 동작, 가능한 경우 도구 모음 팝업에서 복사한 호환성 진단 정보를 포함하세요.
 
 [MIT 라이선스](../../LICENSE)를 따릅니다.

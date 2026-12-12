@@ -1,6 +1,6 @@
 export const EXTERNAL_LINKS = {
-  githubRepository: 'https://github.com/chenghsj/netflix-shortcut-override',
-  githubNewIssue: 'https://github.com/chenghsj/netflix-shortcut-override/issues/new/choose',
+  githubRepository: 'https://github.com/chenghsj/netflix-enhanced-controls',
+  githubNewIssue: 'https://github.com/chenghsj/netflix-enhanced-controls/issues/new/choose',
   chromeWebStore:
     'https://chromewebstore.google.com/detail/shortcut-override-for-net/jebnhiecgnchnioahfagmnebdknddbom/reviews',
   edgeAddons:
