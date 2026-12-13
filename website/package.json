@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && node prerender.mjs",
+    "build": "tsc --noEmit && vite build && node prerender.mjs && node build-output.mjs",
     "preview": "vite preview",
-    "deploy": "npm run build && cf deploy ./dist"
+    "deploy": "npm run build && cf deploy --prebuilt"
   }
 }

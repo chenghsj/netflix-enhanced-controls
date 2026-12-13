@@ -9,6 +9,9 @@ const server = await createServer({
 })
 try {
   const { render, origin, guidePath } = await server.ssrLoadModule('/src/render.tsx')
+  const { securityHeaders } = await server.ssrLoadModule('/src/worker.ts')
+  const headers = Object.entries(securityHeaders()).map(([key, value]) => `  ${key}: ${value}`)
+  await writeFile('dist/_headers', `/*\n${headers.join('\n')}\n`)
   const html = await readFile('dist/index.html', 'utf8')
   const paths = ['/', guidePath]
   await mkdir('dist' + guidePath, { recursive: true })
