@@ -54,8 +54,10 @@ export type SecondarySubtitleTracks = {
   sessionId: string
   languages: string[]
   primaryLanguage: string | null
+  primaryTrackKey: string | null
   primaryEnabled: boolean
   resolvedLanguage: string | null
+  resolvedTrackKey: string | null
 }
 
 export type SecondarySubtitleStatus = 'idle' | 'loading' | 'ready' | 'unavailable' | 'permission' | 'failed'

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { OptionsApp } from './options-app'
 import type { ShortcutSettings } from '@/shared/shortcut-types'
 import { DEFAULT_SETTINGS } from '@/shared/shortcut-settings'
-import { fitsSettingsStorageLimit, getSettings, saveSettings } from '@/shared/storage'
+import { fitsSettingsStorageLimit, getSettings, saveSettings, SETTINGS_STORAGE_KEY } from '@/shared/storage'
 
 const editDialog = async (label = 'Cycle subtitle size') => {
   fireEvent.click(await screen.findByRole('button', { name: `Edit ${label}` }))
@@ -26,6 +26,24 @@ const dragEvent = (kind: 'dragOver' | 'drop', row: HTMLElement, dataTransfer: Re
 }
 
 describe('subtitle background editor', () => {
+  it('shows the corrected shortcut pair when opening Options with saved preview defaults', async () => {
+    const previous = structuredClone(DEFAULT_SETTINGS)
+    previous.version = 36
+    previous.bindings.cycleSubtitleBackground.enabled = false
+    previous.bindings.toggleSecondarySubtitles.enabled = false
+    previous.bindings.cycleSubtitleBackground.key = DEFAULT_SETTINGS.bindings.toggleSecondarySubtitles.key
+    previous.bindings.toggleSecondarySubtitles.key = DEFAULT_SETTINGS.bindings.cycleSubtitleBackground.key
+    await chrome.storage.sync.set({ [SETTINGS_STORAGE_KEY]: previous })
+    render(<OptionsApp />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Subtitles' }))
+    const background = screen.getByRole('row', { name: 'Cycle subtitle background' })
+    const dual = screen.getByRole('row', { name: 'Dual subtitle shortcut' })
+    expect(within(background).getByTitle('Shift + V')).toBeVisible()
+    expect(within(background).getByRole('switch')).toBeChecked()
+    expect(within(dual).getByTitle('Shift + B')).toBeVisible()
+    expect(within(dual).getByRole('switch')).toBeChecked()
+  })
+
   it('requires 2–6 distinct integer percentages including zero', async () => {
     render(<OptionsApp />)
     fireEvent.click(await screen.findByRole('button', { name: 'Subtitles' }))
@@ -54,7 +72,7 @@ describe('subtitle background editor', () => {
     const row = screen.getByRole('row', { name: 'Cycle subtitle background' })
     expect(row.previousElementSibling).toHaveAccessibleName('Cycle subtitle size')
     expect(row).toHaveTextContent('0% → 55% → 80%')
-    expect(within(row).getByTitle('Shift + B')).toBeVisible()
+    expect(within(row).getByTitle('Shift + V')).toBeVisible()
     const edit = within(row).getByRole('button', { name: 'Edit Cycle subtitle background' })
     fireEvent.click(edit)
     const dialog = await screen.findByRole('dialog', { name: 'Subtitle background shortcut' })

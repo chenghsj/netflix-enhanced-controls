@@ -1,4 +1,5 @@
 import { getCopy } from './i18n'
+import { SECONDARY_SUBTITLES_COPY } from './secondary-subtitles-copy'
 import { getPreferredSpeed } from './preferred-speed-shortcuts'
 import { OPTIONS_LAYOUT_COPY, OPTIONS_SECTION_COPY, type ShortcutCategory } from './options-navigation'
 import { matchesSearchText } from './search'
@@ -19,7 +20,12 @@ const actionAliases: Partial<Record<ShortcutAction, readonly string[]>> = {
   mute: ['unmute', 'sound off', '取消靜音', '取消静音', 'ミュート解除', '음소거 해제'],
   volumeUp: ['louder', '調高音量', '调高音量', '音量を上げる', '소리 키우기'],
   volumeDown: ['quieter', '調低音量', '调低音量', '音量を下げる', '소리 줄이기'],
-  toggleSecondarySubtitles: ['secondary subtitle', 'bilingual subtitles', '副字幕', '第二字幕'],
+  toggleSecondarySubtitles: ['secondary subtitle', 'bilingual subtitles', '副字幕', '第二字幕', ...LOCALES.flatMap(locale => {
+    const copy = SECONDARY_SUBTITLES_COPY[locale]
+    const fields = [copy.positionLabel, copy.sizeLabel, copy.backgroundLabel]
+    return [copy.title, copy.shortcutLabel, copy.chooseLanguage, copy.show, copy.languageLabel, copy.above, copy.below, copy.size, copy.backgroundOpacity, ...fields,
+      ...(locale === 'zh-TW' || locale === 'zh-CN' ? fields.flatMap(label => [copy.settings + label, copy.title + label]) : [])]
+  })],
   toggleSubtitles: ['toggle captions', 'cc', '字幕開關', '字幕开关', '字幕切替', '자막 전환'],
   cycleSubtitleBackground: ['caption background', '字幕底色', ...LOCALES.map(locale => SUBTITLE_BACKGROUND_COPY[locale].opacity)],
   cycleSubtitleTrack: ['change subtitles', 'switch subtitle language', '切換字幕', '切换字幕', '字幕言語切替', '자막 언어 변경'],
@@ -74,6 +80,7 @@ export function createShortcutSearchIndex(settings: ShortcutSettings) {
       ...(languageActions.has(action) ? languageKeywords : []),
       ...(getPreferredSpeed(settings, action) !== undefined ? [String(getPreferredSpeed(settings, action))] : []),
       ...(sizeActions.has(action) ? subtitleSizeAliases : []),
+      ...(action === 'cycleSubtitleSize' ? [formatSubtitlePercentages(settings.subtitleSizeCycle)] : []),
       ...(action === 'cycleSubtitleBackground' ? [formatSubtitlePercentages(settings.subtitleBackgroundCycle)] : []),
     ],
     subtitleNavigation: (action: SubtitleNavigationAction) => [

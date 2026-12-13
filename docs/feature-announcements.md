@@ -6,9 +6,11 @@ The announcement flow lives in `src/shared/feature-announcement.ts`. Each defini
 
 Keep the newest summary first in `src/options/whats-new-page.tsx`. Use `src/options/whats-new-copy.ts` for short historical summaries in all ten locales. A feature with a custom shortcut can share its localized description with the popup, as in `src/shared/subtitle-background-news.ts`. Read the active binding before displaying a key.
 
-- For a major feature, point `whatsNewAnnouncement` at its definition and render a popup card. Options and the popup share the same local read state.
-- For a regular update, point `whatsNewAnnouncement` at a new definition with `sidebarOnly: true` and omit the popup card. The background records upgrade eligibility and excludes it from the toolbar badge.
-- For a fixes-only release, add the localized summary and leave `whatsNewAnnouncement` unchanged.
+- For a major feature, subscribe to its definition in Options and render a popup card. Group features from one release under a single version heading and link each one to its settings. Options and the popup share the same local read state.
+- For a regular update, subscribe in Options to a new definition with `sidebarOnly: true` and omit the popup card. The background records upgrade eligibility and excludes it from the toolbar badge.
+- For a fixes-only release, add the localized summary and leave the announcement subscriptions unchanged.
+
+In v0.8.0, dual subtitles and custom subtitle backgrounds share one heading. [Dual subtitle copy](../src/shared/dual-subtitles-news.ts) includes the configured key only when a language is saved and both the extension and the shortcut are enabled. The `#dual-subtitles` link expands and focuses the group. If the group is hidden, the copy and link direct the reader to feature management.
 
 Keep any older popup definitions that still have cards in `FEATURE_ANNOUNCEMENTS`. Register each definition once. Publishing a release does not require fetching notes or opening a tab on the reader's device.
 
@@ -26,7 +28,7 @@ Keep any older popup definitions that still have cards in `FEATURE_ANNOUNCEMENTS
 
    Use a unique lowercase ID containing letters, numbers, and hyphens. Keep the same ID and release version across later releases. `isEnabled` receives normalized, persisted settings; an optimistic toggle does not retire an announcement. Omit `isEnabled` for an informational feature that has no activation setting.
 
-2. Include the definition in `FEATURE_ANNOUNCEMENTS`, directly or through `whatsNewAnnouncement`. The background records eligible upgrades for all definitions and keeps `NEW` while any toolbar announcement remains unread.
+2. Include the definition in `FEATURE_ANNOUNCEMENTS`. The background records eligible upgrades for all definitions and keeps `NEW` while any toolbar announcement remains unread.
 
 3. Provide localized copy and render the shared card inside the loaded popup:
 

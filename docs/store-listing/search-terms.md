@@ -17,118 +17,118 @@ file does not update a published listing.
 
 ```text
 Netflix keyboard shortcuts
+dual subtitles
 custom hotkeys
 playback speed
 picture in picture
 subtitle navigation
 skip intro
-Netflix controls
 ```
 
 ## 繁體中文 (`zh-TW`)
 
 ```text
 Netflix 快捷鍵
+雙語字幕
 自訂快捷鍵
 播放速度
 子母畫面
 字幕導航
 跳過片頭
-鍵盤控制
 ```
 
 ## 简体中文 (`zh-CN`)
 
 ```text
 Netflix 快捷键
+双语字幕
 自定义快捷键
 播放速度
 画中画
 字幕导航
 跳过片头
-键盘控制
 ```
 
 ## 日本語 (`ja`)
 
 ```text
 Netflix ショートカット
+二言語字幕
 ショートカット設定
 再生速度
 ピクチャーインピクチャー
 字幕ナビゲーション
 イントロをスキップ
-キーボード操作
 ```
 
 ## 한국어 (`ko`)
 
 ```text
 Netflix 단축키
+이중 자막
 단축키 설정
 재생 속도
 화면 속 화면
 자막 탐색
 인트로 건너뛰기
-키보드 제어
 ```
 
 ## Español (`es`)
 
 ```text
 atajos de Netflix
+subtítulos bilingües
 atajos personalizados
 velocidad de reproducción
 imagen en imagen
 navegar por subtítulos
 omitir introducción
-controles de Netflix
 ```
 
 ## Português (Brasil) (`pt-BR`)
 
 ```text
 atalhos da Netflix
+legendas bilíngues
 atalhos personalizados
 velocidade de reprodução
 picture in picture
 navegação por legendas
 pular abertura
-controles da Netflix
 ```
 
 ## Français (`fr`)
 
 ```text
 raccourcis Netflix
+sous-titres bilingues
 raccourcis clavier
 vitesse de lecture
 image dans l’image
 navigation sous-titres
 passer le générique
-commandes Netflix
 ```
 
 ## Deutsch (`de`)
 
 ```text
 Netflix Tastenkürzel
+zweisprachige Untertitel
 eigene Tastenkürzel
 Wiedergabegeschwindigkeit
 Bild im Bild
 Untertitel Navigation
 Vorspann überspringen
-Netflix Steuerung
 ```
 
 ## Bahasa Indonesia (`id`)
 
 ```text
 pintasan Netflix
+subtitel dwibahasa
 pintasan keyboard
 kecepatan pemutaran
 gambar dalam gambar
 navigasi subtitel
 lewati intro
-kontrol Netflix
 ```

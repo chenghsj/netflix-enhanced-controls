@@ -1,4 +1,4 @@
-Personalize como você assiste à Netflix com até três atalhos de teclado por ação.
+Assista à Netflix com legendas bilíngues em dois dos idiomas disponíveis para cada título. Personalize a reprodução com até três atalhos de teclado por ação.
 
 Atalhos e reprodução
 
@@ -8,6 +8,8 @@ Atalhos e reprodução
 
 Legendas e Picture-in-Picture
 
+- Ative as legendas na Netflix. No menu da barra de ferramentas, ative as legendas bilíngues e escolha outro idioma. Pressione Shift + B para mostrar ou ocultar a segunda legenda.
+- Posicione a segunda legenda acima ou abaixo da principal. Ajuste o tamanho e a opacidade do fundo no menu. Shift + V alterna o fundo da legenda principal.
 - Ative a navegação por legendas para saltar entre elas, repetir a atual ou usar um atalho separado para reproduzir e pausar. Escolha uma faixa de legendas da Netflix e permita o acesso ao site de legendas.
 - Assista em Picture-in-Picture com legendas e controles de reprodução da Netflix no Chrome e no Edge 116 ou mais recentes.
 
@@ -22,6 +24,6 @@ Privacidade
 
 A extensão funciona sem análise de dados, rastreamento ou serviços de processamento de terceiros. As configurações usam o armazenamento sincronizado do navegador.
 
-A navegação por legendas é opcional. Ela baixa as legendas dos servidores da Netflix, processa os dados no dispositivo e mantém os tempos temporariamente na memória.
+A navegação por legendas e as legendas bilíngues são opcionais. Esses recursos baixam as legendas dos servidores da Netflix e as processam no dispositivo. O texto e os tempos ficam temporariamente na memória.
 
 Extensão desenvolvida de forma independente, sem vínculo, aprovação ou patrocínio da Netflix.

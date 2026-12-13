@@ -29,7 +29,147 @@ const addedActions: BuiltinShortcutAction[] = [
 ]
 
 describe('upgrading existing subtitle keys', () => {
-  it('keeps existing Shift+V assignments when adding the dual subtitle shortcut to v33 settings', () => {
+  const shiftB = { code: 'KeyB', key: 'B', ctrl: false, alt: false, shift: true, meta: false }
+  const shiftV = { ...shiftB, code: 'KeyV', key: 'V' }
+  const preview = (version: number): ShortcutSettings => {
+    const settings = structuredClone(DEFAULT_SETTINGS)
+    settings.version = version
+    settings.bindings.cycleSubtitleBackground = { enabled: true, key: shiftB }
+    settings.bindings.toggleSecondarySubtitles = { enabled: false, key: shiftV }
+    return settings
+  }
+
+  it.each([35, 36])('corrects the v%i preview defaults on upgrade and allows remapping them afterwards', async version => {
+    const previous = preview(version)
+    previous.secondarySubtitleLanguage = 'ja'
+    previous.secondarySubtitleAppearance.position = 'below'
+    previous.subtitleBackgroundCycle = [0, 42, 100]
+    await setSync({ [SETTINGS_STORAGE_KEY]: previous, [`shortcutSettingsCompatibilityV${version}`]: previous })
+    const expected = { ...previous, version: SHORTCUT_SETTINGS_VERSION, bindings: DEFAULT_SETTINGS.bindings }
+    expect(await getSettings()).toEqual(expected)
+    await initializeSettingsCompatibility()
+    expect(await getSettings()).toEqual(expected)
+    await updateSettings(current => ({ ...current, theme: 'dark' }))
+    expect(await getSettings()).toEqual({ ...expected, theme: 'dark' })
+    const remapped = { ...previous, version: SHORTCUT_SETTINGS_VERSION }
+    await saveSettings(remapped)
+    expect(await getSettings()).toEqual(remapped)
+    await setSync({ [SETTINGS_STORAGE_KEY]: v33Settings() })
+    expect((await getSettings()).bindings).toEqual(remapped.bindings)
+  })
+
+  it('moves the v34 background default without claiming a custom Shift+V key', async () => {
+    const previous = preview(34)
+    Reflect.deleteProperty(previous.bindings, 'toggleSecondarySubtitles')
+    for (const name of ['secondarySubtitleLanguage', 'secondarySubtitlesEnabled', 'secondarySubtitleAppearance']) {
+      Reflect.deleteProperty(previous, name)
+    }
+    await setSync({ [SETTINGS_STORAGE_KEY]: previous })
+    expect((await getSettings()).bindings).toEqual(DEFAULT_SETTINGS.bindings)
+    previous.bindings.mute.additionalKeys = [shiftV]
+    await setSync({ [SETTINGS_STORAGE_KEY]: previous })
+    const { bindings } = await getSettings()
+    expect(bindings.mute).toEqual(previous.bindings.mute)
+    expect(bindings.cycleSubtitleBackground).toEqual({ enabled: false, key: shiftV })
+    expect(bindings.toggleSecondarySubtitles).toEqual({ enabled: true, key: shiftB })
+  })
+
+  it('enables Shift+V after repairing duplicate Shift+B defaults and retains custom bindings', () => {
+    const previous = preview(36)
+    previous.bindings.toggleSecondarySubtitles.key = shiftB
+    expect(normalizeSettings(previous)).toEqual(DEFAULT_SETTINGS)
+    previous.bindings.cycleSubtitleBackground.enabled = false
+    expect(normalizeSettings(previous).bindings.cycleSubtitleBackground).toEqual({ enabled: true, key: shiftV })
+    previous.bindings.cycleSubtitleBackground.additionalKeys = [DEFAULT_SETTINGS.bindings.mute.key]
+    expect(normalizeSettings(previous).bindings.cycleSubtitleBackground).toEqual(previous.bindings.cycleSubtitleBackground)
+    previous.bindings.cycleSubtitleBackground = { enabled: true, key: null }
+    expect(normalizeSettings(previous).bindings.cycleSubtitleBackground).toEqual(previous.bindings.cycleSubtitleBackground)
+  })
+
+  it.each([36, 37])('rechecks a disabled Shift+V default from v%i once and honors a later manual disable', async version => {
+    const previous = { ...structuredClone(DEFAULT_SETTINGS), version }
+    previous.bindings.cycleSubtitleBackground.enabled = false
+    previous.bindings.mute.enabled = false
+    previous.bindings.mute.additionalKeys = [shiftV]
+    await setSync({ [SETTINGS_STORAGE_KEY]: previous, [SETTINGS_COMPATIBILITY_KEY]: { ...previous, sharesV35Snapshot: true } })
+    await initializeSettingsCompatibility()
+    expect((await getSettings()).bindings.cycleSubtitleBackground).toEqual({ enabled: true, key: shiftV })
+    await updateSettings(current => ({
+      ...current,
+      bindings: { ...current.bindings, cycleSubtitleBackground: { enabled: false, key: shiftV } },
+    }))
+    expect((await getSettings()).bindings.cycleSubtitleBackground.enabled).toBe(false)
+  })
+
+  it('keeps the v37 background shortcut off when hidden or when another enabled shortcut owns Shift+V', () => {
+    const previous = { ...structuredClone(DEFAULT_SETTINGS), version: 37 }
+    previous.bindings.cycleSubtitleBackground.enabled = false
+    previous.hiddenFeatures = ['general:cycleSubtitleBackground']
+    expect(normalizeSettings(previous).bindings.cycleSubtitleBackground.enabled).toBe(false)
+    previous.hiddenFeatures = []
+    previous.bindings.mute.additionalKeys = [shiftV]
+    expect(normalizeSettings(previous).bindings).toEqual(previous.bindings)
+    previous.bindings.cycleSubtitleBackground.enabled = true
+    expect(normalizeSettings(previous).bindings.cycleSubtitleBackground.enabled).toBe(false)
+    expect(normalizeSettings(previous).bindings.mute).toEqual(previous.bindings.mute)
+  })
+
+  it('upgrades a preview backup without changing deliberately reversed keys in new backups', () => {
+    const backup = createSettingsBackup(DEFAULT_SETTINGS, { extensionVersion: '0.7.6' })
+    const previous = preview(36)
+    expect(parseSettingsBackup(JSON.stringify({ ...backup, settings: previous }))).toMatchObject({
+      ok: true, value: { settingsVersion: 36, settings: DEFAULT_SETTINGS },
+    })
+    const current = { ...previous, version: SHORTCUT_SETTINGS_VERSION }
+    expect(parseSettingsBackup(JSON.stringify({ ...backup, settings: current }))).toMatchObject({
+      ok: true, value: { settings: current },
+    })
+  })
+
+  it('keeps dual subtitles through a background-only v34 edit followed by a v33 write', async () => {
+    const current = structuredClone(DEFAULT_SETTINGS)
+    current.secondarySubtitleLanguage = 'ja'
+    current.secondarySubtitlesEnabled = true
+    current.secondarySubtitleAppearance.position = 'below'
+    current.bindings.toggleSecondarySubtitles.enabled = true
+    await saveSettings(current)
+
+    const primary = { ...structuredClone(DEFAULT_SETTINGS), version: 34, subtitleBackground: 37 }
+    primary.pip.subtitleBackground = 72
+    Reflect.deleteProperty(primary.bindings, 'toggleSecondarySubtitles')
+    for (const key of ['secondarySubtitleLanguage', 'secondarySubtitlesEnabled', 'secondarySubtitleAppearance']) {
+      Reflect.deleteProperty(primary, key)
+    }
+    await setSync({ [SETTINGS_STORAGE_KEY]: primary, shortcutSettingsCompatibilityV34: primary })
+    const expected = { ...current, subtitleBackground: 37, pip: primary.pip }
+    expect(await getSettings()).toEqual(expected)
+    const previous = { ...v33Settings(), theme: 'dark', pip: { ...primary.pip, subtitleBackground: 'dark' } }
+    await setSync({ [SETTINGS_STORAGE_KEY]: previous, shortcutSettingsCompatibilityV33: previous, shortcutLegacyPipPresetSelected: 'dark' })
+    expect(await getSettings()).toEqual({ ...expected, theme: 'dark' })
+  })
+
+  it('preserves the position from v35 when a v34 client changes the other settings', async () => {
+    await saveSettings(DEFAULT_SETTINGS)
+    const stored = await new Promise<Record<string, ShortcutSettings>>(resolve => chrome.storage.sync.get(null, resolve))
+    const v35 = stored.shortcutSettingsCompatibilityV35
+    // A real v35 write drops projection metadata it doesn't recognize.
+    Reflect.deleteProperty(v35, 'projectedByV36')
+    v35.secondarySubtitleAppearance.position = 'below'
+    await setSync({ [SETTINGS_STORAGE_KEY]: v35, shortcutSettingsCompatibilityV35: v35 })
+    const v34 = stored.shortcutSettingsCompatibilityV34
+    await setSync({ [SETTINGS_STORAGE_KEY]: { ...v34, theme: 'dark' } })
+    expect(await getSettings()).toMatchObject({ theme: 'dark', secondarySubtitleAppearance: { position: 'below' } })
+  })
+
+  it('keeps the selected position when a v34 client updates the shared subtitle appearance', async () => {
+    const appearance = { position: 'below' as const, sizePercent: 80, backgroundOpacityPercent: 0 }
+    await saveSettings({ ...DEFAULT_SETTINGS, secondarySubtitleAppearance: appearance })
+    const oldWrite = { ...DEFAULT_SETTINGS, version: 34, secondarySubtitleAppearance: { sizePercent: 110, backgroundOpacityPercent: 35 } }
+    await setSync({ [SETTINGS_STORAGE_KEY]: oldWrite, shortcutSettingsCompatibilityV34: oldWrite })
+    expect((await getSettings()).secondarySubtitleAppearance).toEqual({ position: 'below', sizePercent: 110, backgroundOpacityPercent: 35 })
+  })
+
+  it('enables Shift+B on upgrade from v33 unless it is already in use', () => {
     const bindings = { ...DEFAULT_SETTINGS.bindings }
     Reflect.deleteProperty(bindings, 'toggleSecondarySubtitles')
     bindings.mute = { enabled: true, key: DEFAULT_SETTINGS.bindings.toggleSecondarySubtitles.key }
@@ -41,6 +181,52 @@ describe('upgrading existing subtitle keys', () => {
     })
     expect(normalizeSettings({ ...raw, bindings: { ...bindings, mute: { ...bindings.mute, enabled: false } } })
       .bindings.toggleSecondarySubtitles.enabled).toBe(true)
+  })
+
+  it.each([34, 35, 36, 37, 38])('rechecks the disabled Shift+B default on upgrade from v%i only once', async version => {
+    const previous = { ...structuredClone(DEFAULT_SETTINGS), version, secondarySubtitleLanguage: 'ja' }
+    previous.bindings.toggleSecondarySubtitles.enabled = false
+    previous.bindings.mute = { enabled: false, key: shiftB }
+    await setSync({ [SETTINGS_STORAGE_KEY]: previous })
+    await initializeSettingsCompatibility()
+    const upgraded = await getSettings()
+    expect(upgraded.bindings.toggleSecondarySubtitles).toEqual({ enabled: true, key: shiftB })
+    expect(upgraded.secondarySubtitlesEnabled).toBe(false)
+    expect(upgraded.secondarySubtitleLanguage).toBe('ja')
+    upgraded.bindings.toggleSecondarySubtitles.enabled = false
+    await saveSettings(upgraded)
+    expect(await getSettings()).toEqual(upgraded)
+    expect(chrome.permissions.request).not.toHaveBeenCalled()
+  })
+
+  it('preserves Shift+B conflicts, hidden features and custom bindings in v38 profiles and backups', () => {
+    const previous: ShortcutSettings = { ...structuredClone(DEFAULT_SETTINGS), version: 38 }
+    previous.bindings.toggleSecondarySubtitles.enabled = false
+    previous.bindings.cycleSubtitleBackground.enabled = false
+    const backup = createSettingsBackup(DEFAULT_SETTINGS, { extensionVersion: '0.7.6' })
+    const check = (enabled: boolean) => {
+      const expected = { ...previous.bindings, toggleSecondarySubtitles: { ...previous.bindings.toggleSecondarySubtitles, enabled } }
+      expect(normalizeSettings(previous).bindings).toEqual(expected)
+      expect(parseSettingsBackup(JSON.stringify({ ...backup, settings: previous }))).toMatchObject({
+        ok: true, value: { settings: { bindings: expected } },
+      })
+    }
+    previous.bindings.mute.additionalKeys = [shiftB]
+    check(false)
+    delete previous.bindings.mute.additionalKeys
+    previous.bindings.cycleSubtitleBackground = { enabled: true, key: shiftB }
+    check(false)
+    previous.bindings.cycleSubtitleBackground = { enabled: false, key: shiftV }
+    check(true)
+    previous.hiddenFeatures = ['general:toggleSecondarySubtitles']
+    check(false)
+    previous.hiddenFeatures = []
+    previous.bindings.toggleSecondarySubtitles.additionalKeys = [shiftV]
+    check(false)
+    previous.bindings.toggleSecondarySubtitles = { enabled: false, key: null }
+    check(false)
+    previous.bindings.toggleSecondarySubtitles = { enabled: false, key: shiftV }
+    check(false)
   })
 
   it('enables the new Previous episode default when Firefox upgrades or imports legacy PiP settings', async () => {
@@ -75,7 +261,7 @@ describe('upgrading existing subtitle keys', () => {
     const imported = parseSettingsBackup(JSON.stringify({ ...legacy.backup, settings: raw }))
     expect(imported).toMatchObject({ ok: true, value: { settings } })
     raw.bindings.mute.enabled = false
-    expect(normalizeSettings(raw).bindings[action].enabled).toBe(true)
+    expect(normalizeSettings(raw).bindings[action].enabled).toBe(DEFAULT_SETTINGS.bindings[action].enabled)
   })
 
   it.each(addedActions)('does not let %s take an enabled subtitle key during upgrade or import', async action => {
@@ -99,7 +285,7 @@ describe('upgrading existing subtitle keys', () => {
     raw.subtitleNavigation.enabled = false
     expect(normalizeSettings(raw).bindings[action].enabled).toBe(false)
     raw.subtitleNavigation.bindings.previous.enabled = false
-    expect(normalizeSettings(raw).bindings[action].enabled).toBe(true)
+    expect(normalizeSettings(raw).bindings[action].enabled).toBe(DEFAULT_SETTINGS.bindings[action].enabled)
   })
 
   it('also reserves enabled keys in the former subtitlePractice field', () => {
@@ -255,6 +441,83 @@ describe('settings shared with older clients', () => {
     })
   })
 
+  it.each([33, 34])('keeps shortcuts deleted by v%i out of subsequent sync writes', async version => {
+    const current = structuredClone(DEFAULT_SETTINGS)
+    current.secondarySubtitleAppearance.position = 'below'
+    current.bindings.mute.additionalKeys = [{ ...current.bindings.mute.key, code: 'KeyZ', key: 'z' }]
+    await saveSettings(current)
+
+    const oldWrite = { ...structuredClone(DEFAULT_SETTINGS), version }
+    Reflect.deleteProperty(oldWrite.secondarySubtitleAppearance, 'position')
+    if (version === 33) {
+      Reflect.deleteProperty(oldWrite.bindings, 'toggleSecondarySubtitles')
+      for (const field of ['secondarySubtitleAppearance', 'secondarySubtitleLanguage', 'secondarySubtitlesEnabled']) Reflect.deleteProperty(oldWrite, field)
+    }
+    await setSync({ [SETTINGS_STORAGE_KEY]: oldWrite, [`shortcutSettingsCompatibilityV${version}`]: oldWrite })
+    const recovered = await getSettings()
+    expect(recovered.bindings.mute).toEqual(DEFAULT_SETTINGS.bindings.mute)
+    expect(recovered.secondarySubtitleAppearance.position).toBe('below')
+
+    await updateSettings(settings => ({ ...settings, theme: 'dark' }))
+    const stored = await new Promise<Record<string, unknown>>(resolve => chrome.storage.sync.get(null, resolve))
+    for (const key of [SETTINGS_STORAGE_KEY, SETTINGS_COMPATIBILITY_KEY, 'shortcutSettingsCompatibilityV34']) {
+      expect(stored[key]).toHaveProperty('bindings.mute', DEFAULT_SETTINGS.bindings.mute)
+    }
+  })
+
+  it('keeps the latest v34 language and appearance through a later v33 write and reset', async () => {
+    const current = { ...DEFAULT_SETTINGS, secondarySubtitlesEnabled: true, secondarySubtitleLanguage: 'en',
+      secondarySubtitleAppearance: { position: 'below' as const, sizePercent: 100, backgroundOpacityPercent: 0 } }
+    await saveSettings(current)
+    const v34 = { ...current, version: 34, secondarySubtitleLanguage: 'ja',
+      secondarySubtitleAppearance: { sizePercent: 85, backgroundOpacityPercent: 20 } }
+    await setSync({ [SETTINGS_STORAGE_KEY]: v34, shortcutSettingsCompatibilityV34: v34 })
+
+    const v33 = { ...DEFAULT_SETTINGS, version: 33, theme: 'dark' }
+    for (const field of ['secondarySubtitlesEnabled', 'secondarySubtitleLanguage', 'secondarySubtitleAppearance']) Reflect.deleteProperty(v33, field)
+    await setSync({ [SETTINGS_STORAGE_KEY]: v33 })
+    const expected = { theme: 'dark', secondarySubtitlesEnabled: true, secondarySubtitleLanguage: 'ja',
+      secondarySubtitleAppearance: { ...v34.secondarySubtitleAppearance, position: 'below' } }
+    expect(await getSettings()).toMatchObject(expected)
+    expect(await updateSettings(settings => ({ ...settings, locale: 'ko' }))).toMatchObject(expected)
+
+    await saveSettings(DEFAULT_SETTINGS)
+    await setSync({ [SETTINGS_STORAGE_KEY]: v33 })
+    expect(await getSettings()).toEqual({ ...DEFAULT_SETTINGS, theme: 'dark' })
+  })
+
+  it('seeds the shared v34 record from an independent v35 snapshot before trusting it', async () => {
+    const settings = { ...DEFAULT_SETTINGS, version: 35, secondarySubtitleLanguage: 'ja' }
+    const stale = { ...settings, version: 34, secondarySubtitleLanguage: 'en' }
+    await setSync({ [SETTINGS_STORAGE_KEY]: legacy.settings, shortcutSettingsCompatibilityV35: settings,
+      shortcutSettingsCompatibilityV34: stale })
+    expect((await getSettings()).secondarySubtitleLanguage).toBe('ja')
+    await initializeSettingsCompatibility()
+    expect((await getSettings()).secondarySubtitleLanguage).toBe('ja')
+    expect(chrome.storage.sync.set).toHaveBeenLastCalledWith(expect.objectContaining({
+      shortcutSettingsCompatibilityV35: expect.objectContaining({ version: 35, sharesV34Snapshot: true }),
+      shortcutSettingsCompatibilityV34: expect.objectContaining({ version: 34, secondarySubtitleLanguage: 'ja' }),
+    }), expect.any(Function))
+  })
+
+  it('keeps dual subtitles hidden while applying checklist and theme changes from v33', async () => {
+    const current = structuredClone(DEFAULT_SETTINGS)
+    current.bindings.toggleSecondarySubtitles.enabled = false
+    current.hiddenFeatures = ['general:toggleSecondarySubtitles', 'audioFavorites']
+    await saveSettings(current)
+    const bindings = structuredClone(DEFAULT_SETTINGS.bindings)
+    Reflect.deleteProperty(bindings, 'toggleSecondarySubtitles')
+    const oldWrite: Record<string, unknown> = { ...current, version: 33, theme: 'dark', bindings, hiddenFeatures: ['subtitleFavorites'] }
+    delete oldWrite.secondarySubtitlesEnabled
+    delete oldWrite.secondarySubtitleLanguage
+    delete oldWrite.secondarySubtitleAppearance
+    await setSync({ [SETTINGS_STORAGE_KEY]: oldWrite })
+    const restored = await getSettings()
+    expect(restored.hiddenFeatures.toSorted()).toEqual(['general:toggleSecondarySubtitles', 'subtitleFavorites'])
+    expect(restored.bindings.toggleSecondarySubtitles.enabled).toBe(false)
+    expect(restored.theme).toBe('dark')
+  })
+
   it('keeps both Previous episode keys active when a legacy Firefox client syncs its PiP key', async () => {
     const browser = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 Firefox/128.0')
     try {
@@ -388,14 +651,16 @@ describe('settings shared with older clients', () => {
       expect(await getSettings()).toEqual(before)
       if (storage === 'extension') {
         expect(chrome.storage.sync.set).toHaveBeenCalledExactlyOnceWith(
-          { [SETTINGS_COMPATIBILITY_KEY]: before }, expect.any(Function),
+          { [SETTINGS_COMPATIBILITY_KEY]: { ...before, sharesV35Snapshot: true },
+            shortcutSettingsCompatibilityV35: expect.objectContaining({ version: 35, sharesV34Snapshot: true }),
+            shortcutSettingsCompatibilityV34: expect.objectContaining({ version: 34 }) }, expect.any(Function),
         )
         vi.mocked(chrome.storage.sync.set).mockClear()
         await initializeSettingsCompatibility()
         expect(chrome.storage.sync.set).not.toHaveBeenCalled()
       } else {
         expect(JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY)!)).toEqual(raw)
-        expect(JSON.parse(localStorage.getItem(SETTINGS_COMPATIBILITY_KEY)!)).toEqual(before)
+        expect(JSON.parse(localStorage.getItem(SETTINGS_COMPATIBILITY_KEY)!)).toEqual({ ...before, sharesV35Snapshot: true })
       }
     } finally {
       if (storage === 'preview') {
@@ -411,7 +676,9 @@ describe('settings shared with older clients', () => {
     await initializeSettingsCompatibility()
     expect(await getSettings()).toEqual(DEFAULT_SETTINGS)
     expect(chrome.storage.sync.set).toHaveBeenLastCalledWith(
-      { [SETTINGS_COMPATIBILITY_KEY]: DEFAULT_SETTINGS }, expect.any(Function),
+      { [SETTINGS_COMPATIBILITY_KEY]: { ...DEFAULT_SETTINGS, sharesV35Snapshot: true },
+        shortcutSettingsCompatibilityV35: expect.objectContaining({ version: 35, sharesV34Snapshot: true }),
+        shortcutSettingsCompatibilityV34: expect.objectContaining({ version: 34 }) }, expect.any(Function),
     )
   })
 

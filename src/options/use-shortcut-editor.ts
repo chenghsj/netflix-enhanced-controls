@@ -166,14 +166,14 @@ export function useShortcutEditor({
         ? DEFAULT_SETTINGS.subtitleNavigation.bindings[target.action] : DEFAULT_SETTINGS.bindings[target.action]
       requestEnabled(target, binding.enabled, binding.key, 'reset')
     },
-    edit: (target: ShortcutTarget, returnFocus?: HTMLButtonElement, { enable = false } = {}) => {
+    edit: (target: ShortcutTarget, returnFocus?: HTMLButtonElement) => {
       const { key, additionalKeys = [] } = bindingFor(target)
       const speed = target.group === 'general' ? getPreferredSpeed(settings, target.action) : undefined
       recorderReturnFocus.current = returnFocus ?? null
       setEditing({
         kind: 'record',
         recorder: { ...target, initialKey: key, draft: key, additionalKeys,
-          initialAdditionalKeys: additionalKeys, intent: enable ? { kind: 'enable', reason: 'enable' } : { kind: 'preserve-enabled' },
+          initialAdditionalKeys: additionalKeys, intent: { kind: 'preserve-enabled' },
           snapshot: captureShortcutEdit(settings, speed !== undefined && target.group === 'general'
             ? { kind: 'preferredSpeed', action: target.action as 'setPreferredSpeed' | `preferred-speed:${string}` }
             : { kind: 'binding', target }),

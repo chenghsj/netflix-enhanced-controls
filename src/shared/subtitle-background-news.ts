@@ -7,53 +7,53 @@ import type { Locale, ShortcutSettings } from './shortcut-types'
 const copy = {
   en: {
     title: 'Custom subtitle backgrounds',
-    active: 'Press {key} to change background opacity. Customize the levels and their order.',
-    setup: 'In Subtitles, set a shortcut and choose which background opacity levels to cycle through.',
+    active: 'Press {key} to change the primary subtitle background opacity.',
+    setup: 'In Subtitles, set a shortcut for background opacity.',
   },
   'zh-TW': {
     title: '自訂字幕背景',
-    active: '按 {key} 切換字幕背景深淺，也能自訂不透明度和切換順序。',
-    setup: '到「字幕」設定快捷鍵，自訂背景的不透明度和切換順序。',
+    active: '按 {key} 切換主字幕背景深淺。',
+    setup: '可自訂主字幕背景深淺與快捷鍵。',
   },
   'zh-CN': {
     title: '自定义字幕背景',
-    active: '按 {key} 切换字幕背景深浅，也能自定义不透明度和切换顺序。',
-    setup: '在“字幕”中设置快捷键，自定义背景的不透明度和切换顺序。',
+    active: '按 {key} 切换主字幕背景深浅。',
+    setup: '可自定义主字幕背景深浅和快捷键。',
   },
   ja: {
     title: '字幕の背景をカスタマイズ',
-    active: '{key} で字幕の背景の濃さを切り替えます。不透明度と順番も変更できます。',
-    setup: '「字幕」でショートカットを設定し、背景の不透明度と切り替える順番を選べます。',
+    active: '{key} で主字幕の背景の濃さを切り替えます。',
+    setup: '主字幕の背景の濃さとショートカットを設定できます。',
   },
   ko: {
     title: '자막 배경 맞춤 설정',
-    active: '{key} 키로 자막 배경의 불투명도를 바꾸세요. 값과 전환 순서도 설정할 수 있습니다.',
-    setup: '자막 설정에서 단축키를 지정하고 배경 불투명도 값과 전환 순서를 선택하세요.',
+    active: '{key}로 기본 자막의 배경 불투명도를 바꾸세요.',
+    setup: '기본 자막의 배경 불투명도와 단축키를 설정하세요.',
   },
   es: {
     title: 'Personaliza el fondo de los subtítulos',
-    active: 'Pulsa {key} para cambiar la opacidad del fondo. Elige los niveles y su orden.',
-    setup: 'En Subtítulos, asigna un atajo y elige los niveles de opacidad del fondo y su orden.',
+    active: 'Pulsa {key} para cambiar la opacidad del fondo de los subtítulos principales.',
+    setup: 'Configura la opacidad del fondo y su atajo.',
   },
   'pt-BR': {
     title: 'Personalize o fundo das legendas',
-    active: 'Pressione {key} para mudar a opacidade do fundo. Escolha os níveis e a ordem.',
-    setup: 'Em Legendas, defina um atalho e escolha os níveis de opacidade do fundo e a ordem de alternância.',
+    active: 'Pressione {key} para mudar a opacidade do fundo da legenda principal.',
+    setup: 'Ajuste a opacidade do fundo e defina um atalho.',
   },
   fr: {
     title: 'Personnalisez le fond des sous-titres',
-    active: 'Appuyez sur {key} pour changer l’opacité du fond. Réglez les niveaux et leur ordre.',
-    setup: 'Dans Sous-titres, définissez un raccourci et choisissez les niveaux d’opacité du fond et leur ordre.',
+    active: 'Appuyez sur {key} pour changer l’opacité du fond des sous-titres principaux.',
+    setup: 'Réglez l’opacité du fond et choisissez un raccourci.',
   },
   de: {
     title: 'Untertitelhintergrund anpassen',
-    active: 'Mit {key} änderst du die Deckkraft des Hintergrunds. Stufen und Reihenfolge sind anpassbar.',
-    setup: 'Lege unter „Untertitel“ ein Tastenkürzel, die Deckkraftstufen des Hintergrunds und ihre Reihenfolge fest.',
+    active: 'Mit {key} änderst du die Deckkraft des Hintergrunds der Hauptuntertitel.',
+    setup: 'Stelle die Deckkraft des Hintergrunds und das Tastenkürzel ein.',
   },
   id: {
     title: 'Sesuaikan latar subtitel',
-    active: 'Tekan {key} untuk mengubah opasitas latar. Atur tingkat dan urutannya.',
-    setup: 'Di Subtitel, atur pintasan dan pilih tingkat opasitas latar beserta urutannya.',
+    active: 'Tekan {key} untuk mengubah opasitas latar subtitel utama.',
+    setup: 'Atur opasitas latar dan pintasannya.',
   },
 } satisfies Record<Locale, { title: string; active: string; setup: string }>
 

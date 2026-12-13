@@ -13,20 +13,23 @@ import { getPopupFavoriteSections, type PopupFavoriteSection } from '@/popup/pop
 import { PopupFavoritesSection } from '@/popup/popup-favorites-section'
 import { PopupSeekPairRow } from '@/popup/popup-seek-pair-row'
 import { PopupShortcutGroup } from '@/popup/popup-shortcut-group'
+import { PopupSecondarySubtitles } from '@/popup/secondary-subtitles-select'
 import { EDITABLE_SETTINGS_FIELDS, findEditableSettingsFields, type EditableSettingsSection } from '@/shared/editable-settings-search'
-import { isFeatureHidden } from '@/shared/feature-management'
+import { isFeatureHidden, SECONDARY_SUBTITLE_TARGET } from '@/shared/feature-management'
 import { createShortcutCatalog } from '@/shared/shortcut-catalog'
 import { FEATURE_MANAGEMENT_COPY } from '@/shared/feature-management-copy'
 import { getPopupShortcutCategories, matchesPopupShortcut, type PopupShortcutRow } from '@/popup/shortcut-catalog'
 import { SUBTITLE_NAVIGATION_POPUP_COPY } from '@/popup/subtitle-navigation-copy'
 import { cn } from '@/lib/utils'
 import { getCopy } from '@/shared/i18n'
+import { SECONDARY_SUBTITLES_COPY } from '@/shared/secondary-subtitles-copy'
 import { OPTIONS_LAYOUT_COPY, OPTIONS_SECTION_COPY, SETTINGS_SEARCH_COPY, type OptionsPage, type ShortcutCategory } from '@/shared/options-navigation'
 import { getShortcutAvailability, getSubtitleNavigationAvailability } from '@/shared/shortcut-routing'
 import { getShortcutLabels, SEEK_PAIR_COPY, SEEK_SECTION_COPY } from '@/shared/seek-shortcuts'
 import type { Locale } from '@/shared/shortcut-types'
 import { SPEED_SHORTCUT_COPY } from '@/shared/speed-shortcut-copy'
 import { useSearchShortcut } from '@/shared/use-search-shortcut'
+import { useSecondarySubtitleActivation } from '@/shared/use-subtitle-activation'
 import type { useShortcutSettingsForm } from '@/shared/use-shortcut-settings-form'
 
 export type PopupCategory = ShortcutCategory | 'general' | 'automation'
@@ -36,6 +39,7 @@ const popupRowClassName = 'flex min-h-10 items-center justify-between gap-3 bord
 type PopupShortcutsPanelProps = Pick<ReturnType<typeof useShortcutSettingsForm>, 'settings' | 'updateSettings'> & {
   locale: Locale
   supportsSubtitlePreservingPip: boolean
+  playbackTabId?: number
   category: PopupCategory
   onCategoryChange: (category: PopupCategory) => void
   query: string
@@ -70,13 +74,14 @@ export function PopupShortcutsPanel({ loadState, retryLoad, onQueryChange, ...pr
   </section>
 }
 
-function PopupShortcutResults({ settings, updateSettings, locale, supportsSubtitlePreservingPip,
+function PopupShortcutResults({ settings, updateSettings, locale, supportsSubtitlePreservingPip, playbackTabId,
   category, onCategoryChange, query, onOpenSettingsPage }: Omit<PopupShortcutsPanelProps, 'onQueryChange'>) {
   const copy = getCopy(locale)
   const browserCopy = OPTIONS_LAYOUT_COPY[locale]
   const searchCopy = SETTINGS_SEARCH_COPY[locale]
   const popupCopy = POPUP_COPY[locale]
   const subtitleCopy = SUBTITLE_NAVIGATION_POPUP_COPY[locale]
+  const secondaryActivation = useSecondarySubtitleActivation({ settings, updateSettings, locale })
   const labels = getShortcutLabels(settings, locale)
   const catalog = createShortcutCatalog(settings)
   const nestedGroups = [
@@ -87,7 +92,7 @@ function PopupShortcutResults({ settings, updateSettings, locale, supportsSubtit
   const groups = nestedGroups.map(group => ({ ...group, actions: new Set(catalog.groups[group.id].actions) }))
   const nestedActions = new Set(groups.flatMap(group => [...group.actions]))
   const isNestedRow = (row: PopupShortcutRow) => row.target.group === 'general' && nestedActions.has(row.target.action)
-  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set())
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set([SECONDARY_SUBTITLE_TARGET.action]))
   const categories = getPopupShortcutCategories(settings, locale)
   const settingsPages = [
     { value: 'general', label: copy.quickSettings },
@@ -143,24 +148,33 @@ function PopupShortcutResults({ settings, updateSettings, locale, supportsSubtit
     const overridingAction = target.group === 'subtitleNavigation'
       ? getSubtitleNavigationAvailability(settings, target.action, supportsSubtitlePreservingPip).overridingAction : undefined
     const inactive = !settings.enabled || !row.enabled || !supported || (target.group === 'subtitleNavigation' && !settings.subtitleNavigation.enabled)
-    const nested = isNestedRow(row) || Boolean(row.parentId)
+    const dualSubtitles = target.action === SECONDARY_SUBTITLE_TARGET.action
+    const nested = dualSubtitles || isNestedRow(row) || Boolean(row.parentId)
+    const disabledLabel = dualSubtitles ? popupCopy.shortcutDisabled : copy.disabledStatus
     const value = <span className="flex max-w-[48%] shrink-0 flex-wrap items-center justify-end gap-1">
         {row.displayValue !== undefined ? <>
           <span className={cn('font-normal tabular-nums', inactive && 'text-muted-foreground')}>{row.displayValue}</span>
-          {!row.enabled && <Badge variant="secondary" className="rounded-[var(--ui-key-radius)]">{copy.disabledStatus}</Badge>}
+          {!row.enabled && <Badge variant="secondary" className="rounded-[var(--ui-key-radius)]">{disabledLabel}</Badge>}
         </> : !supported ? <Badge variant="secondary" className="rounded-[var(--ui-key-radius)]" title={copy.pictureInPictureUnsupported}>{copy.diagnosticsUnsupportedValue}</Badge>
-          : !row.enabled ? <Badge variant="secondary" className="rounded-[var(--ui-key-radius)]">{copy.disabledStatus}</Badge>
+          : !row.enabled ? <Badge variant="secondary" className="rounded-[var(--ui-key-radius)]">{disabledLabel}</Badge>
             : <KeyBindingKbd binding={row.key} additionalKeys={row.additionalKeys} emptyLabel={copy.unassignedShortcut} className="flex-wrap justify-end" />}
         {overridingAction && <Badge variant="secondary" className="rounded-[var(--ui-key-radius)] whitespace-normal text-right" aria-label={subtitleCopy.overriddenBy.replace('{action}', labels[overridingAction])}>{subtitleCopy.overridden}</Badge>}
       </span>
+    const shortcut = <div key={row.id} className={cn(popupRowClassName, nested && 'ps-8')}>
+      <span className={cn('min-w-0 text-sm leading-relaxed', nested ? 'font-normal' : 'app-popup-primary-label', inactive && 'text-muted-foreground')}>
+        {dualSubtitles ? SECONDARY_SUBTITLES_COPY[locale].shortcutLabel : row.label}
+      </span>
+      {value}
+    </div>
+    if (dualSubtitles) return <PopupSecondarySubtitles key={row.id} {...groupDisclosure(row.id)}
+      settings={settings} activation={secondaryActivation} locale={locale} tabId={playbackTabId}>
+      {shortcut}
+    </PopupSecondarySubtitles>
     if (children.length) return <PopupShortcutGroup key={row.id} label={row.label} value={value}
       labelClassName={inactive ? 'text-muted-foreground' : undefined} {...groupDisclosure(row.id)}>
       {children.map(child => renderRow(child))}
     </PopupShortcutGroup>
-    return <div key={row.id} className={cn(popupRowClassName, nested && 'ps-8')}>
-      <span className={cn('min-w-0 text-sm leading-relaxed', nested ? 'font-normal' : 'app-popup-primary-label', inactive && 'text-muted-foreground')}>{row.label}</span>
-      {value}
-    </div>
+    return shortcut
   }
 
   const renderSeekPairs = (rows: PopupShortcutRow[]) => {
@@ -185,12 +199,17 @@ function PopupShortcutResults({ settings, updateSettings, locale, supportsSubtit
 
   const renderSubtitleSection = (rows: PopupShortcutRow[], label: string, navigation: boolean, favorite?: PopupFavoriteSection) => {
     if (!rows.length && !favorite) return null
+    const dualSubtitles = rows.find(row => row.id === SECONDARY_SUBTITLE_TARGET.action)
     return <section aria-label={label} className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-2 pt-2">
         <h3 className="app-popup-section-title font-heading text-sm">{label}</h3>
         {navigation && !settings.subtitleNavigation.enabled && <Badge variant="secondary" className="rounded-[var(--ui-key-radius)]">{copy.disabledStatus}</Badge>}
       </div>
-      <div>{rows.map(row => renderRow(row))}{favorite && renderFavorites(favorite)}</div>
+      <div>
+        {rows.filter(row => !row.parentId && row !== dualSubtitles).map(row => renderRow(row))}
+        {favorite && renderFavorites(favorite)}
+        {dualSubtitles && renderRow(dualSubtitles)}
+      </div>
     </section>
   }
 

@@ -10,7 +10,7 @@ Customize Netflix playback shortcuts, navigate subtitles, and watch in Picture-i
 
 This is an unofficial extension, not affiliated with, endorsed by, or sponsored by Netflix.
 
-[Install](#install) · [Quick start](#quick-start) · [Shortcuts](#default-shortcuts) · [Settings](#settings-and-customization) · [Picture-in-Picture](#picture-in-picture) · [Backups](#backup-sync-and-reset) · [Troubleshooting](#troubleshooting)
+[Install](#install) · [Quick start](#quick-start) · [Shortcuts](#default-shortcuts) · [Settings](#settings-and-customization) · [Dual subtitles](#dual-subtitles) · [Picture-in-Picture](#picture-in-picture) · [Backups](#backup-sync-and-reset) · [Troubleshooting](#troubleshooting)
 
 ## Preview
 
@@ -42,7 +42,7 @@ This README describes the current source. Store packages and stable releases may
 3. Close the popup, click the video to focus playback, and try `Space` to play/pause or `Left` / `Right` to seek.
 4. Choose **Open settings** from a shortcut category to edit its keys and preferences in Options. Most switches save immediately; editor dialogs apply changes when you select **Save**.
 
-Ordinary shortcuts and `2x` hold speed are enabled by default. Subtitle navigation, automatic skipping, automatic next episode, and hiding the pause overlay are opt-in.
+Ordinary shortcuts and `2x` hold speed are enabled by default. Dual subtitles, subtitle navigation, automatic skipping, automatic next episode, and hiding the pause overlay are opt-in.
 
 ## Features
 
@@ -87,9 +87,9 @@ The 23 built-in actions below follow the current Options categories. All playbac
 | Action | Default key | Behavior |
 | --- | --- | --- |
 | Toggle subtitles | `C` | Turn native Netflix subtitles off/on, restoring the last available track. |
-| Dual subtitles | `Shift + V` | Show or hide the configured secondary subtitle. |
+| Toggle dual subtitles | `Shift + B` | Show or hide the saved secondary subtitle. Enabled by default unless another shortcut uses the key. |
 | Cycle subtitle size | `Shift + C` | Cycle 80% → 100% → 125%; starts at 100%, so the first press selects 125%. |
-| Cycle subtitle background | `Shift + B` | 0% → 55% → 80%. Regular playback and PiP remember their selections separately. |
+| Cycle subtitle background | `Shift + V` | 0% → 55% → 80%. Regular playback and PiP remember their selections separately. |
 | Next subtitle language | `Shift + X` | Select the next available subtitle/favorite; wrap at the end. |
 | Previous subtitle language | `Shift + Z` | Select the previous available subtitle/favorite; wrap at the start. |
 
@@ -200,9 +200,20 @@ Timings load on demand for the current episode and selected subtitle track. Whil
 
 ## Dual Subtitles
 
-In **Options → Subtitles**, expand **Dual subtitles** and click the pencil in the nested row to open **Secondary subtitle**. Choose a language, set the size to **50–300%** of the primary subtitle size, and adjust the black background from **0%** (transparent) to **100%** (solid). Select **Save** to apply the settings.
+To see two languages, turn on subtitles in Netflix. Open **Subtitles** in the toolbar popup or Options, then turn on **Dual subtitles** below **Favorite subtitles**. If you haven’t set a language, choose one from the list and allow subtitle access if prompted. If you decline, the language is saved and dual subtitles stay off.
 
-Turn on dual subtitles using the switch in the main row. Allow Netflix subtitle website access if prompted. Select your primary subtitle in Netflix. The extension displays both languages when the title offers the selected secondary language. While watching, press **Shift + V** to show or hide the secondary subtitle. Edit the shortcut in the main row. The toolbar popup also lets you change the language or turn dual subtitles off.
+Dual subtitles start **off** with no language selected. The secondary subtitle defaults to **above** the primary subtitle, **100%** of its size and **0%** background opacity.
+
+| Action | Result |
+| --- | --- |
+| Turn off **Dual subtitles** or press `Shift + B` while they’re on | Hide the second language and keep all preferences. |
+| Choose **Off** in the language list | Clear the language and turn off dual subtitles. Keep the appearance and shortcut. |
+| Edit with the pencil in Options | Change the language, position, size (50–300%) and background opacity (0–100%). Select **Save** to apply without turning the feature on. |
+| Edit in the popup | Changes save immediately. During playback the list shows the title’s available tracks. |
+
+The **Dual subtitle shortcut** switch controls `Shift + B` independently. Before you choose a language, pressing it displays a reminder. `Shift + V` changes the primary subtitle background. The secondary background has its own opacity setting.
+
+Both languages come from Netflix. Choose a different track from the primary one. Matched lines appear and disappear with the primary subtitle. Multiple lines keep their own pacing, and unmatched lines use their original timing.
 
 ## Picture-in-Picture
 
@@ -226,8 +237,9 @@ Settings use your browser's sync storage. Cross-device sync depends on the brows
 
 Reset controls have different scopes:
 
-- **Restore defaults** in Backup and restore resets all settings after confirmation, including custom shortcuts, favorite tracks, hidden features, language, theme and interface style. Export a backup first if you want to retain your preferences.
-- **Reset general shortcuts** restores all ordinary shortcut keys and enabled states, removes custom seek/preferred-speed/subtitle-size entries, and restores the subtitle size and background cycles. Subtitle-navigation keys and other preferences are retained.
+- **Restore defaults** in Backup and restore resets all settings after confirmation, including custom shortcuts, dual subtitles, favorite tracks, hidden features, language, theme and interface style. Export a backup first if you want to retain your preferences.
+- **Reset general shortcuts** restores all ordinary shortcut keys and enabled states, removes custom seek/preferred-speed/subtitle-size entries, and restores the subtitle size and background cycles. It also turns off dual subtitles, clears the secondary language and restores the default appearance. Favorite languages and subtitle-navigation keys are retained. If an enabled subtitle-navigation shortcut uses `Shift + B` or `Shift + V`, the corresponding general shortcut stays disabled.
+- **Dual subtitle rows** have separate reset buttons. The preferences row turns off dual subtitles, clears the language and restores the appearance. The shortcut row restores the default key and enabled state without changing these preferences.
 - **Reset subtitle navigation** restores its four rows while retaining its master switch. Default keys already owned by enabled ordinary shortcuts stay disabled.
 - Individual settings have narrower resets, such as only the seek interval, speed range/step, or hold-speed settings. Read the reset description before confirming.
 
@@ -237,7 +249,7 @@ The interface follows supported browser UI languages automatically, or you can c
 
 ## Browser Support and Limitations
 
-- Supports Chrome 111+, Edge 111+, and Firefox Desktop 128+. The extension's subtitle-preserving Picture-in-Picture feature requires Chrome or Edge 116+; it is disabled on Firefox.
+- Supports Chrome 111+, Edge 111+, and Firefox Desktop 142+. The extension's subtitle-preserving Picture-in-Picture feature requires Chrome or Edge 116+; it is disabled on Firefox.
 - Shortcuts work on Netflix watch pages or pages with a visible player, and are skipped while typing in editable fields.
 - Fullscreen is available only on the Netflix page. Skip intro requires a visible Netflix skip button.
 - Seeking, subtitle switching, and subtitle navigation depend on undocumented Netflix player interfaces and may need updates when Netflix changes them.
@@ -245,10 +257,10 @@ The interface follows supported browser UI languages automatically, or you can c
 ## Permissions
 
 - **Netflix website access:** run playback shortcuts and read the selected subtitle track.
-- **Optional `https://*.nflxvideo.net/*` access:** download subtitle documents for navigation and dual subtitles. Access is requested when you enable subtitle navigation or choose a secondary language; no content scripts run on this CDN host.
+- **Optional `https://*.nflxvideo.net/*` access:** download subtitle documents for navigation and dual subtitles. Access is requested when you enable subtitle navigation or dual subtitles. No content scripts run on this CDN host.
 - **Storage, scripting, and active tab:** save settings, execute playback actions, check compatibility, and restore playback focus. The popup reloads Netflix only when you select the recovery action.
 
-Turning subtitle navigation off does not revoke website access already granted. See the [permission details](docs/user-guide.md#permissions) and [troubleshooting guide](docs/troubleshooting.md#subtitle-website-access).
+Turning off dual subtitles or subtitle navigation leaves granted website access in place. See the [permission details](docs/user-guide.md#permissions) and [troubleshooting guide](docs/troubleshooting.md#subtitle-website-access).
 
 ## Privacy
 
@@ -260,6 +272,7 @@ Read the full [privacy policy](PRIVACY.md).
 
 - **Keys do nothing:** confirm the global and individual action switches are on, close the popup, and focus the video. Editable fields keep their normal typing behavior. Check the popup for the currently assigned key.
 - **Extension is inactive or still checking:** use **Reload Netflix** when offered. If Netflix is still loading, the popup automatically rechecks compatibility; wait for the player to become ready.
+- **No secondary subtitle** — Check that Netflix subtitles are on and the title offers a different language. See [dual subtitle troubleshooting](docs/troubleshooting.md#dual-subtitles).
 - **Subtitle navigation cannot load:** select a Netflix subtitle track and turn subtitle navigation off and on to retry website access. In Firefox, also check the extension's **Permissions and Data** page.
 - **A favorite track is skipped:** the current title must offer it. If no favorite matches, the selection stays unchanged; clear the list to cycle all available tracks.
 - **PiP is unavailable:** use Chrome/Edge 116+ and open an actual playback video. The extension's PiP feature is disabled in Firefox.

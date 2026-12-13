@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { registerFeatureAnnouncements as register } from '@/background/feature-announcements'
-import { subtitleBackgroundAnnouncement, subtitleNavigationAnnouncement } from '@/shared/feature-announcements'
+import { dualSubtitlesAnnouncement, subtitleBackgroundAnnouncement, subtitleNavigationAnnouncement } from '@/shared/feature-announcements'
 import { createFeatureAnnouncement } from '@/shared/feature-announcement'
 import { DEFAULT_SETTINGS } from '@/shared/shortcut-settings'
 import { saveSettings } from '@/shared/storage'
@@ -241,16 +241,20 @@ describe('feature announcement lifecycle', () => {
   })
 
   it.each([
-    ['install', undefined, false],
-    ['update', '0.7.5', true],
-    ['update', '0.7.1', true],
-    ['update', '0.7.6', false],
-  ] as const)('gates the background shortcut announcement on %s from %s', async (reason, previousVersion, eligible) => {
-    vi.mocked(chrome.runtime.getManifest).mockReturnValue({ version: '0.7.6' } as chrome.runtime.Manifest)
+    ['install', undefined, '0.8.0', false],
+    ['update', '0.7.5', '0.7.6', false],
+    ['update', '0.7.5', '0.8.0', true],
+    ['update', '0.7.6', '0.8.0', true],
+    ['update', '0.7.1', '0.8.1', true],
+    ['update', '0.8.0', '0.8.0', false],
+    ['update', '0.8.0', '0.8.1', false],
+  ] as const)('gates both v0.8.0 subtitle announcements on %s from %s to %s', async (reason, previousVersion, version, eligible) => {
+    vi.mocked(chrome.runtime.getManifest).mockReturnValue({ version } as chrome.runtime.Manifest)
     registerFeatureAnnouncements()
     installed(reason, previousVersion)
     await vi.waitFor(() => expect(vi.mocked(chrome.action.setBadgeText).mock.calls.length).toBeGreaterThanOrEqual(2))
     expect(await subtitleBackgroundAnnouncement.getState()).toEqual({ pending: eligible, unread: eligible })
+    expect(await dualSubtitlesAnnouncement.getState()).toEqual({ pending: eligible, unread: eligible })
     expect(chrome.action.setBadgeText).toHaveBeenLastCalledWith({ text: eligible ? 'NEW' : '' })
     expect(chrome.tabs.create).not.toHaveBeenCalled()
     expect(chrome.runtime.openOptionsPage).not.toHaveBeenCalled()

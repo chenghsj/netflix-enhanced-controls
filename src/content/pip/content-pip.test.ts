@@ -51,7 +51,7 @@ describe('content PiP shortcuts', () => {
       }
       const press = () => {
         for (const type of ['keydown', 'keyup']) {
-          doc.body.dispatchEvent(new KeyboardEvent(type, { code: 'KeyB', key: 'B', shiftKey: true, bubbles: true, cancelable: true }))
+          doc.body.dispatchEvent(new KeyboardEvent(type, { code: 'KeyV', key: 'V', shiftKey: true, bubbles: true, cancelable: true }))
         }
       }
       for (let index = 0; index < 2; index++) {
@@ -132,7 +132,7 @@ describe('content PiP shortcuts', () => {
       const doc = pipWindow.document
       await vi.waitFor(() => expect(doc.querySelector('input[data-pip-subtitle-background="55"]')).toBeChecked())
       const press = () => doc.body.dispatchEvent(new KeyboardEvent('keydown', {
-        code: 'KeyB', key: 'B', shiftKey: true, bubbles: true, cancelable: true,
+        code: 'KeyV', key: 'V', shiftKey: true, bubbles: true, cancelable: true,
       }))
       press()
       const custom = doc.querySelector('input[data-pip-subtitle-background="38"]')!

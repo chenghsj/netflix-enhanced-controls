@@ -54,7 +54,8 @@ Frame feedback shows only the directional frame icon. Audio-language feedback us
 | Rewind | `←` | Rewind by the same interval as Forward. |
 | Toggle subtitles | `C` | Turn native Netflix subtitles off/on, restoring the last available track. |
 | Cycle subtitle size | `Shift + C` | Cycle 80% → 100% → 125%; starts at 100%, so the first press selects 125%. |
-| Cycle subtitle background | `Shift + B` | 0% → 55% → 80%. Regular playback and PiP remember their selections separately. |
+| Toggle dual subtitles | `Shift + B` | Show or hide the saved [secondary subtitle](#dual-subtitles). Enabled by default unless another shortcut uses the key. |
+| Cycle subtitle background | `Shift + V` | 0% → 55% → 80%. Regular playback and PiP remember their selections separately. |
 | Next subtitle language | `Shift + X` | Select the next available subtitle/favorite; wrap at the end. |
 | Previous subtitle language | `Shift + Z` | Select the previous available subtitle/favorite; wrap at the start. |
 | Volume up | `↑` | Increase volume by 5 percentage points. |
@@ -73,7 +74,7 @@ Press `C` to turn Netflix's native subtitles off or on. The extension restores t
 
 Press `Shift + C` to cycle subtitle size through 80%, 100%, and 125%. The default is 100%, so the first press selects 125%. In **Options → Shortcuts → Subtitles**, select the pencil on **Cycle subtitle size** to edit this cycle and its shortcut. Choose whole percentages from 50% to 300%; a cycle needs 2–6 different sizes. Previously saved longer cycles are preserved and can still be edited or shortened; adding sizes stops at six. Drag the handles to arrange the cycle order, or focus a handle and use ArrowUp / ArrowDown. Drag a size label left or right to change its percentage. Saving and reopening preserves the order, and playback cycles in that order. If the current size is not in the cycle, the next press starts at its first entry. The percentages scale the video’s original subtitles: 150% means 1.5× the original size. The actual size depends on the video and player dimensions. The dialog records the key alongside the sizes. Regular playback and PiP save their current size separately. 100% restores Netflix’s original subtitle size. This scales rendered captions locally without changing Netflix account preferences.
 
-Press `Shift + B` to cycle the subtitle background. Regular playback starts with Netflix’s original background and PiP starts at 55% opacity. In **Options → Shortcuts → Subtitles**, select the pencil beside **Cycle subtitle background**. Enter two to six distinct whole percentages from 0 to 100. Use **Add background** to add a value. Drag the handles or use the up and down arrows to reorder them. For a two-way toggle, keep 0% for no added background and 100% for solid black. Save the cycle and keys together. The row reset restores the three backgrounds and their order while preserving the keys and enabled state.
+Press `Shift + V` to cycle the subtitle background. Regular playback starts with Netflix’s original background and PiP starts at 55% opacity. In **Options → Shortcuts → Subtitles**, select the pencil beside **Cycle subtitle background**. Enter two to six distinct whole percentages from 0 to 100. Use **Add background** to add a value. Drag the handles or use the up and down arrows to reorder them. For a two-way toggle, keep 0% for no added background and 100% for solid black. Save the cycle and keys together. The row reset restores the three backgrounds and their order while preserving the keys and enabled state.
 
 In the PiP subtitle menu, **Font size** and **Subtitle background** use the percentages and order saved for the two shortcuts. Changes appear even while the menu is open. If you remove the active value, PiP keeps it visible and selected until you choose another value. Your regular playback settings stay unchanged.
 
@@ -90,6 +91,40 @@ The configured Play / Pause shortcut has two behaviors when hold speed is enable
 
 - Tap the key to play or pause.
 - Hold it for roughly 250 ms to temporarily switch to the configured hold speed. The default hold speed is `2x`.
+
+## Dual subtitles
+
+1. Turn on a primary subtitle in the Netflix player. Choose a title that offers a second subtitle language.
+2. Open **Subtitles** in the toolbar popup or Options. Turn on the switch beside **Dual subtitles**, below **Favorite subtitles**. The switch works even when the group is collapsed.
+3. If you haven’t chosen a language, the switch opens a searchable list. Search by name or code, such as `Japanese` or `ja`, and choose a different language from the primary track. Allow website access if prompted. Closing the list without choosing leaves your settings unchanged.
+
+With a saved language, the switch toggles the second track directly. The popup and Options share the same setting. During playback, the popup lists tracks for that title. You can also choose a preferred language before opening a video. If the title has no matching track, the extension keeps the preference for later.
+
+### Display and keyboard controls
+
+| Control | Default | What it changes |
+| --- | --- | --- |
+| Dual subtitles | Off | Show or hide the secondary track. Turning it off keeps your language. |
+| Secondary subtitle language | Off | Choose **Off** to clear the language and stop displaying the second track. This keeps your appearance and shortcut settings. |
+| Position | Above primary subtitles | Place the second track above or below the Netflix subtitle. |
+| Size | 100% | Scale the secondary text from 50% to 300% of the primary text size. |
+| Background | 0% | Set the secondary background from transparent to solid black (100%). |
+| Dual subtitle shortcut | `Shift + B`, enabled if available | Toggle the saved language during playback. With no language selected, the shortcut shows a reminder. |
+
+Changes in the popup save immediately. In Options, the pencil on the **Secondary subtitle** row opens all four fields. **Cancel** discards edits. **Save** applies them without requesting access or turning on the feature. The separate shortcut row controls whether the key works. Disabling the shortcut leaves subtitle visibility unchanged.
+
+`Shift + V` cycles the primary subtitle background. The secondary background keeps the opacity you chose. When the extension can match lines in the two tracks, it follows the visible primary subtitle. If a primary line spans several secondary lines, the intermediate changes and pauses keep their timing. Unmatched lines use their original times.
+
+### Resetting dual subtitles
+
+| In Options | Result after confirmation |
+| --- | --- |
+| Reset on the **Secondary subtitle** row | Turn off dual subtitles, clear the language and restore the default position, size and background. Keep the shortcut. |
+| Reset on the **Dual subtitle shortcut** row | Restore `Shift + B` and its default enabled state. Resolve any key conflict before applying. Keep the language, appearance and visibility. |
+| **Reset** above the general shortcut table | Reset both rows and all other general shortcuts. Keep favorites, sentence shortcuts and the current primary subtitle appearance. If an enabled sentence shortcut already uses `Shift + B` or `Shift + V`, the corresponding general shortcut stays disabled. |
+| **Backup and restore → Restore defaults** | Reset the entire extension, including both subtitle rows, favorite tracks and sentence shortcuts. Export a backup first if you want to keep your settings. |
+
+See [dual subtitle troubleshooting](troubleshooting.md#dual-subtitles) if the second line is missing or the shortcut shows a reminder.
 
 ## Subtitle Navigation
 
@@ -114,13 +149,13 @@ The popup opens directly on shortcut reference. Select **Subtitles** in its cate
 
 Options contains all preferences: language, interface style, brightness, playback automation, subtitle navigation, and playback-speed settings. Use its sidebar to select a settings page or shortcut category.
 
-**Backup and restore → Export settings** saves a single file that works in v0.7.5 and v0.7.6. Version 0.7.5 imports the settings it supports and normally shows a custom PiP background as Translucent. If that preset would exceed the sync storage limit, it shows None below 40% and Dark from 40% up. Keep the original file to restore your exact opacity, background cycle and shortcut in v0.7.6. Exporting again from v0.7.5 saves only the settings that version supports.
+**Backup and restore → Export settings** saves a single file that works in v0.7.5 and v0.8.0. Version 0.7.5 imports the settings it supports and normally shows a custom PiP background as Translucent. If that preset would exceed the sync storage limit, it shows None below 40% and Dark from 40% up. Keep the original file to restore your exact opacity, background cycle, shortcut and dual subtitle settings in v0.8.0. Exporting again from v0.7.5 saves only the settings that version supports.
 
-When syncing between versions, v0.7.5 shows custom PiP opacity below 40% as None and higher values as Dark, except for 55% (Translucent). Changing the theme there preserves the exact opacity in v0.7.6. Choosing Translucent there sets the synced opacity to 55%.
+When syncing between versions, v0.7.5 shows custom PiP opacity below 40% as None and higher values as Dark, except for 55% (Translucent). Changing the theme there preserves the exact opacity in v0.8.0. Choosing Translucent there sets the synced opacity to 55%.
 
-For offline changes, update the device where you change the PiP background to v0.7.6. If you switch away and back to the same preset while offline, the updated device syncs your final choice even when the intermediate changes never arrive.
+For offline changes, update the device where you change the PiP background to v0.8.0. If you switch away and back to the same preset while offline, the updated device syncs your final choice even when the intermediate changes never arrive.
 
-In **Backup and restore → Restore defaults**, confirm to restore all settings to their defaults. This also removes custom shortcuts and favorite subtitle/audio languages, restores hidden features, and resets language, theme and interface style. Export a backup first if you want to keep your current settings. Cancelling leaves settings unchanged.
+In **Backup and restore → Restore defaults**, confirm to restore all settings to their defaults. This removes custom shortcuts and favorite subtitle and audio languages, restores hidden features, resets dual subtitles and restores the default language, theme and interface style. Export a backup first if you want to keep your current settings. Cancelling leaves settings unchanged.
 
 The **Report an issue** icon in the popup footer and Options header opens GitHub's issue form chooser. Sign in to GitHub, then choose **Bug report** or **Feature request**. Reports are public; remove private account information before submitting. For a bug, you can include compatibility diagnostics copied from the extension popup.
 
@@ -148,7 +183,7 @@ Both searches also share common function and language aliases. Try `resume` for 
 
 ## What’s new
 
-Open **What’s new** below **User guide** in Settings. Search by version, keyword or the shortcut shown in an update. **Open settings** takes you to the relevant control. **Full changelog** opens the release history on GitHub.
+Open **What’s new** below **User guide** in Settings. Search by version, keyword or the shortcut shown in an update. **Open settings** takes you to the relevant control. For dual subtitles it expands and highlights the group without activating it. If you hid the feature, the link focuses the feature manager instead. **Full changelog** opens the release history on GitHub.
 
 When you upgrade, major features can show a toolbar badge and a one-time introduction in the popup. Reading the introduction or opening What’s new clears that reminder. Other updates can show a badge in the sidebar alone. Fixes appear in the history without a reminder. A fresh installation starts with no unread updates.
 
@@ -219,23 +254,25 @@ The extension requests:
 
 | Permission | Why it is needed |
 | --- | --- |
-| `storage` | Save ordinary and subtitle navigation shortcuts, language, playback speed, seek, and hold-speed settings. |
+| `storage` | Save shortcuts, language, dual subtitle preferences, playback speed, seek and hold-speed settings. |
 | `scripting` | Execute Netflix player API operations and restore focus to the visible playback context after the popup closes. |
 | `activeTab` | Check the active Netflix tab, request local compatibility status, restore playback focus, and reload that tab when the user selects the recovery action. |
 | `*://*.netflix.com/*` | Run content scripts on Netflix pages and retrieve selected subtitles delivered from Netflix hosts. |
-| `https://*.nflxvideo.net/*` (optional) | Retrieve Netflix subtitle documents when subtitle navigation is requested. Access is requested when the user enables subtitle navigation. No content scripts run on this CDN host. |
+| `https://*.nflxvideo.net/*` (optional) | Retrieve Netflix subtitle documents for dual subtitles and subtitle navigation. No content scripts run on this delivery host. |
 
-Both builds require Netflix page access and declare `nflxvideo.net` as optional host access. Turning on the Subtitle navigation master requests these two hosts directly from that click, including Netflix access in case it was withheld. The browser only prompts when approval is needed. The feature remains off while awaiting approval and after a denial or request failure. Turning it off does not revoke website access used by the extension.
+Both builds require Netflix page access. Turning on subtitle navigation or dual subtitles requests access to Netflix pages and the optional subtitle delivery host. If you use the dual subtitle switch with no saved language, the request happens when you select a language. Choosing a preference directly in the popup or saving it with the pencil in Options does not request access.
 
-Firefox may leave declared website access disabled, including on temporary add-ons. If permissions are later revoked, uncached subtitle downloads return `CAPTION_PERMISSION_REQUIRED` before sending a CDN request. Turn the subtitle master off and on to request access again. Manual recovery is also available in the browser's extension permissions; in Firefox, open `about:addons` → this extension → **Permissions and Data**. Approve access and retry the shortcut.
+The browser prompts only when approval is needed. If you decline, the feature stays off and your selected language is saved. Use the switch to try again. Turning the feature off or resetting its settings leaves previously granted site access in place.
+
+For missing permissions, see [subtitle website access](troubleshooting.md#subtitle-website-access). In Firefox, you can review permissions under `about:addons` → Netflix Enhanced Controls → **Permissions and Data**.
 
 ## Privacy
 
 - No remote analytics or tracking code is included.
-- Subtitle navigation retrieves the selected subtitle document from Netflix delivery hosts. No analytics or third-party processing service receives subtitle data.
-- Shortcut, enabled state, language, theme, playback speed, seek, hold-speed, subtitle navigation, and PiP subtitle settings are stored with `chrome.storage.sync`.
+- Subtitle navigation and dual subtitles retrieve the selected tracks from Netflix delivery hosts. No analytics or third-party processing service receives subtitle data.
+- Shortcut, enabled state, language, theme, playback speed, seek, hold-speed, subtitle navigation, dual subtitle and PiP subtitle settings are stored with `chrome.storage.sync`.
 - A pending popup focus handoff is stored temporarily in `chrome.storage.session` for at most 30 seconds. It contains only tab/window identifiers, an opaque request identifier, and a deadline.
-- Subtitle documents are parsed locally; the navigation timing cache remains in content-script memory and is not saved to sync storage. Requests may include browser-managed cookies for the Netflix delivery host.
+- The extension parses subtitles locally and keeps the text and timing data in memory. Sync storage saves preferences only. Requests may include browser-managed cookies for the Netflix delivery host.
 - Content scripts only run on pages matching `*://*.netflix.com/*`.
 - The toolbar popup checks the active tab only after it is opened. It uses that tab to show page status, request locally generated compatibility diagnostics, restore keyboard focus to a still-visible playback context after dismissal, and reload the Netflix page only when the user selects the recovery action.
 - Compatibility diagnostics stay on the device. A report is written to the clipboard only when the user selects Copy diagnostics.

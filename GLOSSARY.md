@@ -4,6 +4,9 @@ Canonical product terms shared by the interface and project documentation. Playb
 
 ## Language
 
+**Dual subtitles**
+Display a second Netflix subtitle track alongside the primary track selected in the player. The secondary subtitle has its own language, position, size and background. The display switch and its keyboard shortcut can be enabled independently.
+
 **Subtitle navigation**:
 Optional keyboard actions for moving to the previous or next subtitle, replaying the current subtitle once, or toggling playback. The feature has its own master switch and requires the extension to be enabled.
 _Avoid_: Subtitle practice, subtitle exercise

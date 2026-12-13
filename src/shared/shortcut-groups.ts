@@ -5,7 +5,7 @@ export const DISPLAY_SHORTCUT_ACTIONS = ['fullscreen', 'pictureInPicture'] as co
 export const SHORTCUT_GROUPS = [
   { title: 'playback', actions: ['playPause', 'previousEpisode', 'nextEpisode', ...DISPLAY_SHORTCUT_ACTIONS] },
   { title: 'seeking', actions: ['previousFrame', 'nextFrame', 'skipIntro'] },
-  { title: 'subtitles', actions: ['toggleSubtitles', 'toggleSecondarySubtitles', 'cycleSubtitleSize', 'cycleSubtitleBackground', 'cycleSubtitleTrack', 'previousSubtitleTrack'] },
+  { title: 'subtitles', actions: ['toggleSubtitles', 'cycleSubtitleSize', 'cycleSubtitleBackground', 'cycleSubtitleTrack', 'previousSubtitleTrack', 'toggleSecondarySubtitles'] },
   { title: 'volume', actions: ['volumeUp', 'volumeDown', 'mute', 'previousAudioTrack', 'nextAudioTrack'] },
   { title: 'speed', actions: ['speedUp', 'speedDown', 'speedReset', 'setPreferredSpeed'] },
 ] as const satisfies readonly { title: string; actions: readonly ShortcutAction[] }[]

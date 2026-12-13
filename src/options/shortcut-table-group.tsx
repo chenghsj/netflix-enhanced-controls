@@ -24,8 +24,9 @@ export function ShortcutGroupToggle({ label, open, children = label, className, 
   </button>
 }
 
-export function ShortcutTableGroup({ label, title = label, open, onOpenChange, controls, children, columns = [45, 20, 15, 20], tableHeader, emptyState, collapsible = true }: {
+export function ShortcutTableGroup({ id, label, title = label, open, onOpenChange, controls, children, columns = [45, 20, 15, 20], tableHeader, emptyState, collapsible = true }: {
   label: string
+  id?: string
   title?: string
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -39,7 +40,8 @@ export function ShortcutTableGroup({ label, title = label, open, onOpenChange, c
   return <TableRow className="hover:bg-transparent has-aria-expanded:bg-transparent">
     <TableCell colSpan={4} className="p-0 whitespace-normal">
       <Collapsible open={open} onOpenChange={onOpenChange} asChild>
-        <div role="group" aria-label={label}>
+        <div role="group" aria-label={label} id={id} tabIndex={id ? -1 : undefined}
+          className={id ? 'focus:outline-2 focus:-outline-offset-2 focus:outline-ring [&:focus>.app-shortcut-group-header]:bg-accent' : undefined}>
           <div className={cn('app-shortcut-group-header flex flex-wrap items-center border-border transition-colors hover:bg-accent has-focus-visible:bg-accent has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-ring motion-reduce:transition-none', open && 'border-b')}>
             {collapsible ? <CollapsibleTrigger asChild>
               <ShortcutGroupToggle label={label} open={open} className="px-2 font-medium">{title}</ShortcutGroupToggle>

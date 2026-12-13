@@ -34,7 +34,7 @@ import { SHORTCUT_CONFLICT_COPY } from '@/options/shortcut-conflict-copy'
 import { ShortcutConflictSwitch } from '@/options/shortcut-conflict-switch'
 import { SUBTITLE_ACTIVATION_COPY } from '@/options/subtitle-activation-copy'
 import { SUBTITLE_NAVIGATION_POPUP_COPY } from '@/popup/subtitle-navigation-copy'
-import { useSubtitleActivation } from '@/shared/use-subtitle-activation'
+import { useSecondarySubtitleActivation, useSubtitleActivation } from '@/shared/use-subtitle-activation'
 import { useShortcutEditor } from '@/options/use-shortcut-editor'
 import { SubtitleAppearanceDialog } from '@/options/subtitle-appearance-dialog'
 import { SubtitleAppearanceShortcutRows } from '@/options/subtitle-appearance-shortcut-rows'
@@ -92,6 +92,7 @@ import {
 } from '@/components/app-ui/table'
 import { cn } from '@/lib/utils'
 import { getCopy } from '@/shared/i18n'
+import { SECONDARY_SUBTITLES_COPY } from '@/shared/secondary-subtitles-copy'
 import { createShortcutSearchIndex, matchesShortcutSearch } from '@/shared/shortcut-search'
 import { getOptionsPageFromHash, OPTIONS_PAGE_HASHES, OPTIONS_SECTION_COPY } from '@/shared/options-navigation'
 import { resolveLocalePreference } from '@/shared/browser-locale'
@@ -115,7 +116,7 @@ import { useShortcutSettingsForm } from '@/shared/use-shortcut-settings-form'
 import { EXTERNAL_LINKS, getExtensionRatingUrl } from '@/shared/external-links'
 import { useTheme } from '@/shared/use-theme'
 import { useUiStyle } from '@/shared/use-ui-style'
-import { SUBTITLE_OPTIONS_HASH, whatsNewAnnouncement } from '@/shared/feature-announcements'
+import { dualSubtitlesAnnouncement, SUBTITLE_OPTIONS_HASH, subtitleBackgroundAnnouncement } from '@/shared/feature-announcements'
 import { useFeatureAnnouncement } from '@/shared/use-feature-announcement'
 import { WhatsNewPage } from '@/options/whats-new-page'
 import { WHATS_NEW_COPY } from '@/options/whats-new-copy'
@@ -200,8 +201,9 @@ export function OptionsApp() {
   const subtitleActivationAnchor = useRef<HTMLDivElement>(null)
   const [activeShortcutCategory, setActiveShortcutCategory] = useState<OptionsPage>(() => getOptionsPageFromHash(window.location.hash))
   const [shortcutQuery, setShortcutQuery] = useState('')
-  const news = useFeatureAnnouncement(whatsNewAnnouncement,
-    loaded && activeShortcutCategory === 'whatsNew' && !shortcutQuery.trim())
+  const newsVisible = loaded && activeShortcutCategory === 'whatsNew' && !shortcutQuery.trim()
+  const dualNews = useFeatureAnnouncement(dualSubtitlesAnnouncement, newsVisible)
+  const backgroundNews = useFeatureAnnouncement(subtitleBackgroundAnnouncement, newsVisible)
   const [managingPage, setManagingPage] = useState<string | null>(null)
   const pendingShortcutFocus = useRef<string | null>(null)
   useLayoutEffect(() => {
@@ -212,7 +214,6 @@ export function OptionsApp() {
     row?.scrollIntoView({ block: 'center', inline: 'nearest' })
   })
   const holdSpeedSettingsId = useId()
-  const secondarySubtitlesSettingsId = useId()
   const [expandedShortcutGroups, setExpandedShortcutGroups] = useState(() =>
     new Set<OptionsShortcutGroupId>([...SEEK_GROUPS, 'holdSpeed', 'preferredSpeed', 'secondarySubtitles']))
   const setShortcutGroupOpen = (group: OptionsShortcutGroupId, open: boolean) => {
@@ -240,7 +241,9 @@ export function OptionsApp() {
       cancelFeaturePreview()
       setShortcutQuery('')
       setSubtitleGuideRequested(requested)
-      if (requested || window.location.hash === OPTIONS_PAGE_HASHES.subtitleBackground) {
+      const dualSubtitles = window.location.hash === OPTIONS_PAGE_HASHES.dualSubtitles
+      if (dualSubtitles) setShortcutGroupOpen('secondarySubtitles', true)
+      if (requested || dualSubtitles || window.location.hash === OPTIONS_PAGE_HASHES.subtitleBackground) {
         setSubtitleSectionRequest(current => current + 1)
       }
     }
@@ -250,10 +253,10 @@ export function OptionsApp() {
   useEffect(() => {
     if (!loaded) return
     const hash = window.location.hash
-    const target = hash === SUBTITLE_OPTIONS_HASH ? subtitleSection.current
-      : hash === OPTIONS_PAGE_HASHES.subtitleBackground
-        ? document.getElementById(shortcutRowId({ group: 'general', action: 'cycleSubtitleBackground' }))
-          ?? document.querySelector<HTMLButtonElement>('[data-feature-manager-trigger]') : null
+    const rowId = hash === OPTIONS_PAGE_HASHES.dualSubtitles ? 'dual-subtitles'
+      : hash === OPTIONS_PAGE_HASHES.subtitleBackground ? shortcutRowId({ group: 'general', action: 'cycleSubtitleBackground' }) : null
+    const target = rowId ? document.getElementById(rowId) ?? document.querySelector<HTMLButtonElement>('[data-feature-manager-trigger]')
+      : hash === SUBTITLE_OPTIONS_HASH ? subtitleSection.current : null
     target?.focus({ preventScroll: true })
     target?.scrollIntoView({ block: hash === SUBTITLE_OPTIONS_HASH ? 'start' : 'center' })
   }, [loaded, subtitleSectionRequest])
@@ -270,6 +273,7 @@ export function OptionsApp() {
     updateSettings(current => ({ ...current, holdSpeed: { ...current.holdSpeed, enabled } }))
   } }
   const subtitleActivation = useSubtitleActivation({ settings, updateSettings })
+  const secondaryActivation = useSecondarySubtitleActivation({ settings, updateSettings, locale: resolvedLocale })
   const { pending: subtitlePermissionPending, error: subtitlePermissionError } = subtitleActivation
   useEffect(() => subscribeSettings(next => {
     if (next.subtitleNavigation.enabled) setSubtitleGuideRequested(false)
@@ -329,10 +333,11 @@ export function OptionsApp() {
   const conflictDetails = ({ keys, actions, affectedTargets }: Pick<NonNullable<typeof conflict>, 'keys' | 'actions' | 'affectedTargets'>) => {
     const owners = affectedTargets.filter(target => actions.includes(target.action)).flatMap(target => {
       const pair = target.group === 'general' ? catalog.seekPairFor(target.action) : undefined
-      const group = pair ? 'seek'
+      const group = target.action === SECONDARY_SUBTITLE_TARGET.action ? 'secondarySubtitles'
+        : pair ? 'seek'
         : catalog.groups.percentage.actions.some(action => action === target.action) ? 'percentage'
         : catalog.groups.preferredSpeed.actions.some(action => action === target.action) ? 'preferredSpeed' : undefined
-      const page = group === 'preferredSpeed' ? 'speed' : group ? 'seeking'
+      const page = group === 'secondarySubtitles' ? 'subtitles' : group === 'preferredSpeed' ? 'speed' : group ? 'seeking'
         : target.group === 'subtitleNavigation' || settings.subtitleSizeShortcuts.some(shortcut => shortcut.id === target.action) ? 'subtitles'
         : SHORTCUT_GROUPS.find(({ actions }) => actions.some(action => action === target.action))?.title
       if (!page) return []
@@ -360,11 +365,11 @@ export function OptionsApp() {
     aria-label={featureCopy.show.replace('{action}', label)} onCheckedChange={checked => updateSettings(current => checked === true
       ? restoreFeatures(current, targets, browserCapabilities.supportsSubtitlePreservingPip)
       : hideFeatures(current, targets))} />
-  const conflictSwitch = (target: ShortcutTarget, disabled: boolean) => {
+  const conflictSwitch = (target: ShortcutTarget, disabled: boolean, label = actionLabels[target.action]) => {
     const binding = target.group === 'subtitleNavigation' ? settings.subtitleNavigation.bindings[target.action] : settings.bindings[target.action]
     const notice = conflict?.group === target.group && conflict.action === target.action && conflict.actions.length ? conflictDetails(conflict) : undefined
     return <ShortcutConflictSwitch checked={binding.enabled && (target.group === 'subtitleNavigation' || !disabled)} disabled={disabled}
-      label={`${actionLabels[target.action]} ${copy.status}`} conflict={notice} locale={resolvedLocale} copy={conflictCopy}
+      label={`${label} ${copy.status}`} conflict={notice} locale={resolvedLocale} copy={conflictCopy}
       onOpenChange={next => { if (!next) editor.dismissConflict() }}
       onCheckedChange={enabled => editor.setBindingEnabled(target, enabled)}
       onChangeKey={button => {
@@ -437,13 +442,14 @@ export function OptionsApp() {
       control: <FeatureCheckbox checked={!settings.hiddenFeatures.includes('holdSpeed')} disabled={holdSpeedForm.enableControlDisabled}
         aria-label={featureCopy.show.replace('{action}', copy.holdSpeed)} onCheckedChange={next => updateSettings(current => ({ ...current, holdSpeed: { ...current.holdSpeed, enabled: next === true },
           hiddenFeatures: next === true ? current.hiddenFeatures.filter(id => id !== 'holdSpeed') : [...new Set([...current.hiddenFeatures, 'holdSpeed'])] }))} /> }
-    const entries = actions.map(action => {
+    const entries = actions.flatMap<PageFeature>(action => {
       if (action === 'setPreferredSpeed') {
         return groupFeature('preferredSpeed', copy.preferredSpeed, catalog.groups.preferredSpeed.actions.map(action => generalFeature(action, category)))
       }
+      if (action === SECONDARY_SUBTITLE_TARGET.action) return []
       const feature = generalFeature(action, category)
+      if (action === 'cycleSubtitleSize') return [feature, ...settings.subtitleSizeShortcuts.map(shortcut => generalFeature(shortcut.id, category))]
       if (action === catalog.holdSpeed.parentAction) return { ...feature, children: [holdSpeedFeature] }
-      if (action === SECONDARY_SUBTITLE_TARGET.action) return { ...feature, matches: matchesSecondarySubtitles }
       return feature
     })
     if (category === 'seeking') entries.push(
@@ -456,8 +462,13 @@ export function OptionsApp() {
       control: <FeatureCheckbox checked={!settings.hiddenFeatures.includes(feature)} aria-label={featureCopy.show.replace('{action}', label)}
         onCheckedChange={next => updateSettings(current => setFavoritesFeatureEnabled(current, feature, next === true))} />,
     })
-    if (category === 'subtitles') entries.push(...settings.subtitleSizeShortcuts.map(shortcut => generalFeature(shortcut.id, category)),
-      favoritesFeature('subtitleFavorites', copy.subtitleFavorites.title))
+    if (category === 'subtitles') {
+      const label = SECONDARY_SUBTITLES_COPY[resolvedLocale].title
+      entries.push(favoritesFeature('subtitleFavorites', copy.subtitleFavorites.title), {
+        id: SECONDARY_SUBTITLE_TARGET.action, label, matches: matchesSecondarySubtitles,
+        visible: !isFeatureHidden(settings, SECONDARY_SUBTITLE_TARGET), control: featureCheckbox([SECONDARY_SUBTITLE_TARGET], label),
+      })
+    }
     if (category === 'volume') entries.push(favoritesFeature('audioFavorites', getAudioFavoritesCopy(resolvedLocale).title))
     return entries
   }
@@ -598,13 +609,7 @@ export function OptionsApp() {
                           <ShortcutTableHeader labels={copy} />
                           <TableBody>
                         {actions.map(action => {
-                          if (action === SECONDARY_SUBTITLE_TARGET.action) {
-                            if (!matchesSecondarySubtitles) return null
-                            return <SecondarySubtitlesSettings key={action} locale={resolvedLocale} settings={settings} updateSettings={updateSettings}
-                              groupId={secondarySubtitlesSettingsId} open={secondarySubtitlesExpanded} collapsible={!searchingShortcuts}
-                              onOpenChange={open => setShortcutGroupOpen('secondarySubtitles', open)}
-                              onEdit={button => editor.edit(SECONDARY_SUBTITLE_TARGET, button, { enable: !settings.bindings[action].enabled })} />
-                          }
+                          if (action === SECONDARY_SUBTITLE_TARGET.action) return null
                           if (action === 'setPreferredSpeed') return <PreferredSpeedShortcutSettings key={action} settings={settings} locale={resolvedLocale}
                             editor={editor} updateSettings={updateSettings} conflictSwitch={conflictSwitch} isVisible={id => matchesShortcut(id, 'speed')}
                             open={searchingShortcuts || expandedShortcutGroups.has('preferredSpeed')} collapsible={!searchingShortcuts}
@@ -713,6 +718,12 @@ export function OptionsApp() {
                               onChange={update => updateSettings(current => ({ ...current, subtitleFavorites: update(current.subtitleFavorites) }))} />
                           </TableCell>
                         </TableRow>}
+                        {title === 'subtitles' && matchesSecondarySubtitles && <SecondarySubtitlesSettings locale={resolvedLocale} settings={settings}
+                          activation={secondaryActivation} open={secondarySubtitlesExpanded} collapsible={!searchingShortcuts}
+                          updateSettings={updateSettings} conflictSwitch={conflictSwitch}
+                          onOpenChange={open => setShortcutGroupOpen('secondarySubtitles', open)}
+                          onEdit={button => editor.edit(SECONDARY_SUBTITLE_TARGET, button)}
+                          onResetBinding={() => editor.resetBinding(SECONDARY_SUBTITLE_TARGET)} />}
                         {title === 'seeking' && visibleSeekGroups.map(seekTitle => (
                           <ShortcutTableGroup key={seekTitle} label={shortcutGroupLabels[seekTitle]} collapsible={!searchingShortcuts}
                             open={searchingShortcuts || expandedShortcutGroups.has(seekTitle)} onOpenChange={open => setShortcutGroupOpen(seekTitle, open)}
@@ -812,7 +823,7 @@ export function OptionsApp() {
               /> },
     { id: 'help', label: HELP_UI_COPY[resolvedLocale].title, group: 'help', content: <HelpPage
       locale={resolvedLocale} query={shortcutQuery} /> },
-    { id: 'whatsNew', label: WHATS_NEW_COPY[resolvedLocale].title, group: 'help', unread: news.unread,
+    { id: 'whatsNew', label: WHATS_NEW_COPY[resolvedLocale].title, group: 'help', unread: dualNews.unread || backgroundNews.unread,
       content: <WhatsNewPage locale={resolvedLocale} settings={settings} query={shortcutQuery} /> },
   )
 

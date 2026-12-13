@@ -1,4 +1,4 @@
-Personnalisez votre expérience Netflix avec jusqu’à trois raccourcis clavier par action.
+Regardez Netflix avec des sous-titres bilingues dans deux des langues proposées pour chaque titre. Attribuez jusqu’à trois raccourcis clavier à chaque action.
 
 Raccourcis et lecture
 
@@ -8,6 +8,8 @@ Raccourcis et lecture
 
 Sous-titres et image dans l’image
 
+- Activez les sous-titres dans Netflix. Dans le menu de la barre d’outils, activez les sous-titres bilingues et choisissez une deuxième langue. Appuyez sur Shift + B pour afficher ou masquer les sous-titres secondaires.
+- Placez les sous-titres secondaires au-dessus ou au-dessous des sous-titres principaux. Réglez leur taille et l’opacité du fond dans le menu. Shift + V change le fond des sous-titres principaux.
 - Activez la navigation par sous-titres pour passer d’un sous-titre à l’autre, relire le sous-titre actuel ou utiliser un raccourci Lecture / Pause distinct. Sélectionnez une piste de sous-titres Netflix et autorisez l’accès au site de sous-titres.
 - Regardez Netflix en mode image dans l’image avec les sous-titres et les commandes de lecture dans Chrome et Edge à partir de la version 116.
 
@@ -22,6 +24,6 @@ Confidentialité
 
 L’extension fonctionne sans analyse, suivi ni service tiers de traitement. Les paramètres utilisent le stockage synchronisé du navigateur.
 
-La navigation par sous-titres est facultative. Elle récupère les sous-titres sur les serveurs de Netflix, les traite sur l’appareil et conserve leurs repères de temps en mémoire de façon temporaire.
+La navigation par sous-titres et les sous-titres bilingues sont facultatifs. Ces fonctions récupèrent les sous-titres sur les serveurs de Netflix et les traitent sur votre appareil. Le texte et les repères de temps sont conservés temporairement en mémoire.
 
 Extension développée de manière indépendante, sans affiliation, approbation ni parrainage de Netflix.

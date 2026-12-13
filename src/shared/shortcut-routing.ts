@@ -25,7 +25,9 @@ export const getShortcutAvailability = (
   _settings: ShortcutSettings,
   action: ShortcutAction,
   supportsSubtitlePreservingPip: boolean,
-) => ({ supported: isShortcutSupported(action, supportsSubtitlePreservingPip) })
+) => ({
+  supported: isShortcutSupported(action, supportsSubtitlePreservingPip),
+})
 
 // Support is reported separately from matching so an unsupported binding is
 // released without falling through to suppression of a remapped native key.

@@ -66,7 +66,8 @@ const savePipSettings = (patch: PipSettingsPatch) => saveSubtitleEdit(current =>
 
 async function toggleSecondarySubtitles(targetDoc: Document, video: HTMLVideoElement) {
   const watchPath = document.location.pathname
-  const active = () => settings.enabled && document.location.pathname === watchPath && findVideo(targetDoc) === video
+  const active = () => settings.enabled && document.location.pathname === watchPath &&
+    video.ownerDocument === targetDoc && targetDoc.defaultView?.closed !== true && findVideo(targetDoc) === video
   const locale = resolveLocalePreference(settings.locale)
   const copy = SECONDARY_SUBTITLES_COPY[locale]
   const appCopy = getCopy(locale)
@@ -106,15 +107,16 @@ const recordUserSeek = (request = createShortcutRequest()) => {
   recordPlaybackIntent('seek', request)
   pipManager?.recordUserSeek()
 }
-const secondarySubtitles = createSecondarySubtitles()
+const getPlaybackVideo = () => pipManager?.currentVideo ?? findVideo(document)
+const secondarySubtitles = createSecondarySubtitles(getPlaybackVideo)
 const subtitleNavigation = createSubtitleNavigation(() => settings, playbackSession, recordUserSeek)
 const autoSkip = createAutoSkip(document, () => {
   subtitleNavigation.cancel()
   recordUserSeek()
-}, () => pipManager?.currentVideo ?? findVideo(document))
+}, getPlaybackVideo)
 const autoNextEpisode = createAutoNextEpisode(document, () => {
   subtitleNavigation.cancel()
-}, () => pipManager?.currentVideo ?? findVideo(document))
+}, getPlaybackVideo)
 const commandController = createShortcutCommandController(
   () => settings,
   playbackSession,
@@ -136,7 +138,7 @@ const commandController = createShortcutCommandController(
       subtitleNavigation.cancel()
       recordUserSeek(request)
     },
-    onSecondarySubtitlesToggle: (targetDoc, video) => { void toggleSecondarySubtitles(targetDoc, video) },
+    onSecondarySubtitlesToggle: toggleSecondarySubtitles,
     onSubtitleAppearanceChanged: (patch, targetDoc) => {
       if (isPipDocument(targetDoc)) savePipSettings(patch)
       else saveSubtitleEdit(current => ({ ...current, ...patch }))
@@ -234,7 +236,7 @@ const routeKeydown = (
   if (!canHandlePlaybackShortcut(targetDoc)) return
 
   if (action === 'toggleSecondarySubtitles') {
-    if (isPipDocument(targetDoc) || !findVideo(targetDoc)) return
+    if (!findVideo(targetDoc)) return
     if (event.repeat || commandController.execute(action, targetDoc, request)) interceptShortcutEvent(event)
     return
   }
@@ -401,7 +403,7 @@ const applySettings = (nextSettings: ShortcutSettings) => {
   applySubtitleSize(document, primarySize)
   secondarySubtitles.updateLanguage(nextSettings.enabled && nextSettings.secondarySubtitlesEnabled
     ? nextSettings.secondarySubtitleLanguage : null)
-  secondarySubtitles.updateAppearance(nextSettings.secondarySubtitleAppearance, primarySize)
+  secondarySubtitles.updateAppearance(nextSettings.secondarySubtitleAppearance, primarySize, nextSettings.pip.subtitleSize)
   applySubtitleBackground(document, nextSettings.enabled ? nextSettings.subtitleBackground : 'none')
   applyPauseOverlayVisibility(document, nextSettings.enabled && nextSettings.hidePauseOverlay)
   pipManager?.updateSettings(nextSettings)
@@ -437,7 +439,7 @@ chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) =
         contentScriptReady: true,
         settingsLoaded,
         enabled: settings.enabled,
-        videoFound: findVideo(document) !== null,
+        videoFound: getPlaybackVideo() !== null,
         bridgeReady,
         playerApiFound: response.result?.playerApiFound === true,
         playerFound: response.result?.playerFound === true,
@@ -459,7 +461,7 @@ chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) =
         contentScriptReady: true,
         settingsLoaded,
         enabled: settings.enabled,
-        videoFound: findVideo(document) !== null,
+        videoFound: getPlaybackVideo() !== null,
         bridgeReady,
         playerApiFound: false,
         playerFound: false,

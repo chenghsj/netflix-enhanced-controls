@@ -1,4 +1,3 @@
-import { SECONDARY_SUBTITLES_COPY } from './secondary-subtitles-copy'
 import type { Copy } from './i18n'
 import { EXTENSION_NAME } from './extension-name'
 
@@ -46,7 +45,7 @@ export const FR_COPY: Copy = {
   resetDefaults: 'Rétablir les valeurs par défaut',
   resetDefaultsDesc: 'Rétablissez les paramètres par défaut et supprimez les raccourcis personnalisés et les langues favorites.',
   resetDefaultsDialogTitle: 'Rétablir tous les paramètres par défaut ?',
-  resetDefaultsDialogDesc: 'Les raccourcis, la lecture, les fonctions masquées, la langue, le thème et le style seront réinitialisés. Les sous-titres et les pistes audio favoris seront supprimés. Exportez une sauvegarde pour conserver vos paramètres actuels.',
+  resetDefaultsDialogDesc: 'Les raccourcis, la lecture, les sous-titres bilingues, les fonctions masquées, la langue, le thème et le style seront réinitialisés. Les sous-titres et les pistes audio favoris seront supprimés. Exportez une sauvegarde pour conserver vos paramètres actuels.',
   resetDefaultsSuccess: 'Tous les paramètres par défaut ont été rétablis.',
   resetDefaultsSaveError: 'Impossible de rétablir les valeurs par défaut. Réessayez. ({message})',
   resettingDefaults: 'Restauration…',
@@ -214,7 +213,7 @@ export const FR_COPY: Copy = {
     volumeDown: 'Baisser le volume',
     mute: 'Couper le son',
     toggleSubtitles: 'Afficher ou masquer les sous-titres',
-    toggleSecondarySubtitles: SECONDARY_SUBTITLES_COPY['fr'].title,
+    toggleSecondarySubtitles: 'Activer ou désactiver les sous-titres bilingues',
     cycleSubtitleTrack: 'Langue de sous-titres suivante',
     previousSubtitleTrack: 'Langue de sous-titres précédente',
     cycleSubtitleSize: 'Changer la taille des sous-titres',
@@ -275,7 +274,7 @@ export const DE_COPY: Copy = {
   resetDefaults: 'Standardeinstellungen wiederherstellen',
   resetDefaultsDesc: 'Stellen Sie die Standardeinstellungen wieder her und entfernen Sie benutzerdefinierte Tastenkürzel und bevorzugte Sprachen.',
   resetDefaultsDialogTitle: 'Alle Standardeinstellungen wiederherstellen?',
-  resetDefaultsDialogDesc: 'Tastenkürzel, Wiedergabe, ausgeblendete Funktionen, Sprache, Design und Oberflächenstil werden zurückgesetzt. Bevorzugte Untertitel und Tonspuren werden gelöscht. Exportieren Sie eine Sicherung, um Ihre aktuellen Einstellungen zu behalten.',
+  resetDefaultsDialogDesc: 'Tastenkürzel, Wiedergabe, zweisprachige Untertitel, ausgeblendete Funktionen, Sprache, Design und Oberflächenstil werden zurückgesetzt. Bevorzugte Untertitel und Tonspuren werden gelöscht. Exportieren Sie eine Sicherung, um Ihre aktuellen Einstellungen zu behalten.',
   resetDefaultsSuccess: 'Alle Standardeinstellungen wurden wiederhergestellt.',
   resetDefaultsSaveError: 'Standardeinstellungen konnten nicht wiederhergestellt werden. Versuchen Sie es erneut. ({message})',
   resettingDefaults: 'Wird wiederhergestellt…',
@@ -443,7 +442,7 @@ export const DE_COPY: Copy = {
     volumeDown: 'Leiser',
     mute: 'Stummschalten',
     toggleSubtitles: 'Untertitel ein- oder ausblenden',
-    toggleSecondarySubtitles: SECONDARY_SUBTITLES_COPY['de'].title,
+    toggleSecondarySubtitles: 'Zweisprachige Untertitel ein-/ausschalten',
     cycleSubtitleTrack: 'Nächste Untertitelsprache',
     previousSubtitleTrack: 'Vorherige Untertitelsprache',
     cycleSubtitleSize: 'Untertitelgröße wechseln',
@@ -504,7 +503,7 @@ export const ID_COPY: Copy = {
   resetDefaults: 'Pulihkan pengaturan bawaan',
   resetDefaultsDesc: 'Pulihkan semua pengaturan bawaan dan hapus pintasan khusus serta bahasa favorit.',
   resetDefaultsDialogTitle: 'Pulihkan semua pengaturan bawaan?',
-  resetDefaultsDialogDesc: 'Pintasan, pemutaran, fitur tersembunyi, bahasa, tema, dan gaya antarmuka akan diatur ulang. Subtitel dan trek audio favorit akan dihapus. Ekspor cadangan untuk menyimpan pengaturan saat ini.',
+  resetDefaultsDialogDesc: 'Pintasan, pemutaran, subtitel dwibahasa, fitur tersembunyi, bahasa, tema, dan gaya antarmuka akan diatur ulang. Subtitel dan trek audio favorit akan dihapus. Ekspor cadangan untuk menyimpan pengaturan saat ini.',
   resetDefaultsSuccess: 'Semua pengaturan bawaan telah dipulihkan.',
   resetDefaultsSaveError: 'Pengaturan bawaan tidak dapat dipulihkan. Coba lagi. ({message})',
   resettingDefaults: 'Memulihkan…',
@@ -672,7 +671,7 @@ export const ID_COPY: Copy = {
     volumeDown: 'Turunkan volume',
     mute: 'Bisukan',
     toggleSubtitles: 'Tampilkan atau sembunyikan subtitel',
-    toggleSecondarySubtitles: SECONDARY_SUBTITLES_COPY['id'].title,
+    toggleSecondarySubtitles: 'Aktifkan/nonaktifkan subtitel dwibahasa',
     cycleSubtitleTrack: 'Bahasa subtitel berikutnya',
     previousSubtitleTrack: 'Bahasa subtitel sebelumnya',
     cycleSubtitleSize: 'Ganti ukuran subtitel',

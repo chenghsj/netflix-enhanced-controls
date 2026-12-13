@@ -4,7 +4,7 @@ import { OptionsApp } from './options-app'
 import { PopupApp } from '@/popup/popup-app'
 import type { ShortcutSettings } from '@/shared/shortcut-types'
 import { DEFAULT_SETTINGS } from '@/shared/shortcut-settings'
-import { getSettings, saveSettings } from '@/shared/storage'
+import { getSettings, saveSettings, SETTINGS_STORAGE_KEY } from '@/shared/storage'
 import { resolvePlaybackShortcut } from '@/shared/shortcut-routing'
 
 const openChecklist = async (ui: Pick<typeof screen, 'findByRole'> = screen) => {
@@ -69,24 +69,27 @@ describe('page feature checklist', () => {
   })
 
   it('disables active dual subtitles on Apply and preserves their language and appearance', async () => {
-    const appearance = { sizePercent: 75, backgroundOpacityPercent: 50 }
+    const appearance = { position: 'below' as const, sizePercent: 75, backgroundOpacityPercent: 50 }
+    const settings = structuredClone(DEFAULT_SETTINGS)
+    settings.bindings.toggleSecondarySubtitles.enabled = true
     await saveSettings({
-      ...DEFAULT_SETTINGS, secondarySubtitlesEnabled: true, secondarySubtitleLanguage: 'ja',
+      ...settings, secondarySubtitlesEnabled: true, secondarySubtitleLanguage: 'ja',
       secondarySubtitleAppearance: appearance,
     })
     const options = within(render(<OptionsApp />).container)
     const popup = within(render(<PopupApp />).container)
-    await popup.findByRole('combobox', { name: 'Secondary subtitle' })
+    fireEvent.change(await popup.findByRole('searchbox'), { target: { value: 'Dual subtitles' } })
+    expect(await popup.findByRole('combobox', { name: 'Secondary subtitle' })).toHaveAccessibleDescription(/^Japanese\b/)
     fireEvent.click(await options.findByRole('button', { name: 'Subtitles' }))
 
     fireEvent.click(options.getAllByRole('button', { name: 'Manage page features' })[0])
     const checklist = await screen.findByRole('dialog', { name: 'Manage page features' })
     const checkbox = within(checklist).getByRole('checkbox', { name: 'Show Dual subtitles' })
     fireEvent.click(checkbox)
-    expect(options.queryByRole('button', { name: 'Edit Dual subtitles' })).toBeNull()
+    expect(options.queryByRole('button', { name: 'Edit Dual subtitle shortcut' })).toBeNull()
     expect((await getSettings()).secondarySubtitlesEnabled).toBe(true)
     fireEvent.click(checkbox)
-    expect(options.getByRole('switch', { name: 'Dual subtitles' })).toBeChecked()
+    expect(options.getByRole('switch', { name: 'Dual subtitle shortcut Enabled' })).toBeChecked()
     fireEvent.click(checkbox)
     apply(checklist)
 
@@ -271,6 +274,33 @@ describe('page feature checklist', () => {
     cancel(checklist)
     expect(screen.getByRole('button', { name: 'Edit Play / Pause' })).toBeVisible()
     expect(screen.getByRole('row', { name: 'Play / Pause hold speed' })).toBeVisible()
+  })
+
+  it('preserves the feature preview when sync compaction reorders hidden features', async () => {
+    const settings = structuredClone(DEFAULT_SETTINGS)
+    settings.bindings.toggleSecondarySubtitles.enabled = false
+    settings.hiddenFeatures = ['general:toggleSecondarySubtitles', 'audioFavorites']
+    await saveSettings(settings)
+    // Fill one full sync item so the next favorite forces the compact format.
+    const stored = vi.mocked(chrome.storage.sync.set).mock.calls.at(-1)![0] as Record<string, unknown>
+    const bytes = SETTINGS_STORAGE_KEY.length + new TextEncoder().encode(JSON.stringify(stored[SETTINGS_STORAGE_KEY])).byteLength
+    settings.bindings.mute.key.key += 'a'.repeat(8192 - bytes)
+    await saveSettings(settings)
+    expect((await getSettings()).hiddenFeatures).toEqual(settings.hiddenFeatures)
+
+    render(<OptionsApp />)
+    await openSeeking()
+    const checklist = await openChecklist()
+    fireEvent.click(frameCheckbox(checklist))
+    const subtitleFavorites = [{ language: 'en' }]
+    await act(async () => { await saveSettings({ ...settings, subtitleFavorites }) })
+    expect((await getSettings()).hiddenFeatures).toEqual([...settings.hiddenFeatures].reverse())
+    expect(within(checklist).getByRole('button', { name: 'Apply' })).toBeEnabled()
+    apply(checklist)
+    await waitFor(async () => expect(await getSettings()).toMatchObject({
+      subtitleFavorites, bindings: { previousFrame: { enabled: false } },
+      hiddenFeatures: expect.arrayContaining([...settings.hiddenFeatures, 'general:previousFrame']),
+    }))
   })
 
   it('blocks Apply after external feature edits while a visibility preview is open', async () => {
@@ -542,7 +572,7 @@ describe('page feature checklist', () => {
   it.each([
     ['Playback', ['Play / Pause', 'Play / Pause hold speed', 'Previous episode', 'Next episode', 'Fullscreen', 'Picture-in-Picture']],
     ['Seeking and navigation', ['Previous frame', 'Next frame', 'Skip intro', 'Forward / Rewind', 'Forward / Rewind 10 seconds', 'Forward / Rewind 20 seconds', 'Jump to position', '50%']],
-    ['Subtitles', ['Toggle subtitles', 'Dual subtitles', 'Cycle subtitle size', 'Cycle subtitle background', 'Next subtitle language', 'Previous subtitle language', 'Set size · 150%', 'Favorite subtitles']],
+    ['Subtitles', ['Toggle subtitles', 'Cycle subtitle size', 'Set size · 150%', 'Cycle subtitle background', 'Next subtitle language', 'Previous subtitle language', 'Favorite subtitles', 'Dual subtitles']],
     ['Volume and audio', ['Volume up', 'Volume down', 'Mute', 'Previous audio language', 'Next audio language', 'Favorite audio tracks']],
     ['Playback speed', ['Increase speed', 'Decrease speed', 'Preferred speed', 'Set preferred speed', 'Set preferred speed · 2×', 'Reset speed']],
   ] as const)('covers every shortcut-table feature in %s', async (page, labels) => {
@@ -554,8 +584,17 @@ describe('page feature checklist', () => {
     await saveSettings(settings)
     render(<OptionsApp />)
     fireEvent.click(await screen.findByRole('button', { name: page }))
+    if (page === 'Subtitles') {
+      const favorites = screen.getByRole('group', { name: 'Favorite subtitles' })
+      expect(favorites.closest('tr')?.nextElementSibling).toContainElement(screen.getByRole('group', { name: 'Dual subtitles' }))
+    }
     fireEvent.click(screen.getAllByRole('button', { name: 'Manage page features' })[0])
     const checklist = await screen.findByRole('dialog', { name: 'Manage page features' })
+    if (page === 'Subtitles') {
+      const boxes = within(checklist).getAllByRole('checkbox')
+      expect(boxes.at(-2)).toHaveAccessibleName('Show Favorite subtitles')
+      expect(boxes.at(-1)).toHaveAccessibleName('Show Dual subtitles')
+    }
     for (const label of labels) expect(within(checklist).getByRole('checkbox', { name: `Show ${label}` })).toBeInTheDocument()
     expect(within(checklist).getAllByRole('checkbox')).toHaveLength(labels.length)
     cancel(checklist)

@@ -34,6 +34,8 @@ Schema v29 adds `preferredSpeedShortcuts`, an empty list by default. Each entry 
 | Additional preferred speeds | 0.25–5x, in 0.05x increments | No entries |
 | Speed adjustment amount | 0.05–5x, in 0.05x increments | 0.25x |
 | Play / Pause hold speed | 0.25–5x, in 0.05x increments | 2x |
+| Secondary subtitle size | 50–300% of the primary subtitle size | 100% |
+| Secondary subtitle background opacity | 0–100% | 0% |
 
 Schema v32 unifies relative seek limits. Previously valid v31 and earlier custom intervals above 300 seconds migrate to 300 on load or backup import, retaining IDs, order, bindings and enabled states. Signed v22 shortcuts are paired before their interval is capped. Backups using schema v32 or newer reject out-of-range custom intervals. Percentage shortcuts retain the 0–100% range.
 
@@ -65,9 +67,11 @@ Use a disposable browser profile. Keep the same extension ID and storage across 
 
 `shortcutSettings` retains the functional settings object, its inline `uiStyle`, and the older `spaceHold` alias. Older clients may replace that object.
 
-When the v34 object with legacy aliases would exceed 8,192 bytes, the extension writes the v33 fields and aliases to `shortcutSettings` and the complete v34 settings to `shortcutSettingsCompatibilityV34` in the same call. The shared record keeps the same PiP preset that v33 sees in a full record. The v34 reader recovers the actual value, the regular background, the cycle and the new shortcut from the snapshot. Each record must fit its individual limit. Freeing enough space returns the shared record to v34 on the next save. Exported backups always contain all v34 fields.
+Each sync item must fit the 8,192-byte limit. If the full record with legacy aliases is too large, the extension writes the shared v33 fields and aliases to `shortcutSettings` and retains the full settings in `shortcutSettingsCompatibilityV36`. The compact record keeps the same PiP preset that v33 sees in a full record. Freeing enough space returns the shared record to the current schema on the next save. Exports include the complete settings in either case.
 
-`shortcutSettingsCompatibilityV34` retains a validated current-format snapshot under a synchronized key. During migration, the extension first checks `shortcutSettingsCompatibilityV33`, then the older `shortcutSettingsCompatibility` if no versioned snapshot exists. Each save updates the shared record and both versioned snapshots in one storage call. The v33 snapshot carries a `projectedByV34` tag for both full and compact saves. A v33 save replaces that snapshot and removes the tag. Startup seeds the v34 snapshot from complete supported settings without rewriting the shared record. When upgrading an older compatibility snapshot, startup first recovers the preferences it retained, so a legacy client's last write cannot erase newer settings during the schema upgrade. Reads of an older settings version recover fields it omitted, while honoring its shared fields and legacy aliases. Numeric subtitle sizes and unassigned keys also survive older clients that normalize unsupported values to defaults. Recovered new shortcuts yield to enabled keys assigned by an older client. Current-format records remain authoritative, including empty lists and resets. Each synchronized item is checked against the storage byte limit before saving.
+Each save refreshes the shared record and the versioned snapshots in one storage call. The v33 projection carries a `projectedByV34` tag. A v33 save replaces that snapshot and removes the tag. Newer projections also carry markers to distinguish them from edits by older clients. See [dual subtitle settings and backups](#dual-subtitle-settings-and-backups).
+
+On upgrade, the extension recovers preferences omitted by older clients while honoring their shared fields and legacy aliases. Numeric subtitle sizes and unassigned keys survive older clients that normalize unsupported values to defaults. Recovered new shortcuts yield to enabled keys assigned by an older client. Current-format records remain authoritative, including empty lists and resets.
 
 `shortcutUiStyle` stores the current client's synchronized appearance selection. `saveSettings` writes it together with the functional settings object. Older clients do not write this key.
 
@@ -109,7 +113,7 @@ See the [multiple-shortcut and media-control acceptance checklist](chrome-real-b
 
 Clients through v33 filter the background shortcut out of their feature list. Recovery preserves its hidden state and all its keys while accepting visibility changes to features the older client knows.
 
-The new `subtitleBackground` defaults to `none` for regular playback. The separate `pip.subtitleBackground` keeps its existing value. The shared `subtitleBackgroundCycle` contains two to six distinct integer opacity percentages from 0 to 100 in the chosen order. The default is `[0, 55, 80]`. Preset-only cycles migrate in place. Current values for regular playback and PiP can be numeric or use the compatible names `none` (0%), `translucent` (55%) and `dark` (80%). Upgrades and imports preserve enabled assignments that already use Shift + B, including additional keys, by disabling the new `cycleSubtitleBackground` binding when needed.
+The new `subtitleBackground` defaults to `none` for regular playback. The separate `pip.subtitleBackground` keeps its existing value. The shared `subtitleBackgroundCycle` contains two to six distinct integer opacity percentages from 0 to 100 in the chosen order. The default is `[0, 55, 80]`. Preset-only cycles migrate in place. Current values for regular playback and PiP can be numeric or use the compatible names `none` (0%), `translucent` (55%) and `dark` (80%). Upgrades and imports preserve enabled assignments that already use Shift + V, including additional keys, by disabling the new `cycleSubtitleBackground` binding when needed.
 
 For sync, a v34 save preserves numeric PiP opacity in the compatibility snapshot and, in a full record, in `pip.customBackgroundPercent`. The shared `pip.subtitleBackground` shows v33 the closer of None and Dark, rounding 40% to Dark. Exactly 55% uses Translucent. This makes a v33 selection of Translucent distinguishable from a theme-only edit even when sync delivers only the final write.
 
@@ -119,4 +123,22 @@ The [v0.7.5 sender patch](patches/v0.7.5-offline-pip.patch) applies to tag `v0.7
 
 For example, sync 72% to a patched v33 client, where it displays as Dark. Change the theme and sync. The v34 client should retain 72%. Disconnect the v33 client, select None, return to Dark, then reconnect. The v34 client should now use Dark (80%) even if only the marker arrives. Repeat with 24% and None, and with near-limit settings. For unpatched v0.7.5, a v34 worker must see an intermediate preset in the untagged v33 snapshot. A compact shared record can arrive separately from its metadata, so its preset alone cannot establish a v33 edit. If all evidence of the edit is absent, the reader preserves the custom opacity.
 
-Exported files keep v33-compatible fields in `settings`. The sibling `subtitleBackgroundV34` section contains the regular background, cycle, binding, hidden row position and any numeric PiP opacity. Version 0.7.5 reads the shared settings. Custom PiP opacity normally maps to Translucent. If the v33 record with legacy aliases would exceed 8,192 bytes, the backup uses the shorter sync preset instead. Version 0.7.6 reconstructs and validates the complete v34 settings before preview. A malformed section blocks import. Files with a direct v34 settings object still import in v0.7.6.
+Exported files keep v33-compatible fields in `settings`. The sibling `subtitleBackgroundV34` section contains the regular background, cycle, binding, hidden row position and any numeric PiP opacity. Version 0.7.5 reads the shared settings. Custom PiP opacity normally maps to Translucent. If the v33 record with legacy aliases would exceed 8,192 bytes, the backup uses the shorter sync preset instead.
+
+## Dual subtitle settings and backups
+
+The `secondarySubtitlesV35` backup section stores the source schema version, display switch, language, appearance, shortcut binding and hidden feature index. Its name stays the same for later schemas, including v39. Version 0.8.0 restores `subtitleBackgroundV34` first, then `secondarySubtitlesV35`, before validating the complete settings for preview. A malformed section blocks import. Direct v34 backups remain readable.
+
+Current saves, confirmed imports and resets refresh `shortcutSettingsCompatibilityV36` and the v35 and v34 compatibility records. The v34 projection omits the secondary position. A sync size limit can also force a smaller projection. These records let a newer client recover settings that an older client cannot represent.
+
+To check a round trip, save a secondary language with the display off, a nondefault position, size and opacity, and a custom shortcut. Export a backup, reset general shortcuts and reload. The language should be empty, with the secondary text above the primary at 100% size and 0% background opacity. Import the backup and reload again. Verify that the custom settings return and the display stays off.
+
+## Subtitle shortcut defaults (schemas v37–v39)
+
+Some v0.7.6 preview builds saved Shift + B for the primary subtitle background. On upgrade or backup import, schemas v34 through v36 move that single-key default to Shift + V. When the same preview also saved Shift + V for dual subtitles, it moves to Shift + B.
+
+Schema v38 checks the default Shift + V binding once for profiles and backups from v34 through v37. It starts enabled unless another enabled shortcut already uses the key or the feature is hidden. Additional keys count as conflicts. Removed subtitle appearance shortcuts no longer reserve keys. Custom background keys and cleared bindings are preserved.
+
+Schema v39 applies the same check to the single Shift + B dual subtitle shortcut for profiles and backups from v34 through v38. Those versions stored the old disabled default and a manual disable identically. Both are enabled once when the key is free and the feature is visible. This preserves custom, cleared and multi-key bindings, the v38 background shortcut preference and the separate dual subtitle display setting.
+
+The storage layout still uses the v36 compatibility slot. The next save records schema v39 so users can turn either shortcut off or reassign it without triggering the migration again.

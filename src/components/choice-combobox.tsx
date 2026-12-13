@@ -1,5 +1,5 @@
 import { ChevronsUpDownIcon, ExternalLinkIcon } from 'lucide-react'
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactElement, type ReactNode } from 'react'
 
 import { Button } from '@/components/app-ui/button'
 import {
@@ -24,6 +24,11 @@ export type ChoiceComboboxOption<Value extends string> = {
 }
 
 type ChoiceComboboxProps<Value extends string> = {
+  id?: string
+  descriptionId?: string
+  modal?: boolean
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
   value: Value
   onChange: (value: Value) => void
   changeAfterClose?: boolean
@@ -37,6 +42,7 @@ type ChoiceComboboxProps<Value extends string> = {
   }
   size?: 'sm' | 'default'
   className?: string
+  trigger?: ReactElement
   triggerIcon?: ReactNode
   placeholder?: string
   search?: { placeholder: string; empty: string }
@@ -45,6 +51,11 @@ type ChoiceComboboxProps<Value extends string> = {
 }
 
 export function ChoiceCombobox<Value extends string>({
+  id,
+  descriptionId,
+  modal,
+  open: controlledOpen,
+  onOpenChange,
   value,
   onChange,
   changeAfterClose = false,
@@ -54,14 +65,21 @@ export function ChoiceCombobox<Value extends string>({
   secondaryGroup,
   size = 'sm',
   className,
+  trigger,
   triggerIcon,
   placeholder,
   search,
   disabled,
   createOption,
 }: ChoiceComboboxProps<Value>) {
-  const [open, setOpen] = useState(false)
+  const [internalOpen, setInternalOpen] = useState(false)
+  const open = controlledOpen ?? internalOpen
   const [query, setQuery] = useState('')
+  const setOpen = (next: boolean) => {
+    if (controlledOpen === undefined) setInternalOpen(next)
+    onOpenChange?.(next)
+    setQuery('')
+  }
   const list = useRef<HTMLDivElement>(null)
   const pendingValue = useRef<Value | null>(null)
   const allOptions = secondaryGroup ? [...options, ...secondaryGroup.options] : options
@@ -89,38 +107,30 @@ export function ChoiceCombobox<Value extends string>({
       </span>
     </CommandItem>
   )
-  const trigger = (
-    <PopoverTrigger asChild>
-      <Button
-        variant="outline"
-        size={iconOnly ? 'icon' : size}
-        role="combobox"
-        disabled={disabled}
-        aria-label={label}
-        aria-describedby={iconOnly ? selectedDescriptionId : undefined}
-        aria-expanded={open}
-        className={cn(iconOnly ? 'rounded-full' : 'min-w-28 justify-between pl-3', className)}
-      >
-        {iconOnly ? <>
-          {triggerIcon}
-          <span id={selectedDescriptionId} className="sr-only">{selected?.label}</span>
-        </> : <>
-          <span className="min-w-0 flex-1 truncate text-left" title={open ? undefined : selectedTitle}>
-            {selected?.label ?? (createOption && value ? value : placeholder)}
-          </span>
-          <ChevronsUpDownIcon aria-hidden="true" data-icon="inline-end" className="opacity-50" />
-        </>}
-      </Button>
-    </PopoverTrigger>
+  const defaultTrigger = (
+    <Button variant="outline" size={iconOnly ? 'icon' : size}
+      className={cn(iconOnly ? 'rounded-full' : 'min-w-28 justify-between pl-3', className)}>
+      {iconOnly ? <>
+        {triggerIcon}
+        <span id={selectedDescriptionId} className="sr-only">{selected?.label}</span>
+      </> : <>
+        <span className="min-w-0 flex-1 truncate text-left" title={open ? undefined : selectedTitle}>
+          {selected?.label ?? (createOption && value ? value : placeholder)}
+        </span>
+        <ChevronsUpDownIcon aria-hidden="true" data-icon="inline-end" className="opacity-50" />
+      </>}
+    </Button>
   )
 
   return (
-    <Popover open={open} onOpenChange={nextOpen => {
+    <Popover modal={modal} open={open} onOpenChange={nextOpen => {
       if (nextOpen && pendingValue.current !== null) return
       setOpen(nextOpen)
-      setQuery('')
     }}>
-      {trigger}
+      <PopoverTrigger asChild id={id} type="button" role="combobox" disabled={disabled} aria-label={label}
+        aria-describedby={[iconOnly && selectedDescriptionId, descriptionId].filter(Boolean).join(' ') || undefined}>
+        {trigger ?? defaultTrigger}
+      </PopoverTrigger>
       <PopoverContent
         align="end"
         collisionPadding={8}
@@ -130,13 +140,23 @@ export function ChoiceCombobox<Value extends string>({
           if (next !== null) onChange(next)
         }}
         onOpenAutoFocus={event => {
-          if (search) return
+          if (search) {
+            // Radix can shorten the list after cmdk's initial scroll to the selection.
+            requestAnimationFrame(() => {
+              list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })
+            })
+            return
+          }
           event.preventDefault()
           list.current?.focus()
         }}
-        className="w-max min-w-[max(10rem,var(--radix-popover-trigger-width))] max-w-(--radix-popover-content-available-width) p-0"
+        className={cn(
+          'min-w-[max(10rem,var(--radix-popover-trigger-width))] max-w-(--radix-popover-content-available-width) p-0',
+          search ? 'w-70 max-h-(--radix-popover-content-available-height)' : 'w-max',
+        )}
       >
         <Command
+          defaultValue={selected?.disabled ? undefined : selected?.value}
           label={search?.placeholder}
           filter={(itemValue, search, keywords) => {
             const haystack = `${itemValue} ${(keywords ?? []).join(' ')}`.toLowerCase()

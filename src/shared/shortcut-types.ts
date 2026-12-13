@@ -132,7 +132,7 @@ export const SUBTITLE_NAVIGATION_ACTIONS = ['previous', 'next', 'replay', 'playb
 export type SubtitleNavigationAction = (typeof SUBTITLE_NAVIGATION_ACTIONS)[number]
 export type SubtitleNavigationSettings = { enabled: boolean; bindings: Record<SubtitleNavigationAction, ShortcutBinding> }
 
-export type SecondarySubtitleAppearance = { sizePercent: number; backgroundOpacityPercent: number }
+export type SecondarySubtitleAppearance = { position: 'above' | 'below'; sizePercent: number; backgroundOpacityPercent: number }
 
 export type ShortcutSettings = {
   version: number

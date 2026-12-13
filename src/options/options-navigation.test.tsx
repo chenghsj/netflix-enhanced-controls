@@ -160,7 +160,7 @@ describe('Options numbered navigation', () => {
       fireEvent.change(search, { target: { value: 'subtitle' } })
       expect(fireEvent.keyDown(search, { key: String(index + 1), code: `Digit${index + 1}`, metaKey: platform === 'MacIntel', ctrlKey: platform !== 'MacIntel' })).toBe(false)
       expect(search).toHaveValue('')
-      expect(screen.getByRole('button', { name: label })).toHaveAttribute('aria-current', 'page')
+      expect(screen.getByRole('button', { current: 'page' })).toHaveAccessibleName(label)
       expect(window.location.hash).toBe(OPTIONS_PAGE_HASHES[page])
     })
   })

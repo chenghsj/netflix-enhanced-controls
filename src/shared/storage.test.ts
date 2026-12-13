@@ -36,7 +36,7 @@ describe('settings storage', () => {
     await chrome.storage.sync.set({ [SETTINGS_COMPATIBILITY_KEY]: undefined })
     expect(await getSettings()).toEqual(current)
     await initializeSettingsCompatibility()
-    expect(lastWrite()[SETTINGS_COMPATIBILITY_KEY]).toEqual(current)
+    expect(lastWrite()[SETTINGS_COMPATIBILITY_KEY]).toEqual({ ...current, sharesV35Snapshot: true })
   })
 
   it('can upgrade, disable and edit a near-limit v33 installation without discarding shortcuts', async () => {
@@ -58,7 +58,10 @@ describe('settings storage', () => {
     await chrome.storage.sync.set({ [SETTINGS_STORAGE_KEY]: JSON.parse(JSON.stringify(old)) })
     vi.mocked(chrome.storage.sync.set).mockClear()
     await initializeSettingsCompatibility()
-    expect(chrome.storage.sync.set).toHaveBeenCalledWith({ [SETTINGS_COMPATIBILITY_KEY]: current }, expect.any(Function))
+    expect(chrome.storage.sync.set).toHaveBeenCalledWith(expect.objectContaining({
+      [SETTINGS_COMPATIBILITY_KEY]: expect.objectContaining({ version: current.version, sharesV35Snapshot: true }),
+    }), expect.any(Function))
+    expect(await getSettings()).toEqual(current)
     expect(fitsSettingsStorageLimit(current)).toBe(true)
     await updateSettings(settings => ({ ...settings, enabled: false }))
     expect(await getSettings()).toEqual({ ...current, enabled: false })
@@ -68,7 +71,7 @@ describe('settings storage', () => {
     expect(await getSettings()).toEqual(edited)
     expect(edited.seekShortcuts).toEqual(current.seekShortcuts)
     const values = lastWrite()
-    expect(values[SETTINGS_COMPATIBILITY_KEY]).toEqual(edited)
+    expect(values[SETTINGS_COMPATIBILITY_KEY]).toMatchObject({ version: edited.version, sharesV35Snapshot: true })
     expect(values[SETTINGS_STORAGE_KEY]).toMatchObject({ spaceHold: current.holdSpeed, subtitlePractice: current.subtitleNavigation })
     for (const [key, value] of Object.entries(values)) expect(bytes(key, value)).toBeLessThanOrEqual(8192)
     const compact = values[SETTINGS_STORAGE_KEY] as Partial<ShortcutSettings>
@@ -140,10 +143,13 @@ describe('settings storage', () => {
     expect(vi.mocked(chrome.storage.sync.set)).toHaveBeenCalledWith(
       {
         shortcutLegacyPipPresetSelected: true,
-        shortcutSettingsCompatibilityV34: expect.objectContaining({ version: 34, holdSpeed: settings.holdSpeed }),
         shortcutSettingsCompatibilityV33: expect.objectContaining({ version: 33, holdSpeed: settings.holdSpeed }),
         [UI_STYLE_STORAGE_KEY]: settings.uiStyle,
-        [SETTINGS_COMPATIBILITY_KEY]: settings,
+        [SETTINGS_COMPATIBILITY_KEY]: { ...settings, sharesV35Snapshot: true },
+        shortcutSettingsCompatibilityV35: expect.objectContaining({ version: 35, sharesV34Snapshot: true, holdSpeed: settings.holdSpeed }),
+        shortcutSettingsCompatibilityV34: expect.objectContaining({
+          version: 34, holdSpeed: settings.holdSpeed, secondarySubtitleAppearance: { sizePercent: 100, backgroundOpacityPercent: 0 },
+        }),
         [SETTINGS_STORAGE_KEY]: {
           ...settings,
           spaceHold: settings.holdSpeed,

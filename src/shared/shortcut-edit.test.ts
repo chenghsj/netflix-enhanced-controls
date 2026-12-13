@@ -37,7 +37,7 @@ describe('shortcut edits', () => {
     }
     const updated = structuredClone(original)
     updated.subtitleBackground = 'translucent'
-    updated.bindings.cycleSubtitleBackground.key = { alt: false, code: 'KeyB', ctrl: false, key: 'B', meta: false, shift: true }
+    updated.bindings.cycleSubtitleBackground.key = { alt: false, code: 'KeyV', ctrl: false, key: 'V', meta: false, shift: true }
     const result = evaluateShortcutEdit(updated, draft, true)
     expect(result.canSave).toBe(true)
     expect(result.settings.subtitleBackground).toBe('translucent')

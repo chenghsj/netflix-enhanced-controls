@@ -98,6 +98,8 @@ export function normalizedVttCues(
     const text = cue.text
       .replace(/\r/g, "")
       .replace(/[\t ]+/g, " ")
+      // TTML indentation next to <br/> must not create a WebVTT cue separator.
+      .replace(/[ \t]*\n[\n \t]*/g, "\n")
       .trim();
     if (!text || cue.startMs < 0 || cue.endMs <= cue.startMs) continue;
     size += text.length;
@@ -113,18 +115,82 @@ export function normalizedVttCues(
   return lines.join("\n");
 }
 
-function xmlText(node: Node): string {
-  if (node.nodeType === 3 || node.nodeType === 4) return node.nodeValue ?? "";
-  if (node.nodeType !== 1) return "";
-  if ((node as Element).localName === "br") return "\n";
-  return Array.from(node.childNodes).map(xmlText).join("");
+const xmlNamespace = "http://www.w3.org/XML/1998/namespace";
+const stylingNamespace = "http://www.w3.org/ns/ttml#styling";
+
+function ttmlRubyRoles(xml: Document) {
+  const styles = new Map<string, Element>();
+  for (const style of xml.getElementsByTagNameNS("*", "style")) {
+    const id = style.getAttributeNS(xmlNamespace, "id");
+    if (id) styles.set(id, style);
+  }
+  const resolved = new Map<Element, string | null>();
+  function role(element: Element): string | null {
+    const inline = element.getAttributeNS(stylingNamespace, "ruby");
+    if (inline !== null) return inline;
+    const references = element.getAttribute("style");
+    if (!references) return null;
+    // Later style references take precedence. Mark the style before descent
+    // so a cycle in a malformed document cannot recurse indefinitely.
+    for (const id of references.trim().split(/\s+/).reverse()) {
+      const style = styles.get(id);
+      if (!style) continue;
+      if (!resolved.has(style)) {
+        resolved.set(style, null);
+        resolved.set(style, role(style));
+      }
+      const value = resolved.get(style);
+      if (value) return value;
+    }
+    return null;
+  }
+  return role;
 }
 
-export function normalizeNetflixTimedText(
+function xmlText(paragraph: Element, preserveSpace: boolean, rubyRole: (element: Element) => string | null): string {
+  let text = "";
+  let pendingSpace = false;
+  function append(value: string) {
+    if (!value) return;
+    if (pendingSpace && text && !/[ \t\n]$/.test(text) && !/^[ \t\n]/.test(value)) text += " ";
+    pendingSpace = false;
+    text += value;
+  }
+  function visit(element: Element, preserve: boolean) {
+    const space = element.getAttributeNS(xmlNamespace, "space");
+    if (space) preserve = space === "preserve";
+    const role = element.localName === "span" ? rubyRole(element) : null;
+    if (role === "text" || role === "textContainer" || role === "delimiter") return;
+    if (element.localName === "br") {
+      pendingSpace = false;
+      text += "\n";
+      return;
+    }
+    for (const node of element.childNodes) {
+      if (node.nodeType === 1) {
+        visit(node as Element, preserve);
+      } else if (node.nodeType === 3 || node.nodeType === 4) {
+        const value = node.nodeValue ?? "";
+        if ((role === "container" || role === "baseContainer") && !value.trim()) continue;
+        if (preserve) append(value);
+        else {
+          const folded = value.replace(/[ \t\r\n]+/g, " ");
+          if (folded.startsWith(" ")) pendingSpace = true;
+          append(folded.replace(/^ | $/g, ""));
+          if (folded.endsWith(" ")) pendingSpace = true;
+        }
+      }
+    }
+  }
+  visit(paragraph, preserveSpace);
+  return text;
+}
+
+function readNetflixTimedText(
   input: string,
   parseXml: (input: string) => Document = text =>
     new DOMParser().parseFromString(text, "application/xml"),
-): string {
+): string | SubtitleCue[] {
   if (input.length > MAX_SUBTITLE_BYTES)
     throw new Error("Subtitle document exceeds the size limit.");
   const body = input.trim().replace(/^\uFEFF/, "");
@@ -172,7 +238,10 @@ export function normalizeNetflixTimedText(
   const parseTime = (expression: string | null): number | null =>
     subtitleClockMs(expression ?? "", frameRate, tickRate, subFrameRate);
 
-  const cues: { startMs: number; endMs: number; text: string }[] = [];
+  const cues: SubtitleCue[] = [];
+  const rubyRole = ttmlRubyRoles(xml);
+  const rootSpace = root.getAttributeNS(xmlNamespace, "space") ?? (root.localName === "timedtext" ? "preserve" : "default");
+  let size = 0;
   const paragraphs = Array.from(xml.getElementsByTagNameNS("*", "p"));
   if (!paragraphs.length)
     throw new Error("Netflix subtitle XML contains no timed-text paragraphs.");
@@ -181,6 +250,7 @@ export function normalizeNetflixTimedText(
     // for nested <body>/<div> offsets without inventing missing cue timings.
     let parentOffset = 0;
     let validParent = true;
+    let preserveSpace = rootSpace === "preserve";
     const ancestors: Element[] = [];
     for (
       let parent = paragraph.parentElement;
@@ -190,6 +260,8 @@ export function normalizeNetflixTimedText(
       ancestors.push(parent);
     }
     for (const ancestor of ancestors.reverse()) {
+      const space = ancestor.getAttributeNS(xmlNamespace, "space");
+      if (space) preserveSpace = space === "preserve";
       const rawBegin = ancestor.getAttribute("begin");
       if (!rawBegin) continue;
       const offset = parseTime(rawBegin);
@@ -223,10 +295,13 @@ export function normalizeNetflixTimedText(
     if (end !== null) end += parentOffset;
     const until = end ?? (duration === null ? null : begin + duration);
     if (until === null || !Number.isFinite(until) || until <= begin) continue;
-    const text = xmlText(paragraph)
-      .replace(/[ \t]+/g, " ")
-      .trim();
-    if (text) cues.push({ startMs: begin, endMs: until, text });
+    const text = xmlText(paragraph, preserveSpace, rubyRole);
+    if (!text.trim()) continue;
+    size += text.length;
+    if (size > MAX_SUBTITLE_CHARS) throw new Error("Subtitle text is too long. Select a shorter video.");
+    const startMs = Math.round(begin);
+    const endMs = Math.round(until);
+    if (endMs > startMs) cues.push({ startMs, endMs, text });
     if (cues.length > MAX_SUBTITLE_CUES) throw new Error("Too many subtitle cues.");
   }
   if (!cues.length) {
@@ -249,5 +324,15 @@ export function normalizeNetflixTimedText(
         ".",
     );
   }
-  return normalizedVttCues(cues);
+  return cues;
+}
+
+export function readNetflixSubtitleCues(input: string, decodeVttText: (text: string) => string): SubtitleCue[] {
+  const parsed = readNetflixTimedText(input);
+  return typeof parsed === "string" ? readWebVttCues(parsed, decodeVttText) : parsed;
+}
+
+export function normalizeNetflixTimedText(input: string, parseXml?: (input: string) => Document): string {
+  const parsed = readNetflixTimedText(input, parseXml);
+  return typeof parsed === "string" ? parsed : normalizedVttCues(parsed);
 }

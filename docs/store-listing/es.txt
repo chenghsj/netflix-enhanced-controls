@@ -1,4 +1,4 @@
-Personaliza cómo ves Netflix con hasta tres atajos de teclado por acción.
+Ve Netflix con subtítulos bilingües en dos de los idiomas disponibles para cada título. Personaliza la reproducción con hasta tres atajos de teclado por acción.
 
 Atajos y reproducción
 
@@ -8,6 +8,8 @@ Atajos y reproducción
 
 Subtítulos e imagen en imagen
 
+- Activa los subtítulos en Netflix. En el menú de la barra de herramientas, activa los subtítulos bilingües y elige otro idioma. Pulsa Shift + B para mostrar u ocultar los subtítulos secundarios.
+- Coloca los subtítulos secundarios encima o debajo de los principales. Ajusta su tamaño y la opacidad del fondo en el menú. Shift + V cambia el fondo de los subtítulos principales.
 - Activa la navegación por subtítulos para saltar entre ellos, repetir el actual o usar un atajo independiente para reproducir y pausar. Elige una pista de subtítulos de Netflix y concede acceso al sitio de subtítulos.
 - Mira Netflix en imagen en imagen con subtítulos y controles de reproducción en Chrome y Edge 116 o posteriores.
 
@@ -22,6 +24,6 @@ Privacidad
 
 La extensión funciona sin análisis, seguimiento ni servicios de procesamiento de terceros. La configuración se guarda en el almacenamiento sincronizado del navegador.
 
-La navegación por subtítulos es opcional. Obtiene los subtítulos de los servidores de Netflix, los procesa en el dispositivo y conserva los tiempos temporalmente en memoria.
+La navegación por subtítulos y los subtítulos bilingües son opcionales. Ambas funciones obtienen los subtítulos de los servidores de Netflix y los procesan en el dispositivo. El texto y los tiempos se guardan temporalmente en memoria.
 
 Extensión de desarrollo independiente, sin afiliación, respaldo ni patrocinio de Netflix.

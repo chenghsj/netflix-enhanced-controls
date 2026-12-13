@@ -41,7 +41,7 @@ const createVersion9Settings = () => {
 describe('settings backup', () => {
   it.each([[24, 'none'], [72, 'dark']] as const)('keeps a near-limit %i%% backup writable by v33', (opacity, preset) => {
     const settings = nearLimitSettings(opacity)
-    const source = serializeSettingsBackup(createSettingsBackup(settings, { extensionVersion: '0.7.6' }))
+    const source = serializeSettingsBackup(createSettingsBackup(settings, { extensionVersion: '0.8.0' }))
     const file = JSON.parse(source)
     const shared = file.settings
     const bytes = (subtitleBackground: string) => 'shortcutSettings'.length + new TextEncoder().encode(JSON.stringify({
@@ -65,7 +65,7 @@ describe('settings backup', () => {
     settings.bindings.cycleSubtitleBackground.additionalKeys = [{ ...settings.bindings.mute.key, alt: true }]
     settings.bindings.mute.enabled = false
     settings.hiddenFeatures = ['general:cycleSubtitleBackground', 'general:mute']
-    const source = serializeSettingsBackup(createSettingsBackup(settings, { extensionVersion: '0.7.6' }))
+    const source = serializeSettingsBackup(createSettingsBackup(settings, { extensionVersion: '0.8.0' }))
     const file = JSON.parse(source)
     expect(file.settings.version).toBe(33)
     expect(file.settings.pip.subtitleBackground).toBe('translucent')
@@ -86,7 +86,7 @@ describe('settings backup', () => {
     }
   })
 
-  it('upgrades v33 without taking Shift+B from an additional shortcut key', () => {
+  it('upgrades v33 without taking Shift+V from an additional shortcut key', () => {
     const backup = createSettingsBackup(DEFAULT_SETTINGS, { extensionVersion: 'test' })
     const key = DEFAULT_SETTINGS.bindings.cycleSubtitleBackground.key
     const mute = { ...DEFAULT_SETTINGS.bindings.mute, additionalKeys: [key] }
@@ -132,7 +132,7 @@ describe('settings backup', () => {
     }
   })
 
-  it('imports background-only v34 files and keeps an existing dual shortcut on Shift+B', () => {
+  it('imports background-only v34 files and keeps an existing dual shortcut on Shift+V', () => {
     const backup = createSettingsBackup(DEFAULT_SETTINGS, { extensionVersion: '0.7.6', exportedAt })
     const file = JSON.parse(serializeSettingsBackup(backup))
     delete file.secondarySubtitlesV35
@@ -153,12 +153,22 @@ describe('settings backup', () => {
   })
 
   it('round-trips dual subtitle appearance and defaults it for earlier backups', () => {
-    const settings = { ...DEFAULT_SETTINGS, secondarySubtitleAppearance: { sizePercent: 75, backgroundOpacityPercent: 55 } }
+    const settings = { ...DEFAULT_SETTINGS, secondarySubtitleAppearance: { position: 'below' as const, sizePercent: 75, backgroundOpacityPercent: 55 } }
     const backup = createSettingsBackup(settings, { extensionVersion: '0.7.3', exportedAt })
     expect(parseSettingsBackup(serializeSettingsBackup(backup))).toMatchObject({
       ok: true, value: { settings: { secondarySubtitleAppearance: settings.secondarySubtitleAppearance } },
     })
     const earlier = structuredClone(backup)
+    earlier.settings.version = 35
+    expect(parseSettingsBackup(serializeSettingsBackup(earlier))).toMatchObject({
+      ok: true, value: { settings: { secondarySubtitleAppearance: settings.secondarySubtitleAppearance } },
+    })
+    earlier.settings.version = 34
+    Reflect.deleteProperty(earlier.settings.secondarySubtitleAppearance, 'position')
+    expect(parseSettingsBackup(serializeSettingsBackup(earlier))).toMatchObject({
+      ok: true, value: { settings: { secondarySubtitleAppearance: { position: 'above', sizePercent: 75, backgroundOpacityPercent: 55 } } },
+    })
+    expect(parseSettingsBackup(JSON.stringify(backup).replace('"below"', '"sideways"'))).toMatchObject({ ok: false, error: 'invalidSettings' })
     earlier.settings.version = 33
     Reflect.deleteProperty(earlier.settings.bindings, 'toggleSecondarySubtitles')
     Reflect.deleteProperty(earlier.settings, 'secondarySubtitlesEnabled')
@@ -169,6 +179,42 @@ describe('settings backup', () => {
     })
     backup.settings.secondarySubtitleAppearance.backgroundOpacityPercent = 101
     expect(parseSettingsBackup(serializeSettingsBackup(backup))).toMatchObject({ ok: false, error: 'invalidSettings' })
+  })
+
+  it('imports dual-only v36 backups without taking a custom Shift+V shortcut for the primary background', () => {
+    const backup = createSettingsBackup(DEFAULT_SETTINGS, { extensionVersion: '0.7.6', exportedAt })
+    const dual = structuredClone(backup.settings)
+    dual.version = 36
+    dual.secondarySubtitleLanguage = 'ja'
+    dual.secondarySubtitlesEnabled = true
+    dual.secondarySubtitleAppearance.position = 'below'
+    dual.bindings.toggleSecondarySubtitles = { enabled: true, key: DEFAULT_SETTINGS.bindings.cycleSubtitleBackground.key }
+    Reflect.deleteProperty(dual.bindings, 'cycleSubtitleBackground')
+    Reflect.deleteProperty(dual, 'subtitleBackground')
+    Reflect.deleteProperty(dual, 'subtitleBackgroundCycle')
+    expect(parseSettingsBackup(JSON.stringify({ ...backup, settings: dual }))).toMatchObject({
+      ok: true, value: { settings: { secondarySubtitleLanguage: 'ja', secondarySubtitlesEnabled: true,
+        secondarySubtitleAppearance: dual.secondarySubtitleAppearance,
+        bindings: { toggleSecondarySubtitles: dual.bindings.toggleSecondarySubtitles, cycleSubtitleBackground: { enabled: false } },
+      } },
+    })
+  })
+
+  it('retains the selected values and drops obsolete appearance bindings from earlier v36 backups', () => {
+    const settings = { ...DEFAULT_SETTINGS, secondarySubtitleLanguage: 'ja', secondarySubtitlesEnabled: true,
+      secondarySubtitleAppearance: { position: 'below' as const, sizePercent: 110, backgroundOpacityPercent: 55 } }
+    const backup = createSettingsBackup(settings, { extensionVersion: '0.7.6', exportedAt })
+    const previous = structuredClone(backup)
+    previous.settings.version = 36
+    Reflect.deleteProperty(previous.settings.bindings, 'cycleSubtitleBackground')
+    Reflect.deleteProperty(previous.settings, 'subtitleBackground')
+    Reflect.deleteProperty(previous.settings, 'subtitleBackgroundCycle')
+    Object.assign(previous.settings, { secondarySubtitleSizeCycle: [110, 90], secondarySubtitleBackgroundCycle: [0, 55] })
+    for (const [name, code] of [['toggleSecondarySubtitlePosition', 'KeyV'], ['cycleSecondarySubtitleSize', 'KeyS'], ['cycleSecondarySubtitleBackground', 'KeyO']]) {
+      Object.assign(previous.settings.bindings, { [name]: { enabled: true, key: { ...settings.bindings.toggleSecondarySubtitles.key, code, key: code.slice(-1) } } })
+    }
+    const result = parseSettingsBackup(serializeSettingsBackup(previous))
+    expect(result.ok && result.value.settings).toEqual(settings)
   })
 
   it.each(['secondarySubtitlesEnabled', 'secondarySubtitleLanguage', 'secondarySubtitleAppearance'])(

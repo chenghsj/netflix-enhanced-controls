@@ -6,14 +6,16 @@ import { subtitleSizePercent } from '@/shared/subtitle-size-shortcuts'
 import { findVideo } from './dom-utils'
 import { CaptionDownloadError, fetchCaption } from './netflix-caption-download'
 import { sendNetflixApi } from './netflix-api-client'
-import { secondarySubtitleCues, secondarySubtitleTextAt } from './secondary-subtitle-cues'
+import { isPipDocument } from './pip/pip-document'
+import { getContainedVideoRect, PIP_SUBTITLE_ID, repositionPipSubtitleBackground } from './pip/pip-subtitle-mirror'
+import { pairSecondarySubtitleCues, secondarySubtitleAt, secondarySubtitleCues } from './secondary-subtitle-cues'
 
 const REFRESH_MS = 1_000
 const RETRY_MS = 5_000
 const MAX_ATTEMPTS = 3
-const renderEvents = ['timeupdate', 'play', 'pause', 'seeking', 'seeked', 'ended'] as const
-const nativeSubtitleSelector = '.player-timedtext, .player-timedtext-text-container, .player-timedtext-text, [data-uia="subtitle-text"]'
-const subtitleTextSelector = '.player-timedtext-text-container > span, .player-timedtext > span, .player-timedtext-text, [data-uia="subtitle-text"]'
+const renderEvents = ['timeupdate', 'playing', 'play', 'pause', 'waiting', 'ratechange', 'seeking', 'seeked', 'ended'] as const
+// The PiP mirror can clone subtitle sources with different class names.
+const nativeSubtitleSelector = `.player-timedtext, .player-timedtext-text-container, .player-timedtext-text, [data-uia="subtitle-text"], #${PIP_SUBTITLE_ID}`
 const captionVisibility = { checkOpacity: true, checkVisibilityCSS: true }
 const watchId = () => document.location.pathname.match(/^\/watch\/(\d+)(?:\/|$)/)?.[1]
 
@@ -25,78 +27,138 @@ async function readTracks(preferredLanguage: string | null): Promise<SecondarySu
   return tracks?.watchId === id && id === watchId() ? tracks : null
 }
 
-type SecondaryTrackContext = Pick<SecondarySubtitleTracks, 'watchId' | 'sessionId' | 'resolvedLanguage'>
+type SecondaryTrackContext = Pick<SecondarySubtitleTracks, 'watchId' | 'sessionId' | 'resolvedLanguage' | 'resolvedTrackKey'>
 
 function isSameSecondaryTrack(previous: SecondaryTrackContext | undefined, next: SecondaryTrackContext): boolean {
   return previous?.watchId === next.watchId &&
     previous.sessionId === next.sessionId &&
-    previous.resolvedLanguage === next.resolvedLanguage
+    previous.resolvedLanguage === next.resolvedLanguage && previous.resolvedTrackKey === next.resolvedTrackKey
 }
 
 function canDisplaySecondaryTrack(tracks: SecondarySubtitleTracks): boolean {
-  return tracks.primaryEnabled && tracks.resolvedLanguage !== null
+  return tracks.primaryEnabled && tracks.resolvedLanguage !== null && tracks.resolvedTrackKey != null
 }
 
 function overlayHost(video: HTMLVideoElement) {
-  const host = document.fullscreenElement ?? video.closest('.watch-video, [data-uia="player"]') ?? document.body
+  const doc = video.ownerDocument
+  if (isPipDocument(doc)) return video.parentElement
+  const host = doc.fullscreenElement ?? video.closest('.watch-video, [data-uia="player"]') ?? doc.body
   return host?.contains(video) && host !== video ? host : null
 }
 
+function isElement(node: Node): node is Element {
+  return node.nodeType === Node.ELEMENT_NODE
+}
+
 function containsNativeSubtitle(node: Node): boolean {
-  return node instanceof Element && (node.matches(nativeSubtitleSelector) || node.querySelector(nativeSubtitleSelector) !== null)
+  return isElement(node) && (node.matches(nativeSubtitleSelector) || node.querySelector(nativeSubtitleSelector) !== null)
 }
 
 function affectsNativeSubtitle(mutation: MutationRecord): boolean {
-  const target = mutation.target instanceof Element ? mutation.target : mutation.target.parentElement
+  const target = isElement(mutation.target) ? mutation.target : mutation.target.parentElement
   if (target?.closest(nativeSubtitleSelector)) return true
   if (mutation.type === 'attributes') return containsNativeSubtitle(mutation.target)
   return Array.from(mutation.addedNodes).some(containsNativeSubtitle) ||
     Array.from(mutation.removedNodes).some(containsNativeSubtitle)
 }
 
-function primaryFontSize(caption: HTMLElement, host: Element, hostZoom: number): number | undefined {
-  const textNodes = document.createTreeWalker(caption, NodeFilter.SHOW_TEXT)
-  for (let node = textNodes.nextNode(); node; node = textNodes.nextNode()) {
-    const element = node.parentElement
-    if (!element || !node.textContent?.trim() || element.checkVisibility?.(captionVisibility) === false) continue
-    // The text can have its own font size. CSS zoom also affects its rendered
-    // size, including the zoom applied by the primary subtitle size shortcut.
-    const style = getComputedStyle(element)
-    const size = Number.parseFloat(style.fontSize)
-    if (!Number.isFinite(size) || size <= 0) continue
-    if (element.currentCSSZoom) return size * element.currentCSSZoom / hostZoom
-    // Older browsers support CSS zoom without exposing its effective value.
-    let scale = 1
-    for (let ancestor: Element | null = element; ancestor && ancestor !== host; ancestor = ancestor.parentElement) {
-      const zoom = (ancestor === element ? style : getComputedStyle(ancestor)).zoom
-      const factor = Number.parseFloat(zoom)
-      if (factor > 0) scale *= zoom.endsWith('%') ? factor / 100 : factor
-    }
-    return size * scale
+function effectiveZoom(element: Element): number {
+  if (element.currentCSSZoom) return element.currentCSSZoom
+  // Older browsers support CSS zoom without exposing its effective value.
+  const view = element.ownerDocument.defaultView!
+  let scale = 1
+  for (let ancestor: Element | null = element; ancestor; ancestor = ancestor.parentElement) {
+    const zoom = view.getComputedStyle(ancestor).zoom
+    const factor = Number.parseFloat(zoom)
+    if (factor > 0) scale *= zoom.endsWith('%') ? factor / 100 : factor
   }
+  return scale
 }
 
-function positionOverlay(overlay: HTMLElement, video: HTMLVideoElement, host: Element,
-  appearance: SecondarySubtitleAppearance, primaryScale: number, previousFontRatio: number | undefined) {
-  const { left, right, top, bottom, width, height } = video.getBoundingClientRect()
-  if (!width || !height) return false
+function primaryFontSize(element: HTMLElement, hostZoom: number): number | undefined {
+  const size = Number.parseFloat(element.ownerDocument.defaultView!.getComputedStyle(element).fontSize)
+  if (Number.isFinite(size) && size > 0) return size * effectiveZoom(element) / hostZoom
+}
 
-  const hostZoom = host.currentCSSZoom || 1
-  let visibleCaption: HTMLElement | undefined
-  let subtitleTop: number | undefined
-  for (const element of host.querySelectorAll<HTMLElement>(subtitleTextSelector)) {
-    if (!element.textContent?.trim() ||
-      element.checkVisibility?.(captionVisibility) === false) continue
-    const rect = element.getBoundingClientRect()
-    if (!rect.height || rect.bottom <= top || rect.top >= bottom || rect.left >= right || rect.right <= left) continue
-    visibleCaption ??= element
-    if (rect.top >= top && rect.bottom > top + height * .5 && rect.bottom <= bottom &&
-      (subtitleTop === undefined || rect.top < subtitleTop)) {
-      subtitleTop = rect.top
-      visibleCaption = element
+function measurePrimaryCaption(host: Element, left: number, top: number, right: number, bottom: number) {
+  const doc = host.ownerDocument
+  const captionBounds = () => ({
+    subtitleTop: Infinity, subtitleBottom: -Infinity, bodyTop: Infinity, bodyText: undefined as HTMLElement | undefined,
+    lines: new Set<HTMLElement>(), textElements: new Set<HTMLElement>(), text: '',
+  })
+  const upper = captionBounds()
+  const lower = captionBounds()
+  const range = doc.createRange()
+  for (const caption of host.querySelectorAll<HTMLElement>(nativeSubtitleSelector)) {
+    if (caption.parentElement?.closest(nativeSubtitleSelector)) continue
+    // The container can fill the entire player or hold several positioned lines.
+    const nodes = doc.createTreeWalker(caption, NodeFilter.SHOW_TEXT)
+    for (let node = nodes.nextNode(); node; node = nodes.nextNode()) {
+      const element = node.parentElement
+      if (!element || !node.textContent?.trim() || element.checkVisibility?.(captionVisibility) === false) continue
+      range.selectNodeContents(node)
+      const rect = range.getBoundingClientRect?.() ?? element.closest(nativeSubtitleSelector)!.getBoundingClientRect()
+      if (!rect.height || rect.bottom <= top || rect.top >= bottom || rect.left >= right || rect.right <= left) continue
+      const ruby = element.closest('ruby')?.getBoundingClientRect()
+      const groupBottom = ruby?.height ? ruby.bottom : rect.bottom
+      const group = groupBottom > (top + bottom) / 2 ? lower : upper
+      // Ruby annotations extend the line's bounds but use a smaller font than the dialogue.
+      if (!element.closest('rt, rtc, rp')) {
+        group.text += node.textContent
+        if (rect.top < group.bodyTop) {
+          group.bodyTop = rect.top
+          group.bodyText = element
+        }
+      }
+      group.subtitleTop = Math.min(group.subtitleTop, rect.top)
+      group.subtitleBottom = Math.max(group.subtitleBottom, rect.bottom)
+      const line = element.closest<HTMLElement>('.player-timedtext-text-container') ??
+        element.closest<HTMLElement>('.player-timedtext-text, [data-uia="subtitle-text"]') ?? element
+      group.lines.add(line)
+      group.textElements.add(element)
     }
   }
-  const measuredSize = visibleCaption && primaryFontSize(visibleCaption, host, hostZoom)
+  // A title can have a sign at the top as well as dialogue at the bottom.
+  const hasLowerText = lower.textElements.size > 0
+  const mixed = upper.textElements.size > 0 && hasLowerText
+  if (mixed) {
+    const upperText = [...upper.textElements]
+    const containsSign = (element: HTMLElement) => upperText.some(text => element.contains(text))
+    for (const line of [...lower.lines]) {
+      if (!containsSign(line)) continue
+      lower.lines.delete(line)
+      for (const text of lower.textElements) {
+        if (line.contains(text) && !containsSign(text)) lower.lines.add(text)
+      }
+    }
+  }
+  const texts = [upper.text, lower.text].filter(Boolean)
+  return { ...(hasLowerText ? lower : upper), lower: hasLowerText, mixed, texts }
+}
+
+function measureSubtitles(video: HTMLVideoElement, host: Element) {
+  const videoRect = video.getBoundingClientRect()
+  const pip = isPipDocument(video.ownerDocument)
+  const { left, top, width, height } = pip && video.parentElement && videoRect.width && videoRect.height
+    ? getContainedVideoRect(video.parentElement, video, videoRect.width, videoRect.height) : videoRect
+  const bottom = top + height
+  const primary = measurePrimaryCaption(host, left, top, left + width, bottom)
+  return { left, top, width, height, bottom, pip, primary }
+}
+
+function positionOverlay(overlay: HTMLElement, host: Element, layout: ReturnType<typeof measureSubtitles>,
+  appearance: SecondarySubtitleAppearance, primaryScale: number, previousFontRatio: number | undefined, restoreLayout: (() => void)[]) {
+  const doc = host.ownerDocument
+  const view = doc.defaultView
+  const { left, top, width, height, bottom, pip, primary } = layout
+  if (!view || !width || !height) return false
+  const hostZoom = effectiveZoom(host)
+  const { bodyText, subtitleTop, subtitleBottom, lines, lower, mixed } = primary
+  // PiP scales the entire mirrored subtitle frame to the contained video.
+  const mirrorFrame = pip ? doc.querySelector<HTMLElement>(`#${PIP_SUBTITLE_ID} > div`) : null
+  const frameScale = mirrorFrame?.offsetWidth ? mirrorFrame.getBoundingClientRect().width / mirrorFrame.offsetWidth : 1
+  const fontSize = bodyText && primaryFontSize(bodyText, hostZoom)
+  const measuredSize = fontSize && fontSize * frameScale
   // Keep the last measured size during gaps in the primary track. Store it
   // relative to the video height and before the extension's primary scaling.
   const fontRatio = measuredSize ? measuredSize / height / primaryScale : previousFontRatio
@@ -105,15 +167,53 @@ function positionOverlay(overlay: HTMLElement, video: HTMLVideoElement, host: El
   overlay.style.left = (left + width / 2) + 'px'
   overlay.style.maxWidth = Math.min(width * .9, 1050) + 'px'
   overlay.style.fontSize = size + 'px'
-  overlay.style.bottom = (window.innerHeight - (subtitleTop == null ? bottom - height * .15 : subtitleTop - size * hostZoom * .35)) + 'px'
   const opacity = appearance.backgroundOpacityPercent / 100
   overlay.style.backgroundColor = opacity ? `rgba(0, 0, 0, ${opacity})` : ''
   overlay.style.padding = opacity ? '.1em .3em' : ''
   if (overlay.parentElement !== host) host.append(overlay)
+  let overlayBottom = bottom - height * .15
+  if (Number.isFinite(subtitleTop)) {
+    const overlayHeight = overlay.getBoundingClientRect().height
+    const gap = size * hostZoom * .35
+    let shift: number
+    if (appearance.position === 'below') {
+      // Keep bottom dialogue above Netflix's controls by stacking upwards from
+      // its original baseline. Top-positioned dialogue can grow downwards.
+      const preferredBottom = lower && lines.size ? subtitleBottom : subtitleBottom + gap + overlayHeight
+      overlayBottom = Math.min(bottom, Math.max(preferredBottom, top + subtitleBottom - subtitleTop + gap + overlayHeight))
+      shift = Math.min(0, overlayBottom - overlayHeight - gap - subtitleBottom)
+    } else {
+      overlayBottom = Math.max(top + overlayHeight, subtitleTop - gap)
+      shift = Math.max(0, overlayBottom + gap - subtitleTop)
+    }
+    if (shift) {
+      // Offset only the primary text participating in this stack. Cancelling
+      // the effect restores Netflix's live styles without overwriting edits.
+      const mirror = mirrorFrame?.parentElement
+      const targets = mirror && !mixed ? new Set([mirror]) : lines
+      for (const element of targets) {
+        let parent = element.parentElement
+        while (parent && !targets.has(parent)) parent = parent.parentElement
+        if (parent) continue
+        const offset = shift / effectiveZoom(element) / (mirrorFrame?.contains(element) && mirrorFrame !== element ? frameScale : 1)
+        const style = view.getComputedStyle(element)
+        const keyframe: Keyframe = style.display === 'inline'
+          ? { position: 'relative', top: `calc(${style.position === 'relative' && style.top !== 'auto' ? style.top : '0px'} + ${offset}px)` }
+          : { translate: `0 ${offset}px`, composite: 'add' }
+        const animation = element.animate([keyframe, keyframe], { duration: 0, fill: 'both' })
+        restoreLayout.push(() => animation.cancel())
+      }
+      if (mirrorFrame && mixed) {
+        const restore = repositionPipSubtitleBackground(mirrorFrame, frameScale)
+        if (restore) restoreLayout.push(restore)
+      }
+    }
+  }
+  overlay.style.bottom = (view.innerHeight - overlayBottom) + 'px'
   return fontRatio
 }
 
-export function createSecondarySubtitles() {
+export function createSecondarySubtitles(getPlaybackVideo = () => findVideo(document)) {
   let language: string | null = null
   let video: HTMLVideoElement | null = null
   let overlay: HTMLElement | undefined
@@ -123,67 +223,156 @@ export function createSecondarySubtitles() {
   let retryAt = 0
   let attempts = 0
   let context: SecondaryTrackContext | undefined
-  let cues: SubtitleCue[] = []
+  let originalCues: SubtitleCue[] = []
+  let paired: ReturnType<typeof pairSecondarySubtitleCues> | undefined
+  let alignment: { key: string; request: AbortController; attempts: number; retryAt: number; awaitingFirstLoad: boolean } | undefined
+  let cancelCueTimer: (() => void) | undefined
   let displayAllowed = false
   let downloadStatus: Exclude<SecondarySubtitleStatus, 'unavailable'> = 'idle'
   let observedHost: Element | null = null
   let appearance = DEFAULT_SECONDARY_SUBTITLE_APPEARANCE
   let primaryScale = 1
+  let pipPrimaryScale = 1
   let primaryFontRatio: number | undefined
+  const restoreLayout: (() => void)[] = []
+
+  const restorePrimaryPosition = () => {
+    for (const restore of restoreLayout) restore()
+    restoreLayout.length = 0
+  }
 
   const subtitleObserver = new MutationObserver(mutations => {
-    // Netflix can mount or move its captions after a video event. Reposition
-    // in the mutation callback so both captions use the same layout at paint.
-    if (mutations.some(affectsNativeSubtitle)) render()
+    // Netflix can change lines between video events. Update the translation
+    // and its position in this callback, before the same frame is painted.
+    if (video?.ownerDocument !== observedHost?.ownerDocument || mutations.some(affectsNativeSubtitle)) render()
   })
 
-  const removeOverlay = () => {
+  const stopObservingHost = () => {
     subtitleObserver.disconnect()
+    const view = observedHost?.ownerDocument.defaultView
+    if (view && view !== window) view.removeEventListener('resize', render)
     observedHost = null
+  }
+  const removeOverlay = () => {
+    restorePrimaryPosition()
+    cancelCueTimer?.()
+    cancelCueTimer = undefined
+    stopObservingHost()
     overlay?.remove()
   }
 
+  const observeHost = (host: Element) => {
+    if (observedHost === host) return
+    stopObservingHost()
+    const view = host.ownerDocument.defaultView
+    if (view && view !== window) view.addEventListener('resize', render)
+    subtitleObserver.observe(host, {
+      attributes: true,
+      attributeFilter: ['aria-hidden', 'class', 'data-uia', 'hidden', 'style'],
+      characterData: true,
+      childList: true,
+      subtree: true,
+    })
+    observedHost = host
+  }
+
   const render = () => {
-    const text = displayAllowed && video?.isConnected && !video.seeking && !video.ended && context?.watchId === watchId()
-      ? secondarySubtitleTextAt(cues, video.currentTime * 1000)
-      : ''
-    const host = video && text ? overlayHost(video) : null
+    // Measure the native cue in its original position on every layout change.
+    restorePrimaryPosition()
+    const host = displayAllowed && originalCues.length && video?.isConnected && !video.seeking && !video.ended && context?.watchId === watchId()
+      ? overlayHost(video) : null
     if (!video || !host) {
       removeOverlay()
       return
     }
+    observeHost(host)
+    const playback = video
+    let layout: ReturnType<typeof measureSubtitles> | undefined
+    const measure = () => layout ??= measureSubtitles(playback, host)
+    const currentMs = video.currentTime * 1000
+    const { text, nextChangeMs } = secondarySubtitleAt(
+      paired?.cues ?? originalCues, currentMs, () => measure().primary.texts, paired?.primaryTexts,
+    )
+    cancelCueTimer?.()
+    cancelCueTimer = undefined
+    const view = host.ownerDocument.defaultView
+    if (view && !video.paused && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA && video.playbackRate > 0 && Number.isFinite(nextChangeMs)) {
+      const delay = Math.max(16, (nextChangeMs - currentMs) / video.playbackRate)
+      const id = view.setTimeout(render, delay)
+      cancelCueTimer = () => view.clearTimeout(id)
+    }
+    // Don't flash an early cue before we know whether it belongs to the next
+    // primary line. Once a download fails, keep independent cues during retries.
+    if (!text || (alignment?.awaitingFirstLoad && !measure().primary.texts.length)) {
+      overlay?.remove()
+      return
+    }
     if (!overlay) {
-      overlay = document.createElement('div')
+      overlay = video.ownerDocument.createElement('div')
       overlay.id = 'shortcut-override-secondary-subtitles'
       overlay.dir = 'auto'
-      overlay.style.cssText = 'position:fixed;z-index:4;transform:translateX(-50%);width:max-content;box-sizing:border-box;border-radius:.15em;text-align:center;pointer-events:none;user-select:none;color:white;text-shadow:0 1px 3px black,0 0 6px black,0 0 1px black;font:600 20px/1.2 system-ui,sans-serif;white-space:pre-line;overflow-wrap:anywhere'
+      overlay.style.cssText = 'position:fixed;z-index:4;transform:translateX(-50%);width:max-content;box-sizing:border-box;border-radius:.15em;text-align:center;pointer-events:none;user-select:none;color:white;text-shadow:0 1px 3px black,0 0 6px black,0 0 1px black;font:600 20px/1.2 system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere'
     }
     const captionLanguage = context?.resolvedLanguage ?? ''
     if (overlay.lang !== captionLanguage) overlay.lang = captionLanguage
     if (overlay.textContent !== text) overlay.textContent = text
-    const fontRatio = positionOverlay(overlay, video, host, appearance, primaryScale, primaryFontRatio)
+    if (overlay.ownerDocument !== host.ownerDocument) primaryFontRatio = undefined
+    const scale = isPipDocument(video.ownerDocument) ? pipPrimaryScale : primaryScale
+    const fontRatio = positionOverlay(overlay, host, measure(), appearance, scale, primaryFontRatio, restoreLayout)
     if (fontRatio === false) {
-      removeOverlay()
+      overlay.remove()
       return
     }
     primaryFontRatio = fontRatio
-    if (observedHost !== host) {
-      subtitleObserver.disconnect()
-      subtitleObserver.observe(host, {
-        attributes: true,
-        attributeFilter: ['aria-hidden', 'class', 'data-uia', 'hidden', 'style'],
-        characterData: true,
-        childList: true,
-        subtree: true,
-      })
-      observedHost = host
+  }
+
+  const resetAlignment = () => {
+    alignment?.request.abort()
+    alignment = undefined
+    paired = undefined
+  }
+
+  async function alignToPrimary(tracks: SecondarySubtitleTracks) {
+    const key = tracks.primaryTrackKey
+    const previous = alignment?.key === key ? alignment : undefined
+    if (previous && (previous.attempts >= MAX_ATTEMPTS || Date.now() < previous.retryAt)) return
+    resetAlignment()
+    if (!key || !originalCues.length) return
+    const request = new AbortController()
+    const attempt = { key, request, attempts: (previous?.attempts ?? 0) + 1, retryAt: Infinity, awaitingFirstLoad: !previous }
+    alignment = attempt
+    try {
+      const { result } = await sendNetflixApi('getCaptionMetadata')
+      const metadata = result?.captionMetadata
+      if (request.signal.aborted) return
+      if (!metadata?.url || metadata.key !== key || metadata.watchId !== tracks.watchId || result?.sessionId !== tracks.sessionId) {
+        attempt.retryAt = Date.now() + RETRY_MS
+        return
+      }
+      const body = await fetchCaption(metadata.url, metadata.watchId, request.signal)
+      if (request.signal.aborted || watchId() !== tracks.watchId) return
+      const latest = await readTracks(language)
+      if (request.signal.aborted || latest?.primaryTrackKey !== key || !isSameSecondaryTrack(tracks, latest) || !canDisplaySecondaryTrack(latest)) {
+        attempt.retryAt = Date.now() + RETRY_MS
+        return
+      }
+      paired = pairSecondarySubtitleCues(originalCues, secondarySubtitleCues(body))
+    } catch {
+      // Keep displaying the secondary track when the primary document is unavailable.
+      attempt.retryAt = Date.now() + RETRY_MS
+    } finally {
+      if (alignment === attempt) {
+        attempt.awaitingFirstLoad = false
+        render()
+      }
     }
   }
 
   const clearTrack = () => {
     displayAllowed = false
     context = undefined
-    cues = []
+    originalCues = []
+    resetAlignment()
     primaryFontRatio = undefined
     retryAt = 0
     attempts = 0
@@ -206,7 +395,7 @@ export function createSecondarySubtitles() {
 
   async function refresh(activeGeneration: number) {
     const active = () => activeGeneration === generation
-    const nextVideo = watchId() ? findVideo(document) : null
+    const nextVideo = watchId() ? getPlaybackVideo() : null
     if (!nextVideo) {
       clearTrack()
       unbindVideo()
@@ -225,8 +414,10 @@ export function createSecondarySubtitles() {
       context = tracks
     }
     displayAllowed = canDisplaySecondaryTrack(tracks)
+    if (!displayAllowed) resetAlignment()
+    else if (originalCues.length) void alignToPrimary(tracks)
     render()
-    if (!displayAllowed || cues.length) return
+    if (!displayAllowed || originalCues.length) return
     if (attempts >= MAX_ATTEMPTS || Date.now() < retryAt) return
 
     downloadStatus = 'loading'
@@ -240,6 +431,10 @@ export function createSecondarySubtitles() {
       if (!metadata?.url || metadata.watchId !== tracks.watchId || response.result?.sessionId !== tracks.sessionId) {
         throw new Error('Secondary subtitle document unavailable.')
       }
+      if (metadata.key !== tracks.resolvedTrackKey) {
+        downloadStatus = 'idle'
+        return
+      }
       const caption = await fetchCaption(metadata.url, metadata.watchId, request.signal)
       if (!isCurrentRequest()) return
       // The primary track and the resolved secondary language can change during download.
@@ -250,8 +445,9 @@ export function createSecondarySubtitles() {
         downloadStatus = 'idle'
         return
       }
-      cues = secondarySubtitleCues(caption)
+      originalCues = secondarySubtitleCues(caption)
       downloadStatus = 'ready'
+      void alignToPrimary(latest)
       render()
     } catch (error) {
       if (!active()) return
@@ -284,12 +480,14 @@ export function createSecondarySubtitles() {
   }
 
   return {
-    updateAppearance(next: SecondarySubtitleAppearance, primarySize: SubtitleSize) {
+    updateAppearance(next: SecondarySubtitleAppearance, primarySize: SubtitleSize, pipSize: SubtitleSize = primarySize) {
       const scale = subtitleSizePercent(primarySize) / 100
-      if (appearance.sizePercent === next.sizePercent && appearance.backgroundOpacityPercent === next.backgroundOpacityPercent &&
-        primaryScale === scale) return
+      const pipScale = subtitleSizePercent(pipSize) / 100
+      if (appearance.position === next.position && appearance.sizePercent === next.sizePercent && appearance.backgroundOpacityPercent === next.backgroundOpacityPercent &&
+        primaryScale === scale && pipPrimaryScale === pipScale) return
       appearance = next
       primaryScale = scale
+      pipPrimaryScale = pipScale
       render()
     },
     updateLanguage(next: string | null) {

@@ -88,6 +88,20 @@ GitHub's bug-report form asks for:
 - Compatibility diagnostics copied from the toolbar popup when available, or a note that the popup reported the extension was not active.
 - Any console errors from the Netflix tab or extension service worker.
 
+## Dual subtitles
+
+| Symptom | What to check |
+| --- | --- |
+| The switch opens a language list | No secondary language is saved. Pick one to enable dual subtitles. Press Esc to cancel. |
+| Only one language appears | Turn on subtitles in Netflix and check that **Dual subtitles** is on. Open the popup during playback and select another language offered by that title. The extension uses existing Netflix tracks. |
+| `Shift + B` shows a reminder | Choose a secondary language first. If the reminder asks for access, use the **Dual subtitles** switch to request it. |
+| The switch works but the key does nothing | Check the **Dual subtitle shortcut** row in Options. The key can be disabled, reassigned or in use by a sentence shortcut. Close the popup and click the video before trying the assigned key. |
+| The language disappeared | Choosing **Off** in the language list, resetting the secondary preferences or general shortcuts, and restoring all defaults clear the language. To hide the second line temporarily, use the switch or `Shift + B`. |
+| The background shortcut changes only one track | `Shift + V` affects the primary track. Set the secondary background separately under **Dual subtitles**. |
+| The two lines change at different times | A single primary line can span multiple secondary lines. Unmatched passages keep the timing supplied by Netflix. |
+
 ## Subtitle website access
 
-If subtitle navigation reports missing website access, turn its master switch off and on in Options to request access again. If approval is denied, the feature stays off. In Firefox, you can also open `about:addons` → this extension → **Permissions and Data**, grant Netflix and subtitle website access, and retry. Turning subtitle navigation off does not revoke previously granted website access.
+For a missing-access message, turn the affected feature on again in Options. Use **Dual subtitles** for the second track or **Sentence jumps and replay** for subtitle navigation. If the switch is already on, turn it off first. Denying access leaves the feature off. You can keep the language and retry later.
+
+If the browser does not prompt, check website access for Netflix and `nflxvideo.net`. In Firefox, open `about:addons` → Netflix Enhanced Controls → **Permissions and Data**. Retry after granting access. Switching a feature off does not revoke an existing grant.

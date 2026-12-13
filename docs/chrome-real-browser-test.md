@@ -334,10 +334,22 @@ This is an acceptance checklist, not a completed run. Export the original settin
 4. Reset a row whose default key was reused by another enabled row. The same popover must appear before its key or enabled state changes. Confirm transfer, then verify only the affected rows changed. Enabled rows continue reserving keys for editing even with their table master off; disabled rows release them. Repeat this between a general and a subtitle-navigation row: cancel must preserve the existing owner, and only explicit transfer may disable it. Legacy overlaps must execute the general shortcut.
 5. Open a conflict popover and change settings from another view. It must close and stay closed when those settings are restored. Restore all original keys and enabled states after testing.
 
+### Dual subtitle checks
+
+Export the original settings before changing them. Use a title with at least two subtitle languages and select a primary track in Netflix. Run the permission denial check when the optional host permission has yet to be granted.
+
+1. In **What’s new → v0.8.0**, open settings for dual subtitles. Confirm the group below **Favorite subtitles** expands, scrolls into view and receives focus. The link should leave the settings unchanged. With fresh defaults, the display is off, the language is **Off** and the shortcut is enabled.
+2. Hover over the popup header and its switch. The highlight should span the row. With no language saved, turn on the switch. Check that a searchable language list opens. Dismiss it and verify nothing changed. Repeat in Options.
+3. Select a different language through the switch and deny access if prompted. The language should stay selected with the switch off. Retry with the switch and grant access. Reopen the popup and Options and verify both show the same language and state.
+4. With default keys, use `Shift + B` twice. Verify that the second track hides and returns. Turn the switch off, then edit the settings using the pencil in Options. Check Cancel and Save separately. Saving should keep the switch off. Change position, size and opacity directly in the popup and verify they persist without a Save button.
+5. Turn dual subtitles on. Check that matching lines appear and disappear together while split lines keep their internal pauses. Press `Shift + V` and verify only the primary background changes. Check the same behavior in extension Picture-in-Picture on Chrome or Edge. Change tracks and episodes and check that old lines disappear.
+6. Choose **Off** in the language list. Verify the language clears and the display turns off while appearance and shortcut settings remain. Re-enable with a language, change the shortcut and reset each row separately. The [reset table](user-guide.md#resetting-dual-subtitles) lists the expected results.
+7. Save a favorite, customize both dual subtitle rows and assign `Shift + B` as an additional key on an enabled sentence shortcut. Confirm the key transfer. Use **Reset** above the general shortcuts table and reload. Verify both dual subtitle rows reset, the favorite and sentence shortcut survive, and only the conflicting default stays disabled. Repeat with `Shift + V`. Restore the original backup when finished.
+
 ### Restore all defaults
 
 1. Export the original settings. Open Backup and restore → Restore defaults and cancel, dismiss with Escape, and dismiss by clicking outside in separate attempts. Each leaves settings unchanged.
-2. Confirm the reset. Custom shortcuts and favorite tracks are removed, hidden features return, keys and playback preferences return to defaults, and language/theme/interface style reset. Subtitle navigation and playback automation stay off. Reopen Options and verify the reset persisted; success feedback appears beside the button or wraps below it on narrow screens and clears after five seconds.
+2. Confirm the reset. Custom shortcuts and favorite tracks are removed, hidden features return, keys and playback preferences return to defaults, and language/theme/interface style reset. Subtitle navigation, dual subtitles and playback automation are off. Check that the secondary language is cleared, position is above the primary, size is 100%, background opacity is 0% and both `Shift + B` and `Shift + V` are enabled. Reopen Options and verify the reset persisted; success feedback appears beside the button or wraps below it on narrow screens and clears after five seconds.
 3. Use the automated settings-transfer tests for storage-failure/retry and concurrent import/reset coverage; record installed-browser error cases as unverified unless actually exercised. Import the original backup to restore the test profile.
 
 ### Paused subtitle selection and display

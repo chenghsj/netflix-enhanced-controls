@@ -1,19 +1,18 @@
 # Changelog
 
-## Unreleased
+## v0.8.0
 
-- Set up dual subtitles in Options → Subtitles, or change the secondary language from the toolbar popup while watching Netflix. The extension remembers your choice and displays it above the primary subtitles when the title offers that language. Press `Shift + V` to show or hide the secondary subtitle, or edit the shortcut in Options.
-- Adjust the secondary subtitle size relative to the primary subtitle and set the opacity of its black background under Dual subtitles.
-## v0.7.6
-
+- Firefox Desktop now requires version 142 or later. Chrome and Edge still require version 111 or later.
 - The extension is now called Netflix Enhanced Controls. Your shortcuts, settings and existing backups still work.
+- Display a second Netflix subtitle track above or below the primary one. Turn on **Dual subtitles** in the popup or Options, choose a language and allow access if prompted. Dual subtitles start off. Press `Shift + B` to show or hide the saved language.
+- Adjust the secondary language, position, size and background in the popup or with the pencil in Options. Changes in the popup save immediately. The secondary subtitle and its shortcut have separate reset buttons. **Reset general shortcuts** resets both rows and keeps favorite languages and sentence shortcuts.
 - Open **What’s new** below **User guide** in Settings to search recent updates in your language and jump to the relevant setting. Reading an announcement in the popup or What’s new clears its reminder.
-- Press `Shift+B` to cycle subtitle background opacity through 0%, 55% and 80%. Regular playback and Picture-in-Picture remember their selections separately.
+- Press `Shift + V` to cycle primary subtitle background opacity through 0%, 55% and 80%. Regular playback and Picture-in-Picture remember their selections separately.
 - In Settings → Subtitles, use the pencil beside Cycle subtitle background to change the keys, add your own percentages and drag to reorder. Choose two to six values from 0% to 100%.
 - The Picture-in-Picture subtitle menu uses the percentages and order from your subtitle size and background shortcuts. It updates while the window is open.
-- If an enabled shortcut already uses `Shift+B`, it keeps the key and the new shortcut starts disabled.
-- The same backup file works in v0.7.5 and v0.7.6. Version 0.7.5 restores shared settings and uses a preset for custom PiP opacity. Version 0.7.6 restores all subtitle background settings.
-- Choosing Translucent in v0.7.5 now syncs 55% to v0.7.6 even when intermediate changes are missing. A theme-only edit preserves the exact custom opacity.
+- Both `Shift + V` and `Shift + B` start enabled. If an enabled shortcut already uses either key, it keeps that key and only the conflicting new shortcut starts disabled.
+- The same backup file works in v0.7.5 and v0.8.0. Version 0.7.5 restores shared settings and uses a preset for custom PiP opacity. Version 0.8.0 also restores primary subtitle backgrounds, the secondary language, appearance, display state and shortcut.
+- Choosing Translucent in v0.7.5 now syncs 55% to v0.8.0 even when intermediate changes are missing. A theme-only edit preserves the exact custom opacity.
 - An updated device remembers your final PiP background choice when you switch away and back to the same preset offline.
 
 ## v0.7.5

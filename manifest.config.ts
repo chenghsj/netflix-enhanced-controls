@@ -73,7 +73,7 @@ export default defineManifest(({ command, mode }) => {
           browser_specific_settings: {
             gecko: {
               id: 'shortcut-override-for-netflix@chengjj',
-              strict_min_version: '128.0',
+              strict_min_version: '142.0',
               data_collection_permissions: {
                 required: ['none'] as ['none'],
               },

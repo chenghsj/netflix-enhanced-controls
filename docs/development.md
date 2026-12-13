@@ -4,9 +4,11 @@
 
 Requires Node.js 22.18.0 or newer and npm. CI uses Node.js 24. Run commands from the repository root. Scripts run directly with Node.js and are included in `npm run typecheck`.
 
-Browser builds declare Chrome/Edge 111+ and Firefox Desktop 128+ as their minimum versions. Subtitle-preserving Picture-in-Picture requires Chrome/Edge 116+ and is checked separately at runtime.
+Browser builds declare Chrome/Edge 111+ and Firefox Desktop 142+ as their minimum versions. Subtitle-preserving Picture-in-Picture requires Chrome/Edge 116+ and is checked separately at runtime.
 
-Firefox package lint reports two minimum-version warnings for `data_collection_permissions`: its built-in consent UI arrived in Desktop 140 and Android 142. The manifest retains `required: ['none']` for AMO and does not use the data-collection API. Firefox 128–139 ignores this declaration; the Desktop minimum remains 128 for MAIN-world execution and optional host permissions. See [Mozilla's consent documentation](https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/) and [the older-version manifest compatibility report](https://bugzilla.mozilla.org/show_bug.cgi?id=1996829).
+The Firefox manifest declares `data_collection_permissions.required` as `["none"]`. [Mozilla's built-in consent](https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/) starts at Desktop 140 and Android 142. The package targets Desktop only. A minimum version of 142 satisfies both checks in `web-ext lint` without adding an Android listing.
+
+Firefox extension pages render React elements and text. The Firefox production build rejects `dangerouslySetInnerHTML` for standard and custom elements. When upgrading React DOM, review the two assignments checked in `vite.config.ts` and test the popup and Options in Firefox.
 
 ## Install From Source
 
@@ -83,7 +85,7 @@ For a production build of just one browser, use `npm run build:chromium` or `npm
 | `npm run build:chromium` | Build the Chromium extension in `dist/chromium`. |
 | `npm run build:firefox` | Build the Firefox extension in `dist/firefox`. |
 | `npm run verify:build` | Verify both background entry points and the standalone, classic MAIN-world Media Session script in each browser build. |
-| `npm run lint:firefox` | Run `web-ext lint` against `dist/firefox`. |
+| `npm run lint:firefox` | Run `web-ext lint` against `dist/firefox` and fail on warnings. |
 | `npm run lint` | Run ESLint. |
 | `npm test` | Run Vitest tests. |
 | `npm run test:coverage` | Run the complete test suite with enforced coverage thresholds. |
@@ -135,6 +137,7 @@ Key areas:
 - Subtitle-track cycling accepts an availability predicate that the session evaluates immediately before dispatching a queued command. The shortcut controller owns checks for the global and originating row switches, watch path, video identity and originating window. Explicit cancellation uses a separate generation from latest-action feedback so rapid valid presses remain queued, while disable/re-enable cannot revive cancelled work. Discarded commands return no confirmed subtitle state or failure hint; already-issued PiP results retain the existing fallback-persistence contract.
 - `src/content/netflix-api-bridge.ts`: page-world bridge for Netflix player API access and selected subtitle metadata.
 - `src/content/media-session-bridge.iife.ts` and `media-session-bridge.ts`: synchronous MAIN-world installation before site scripts register handlers. Route configured play, pause, stop, seek and track controls to content and retain the latest Netflix handlers for fallback and restoration.
+- [Secondary subtitle playback](../src/content/secondary-subtitles.ts) manages the secondary track and overlay. [Cue matching](../src/content/secondary-subtitle-cues.ts) aligns matching lines and preserves gaps.
 - `src/content/subtitle-navigation.ts`: subtitle navigation, timing cache, loading feedback, and pending-action cancellation.
 - Subtitle navigation uses `subtitleNavigation` in settings and shortcut groups, and `SubtitleNavigation` / `SUBTITLE_NAVIGATION` in type and constant names. Settings schema v14 migrates the former `subtitlePractice` field from older settings and backups. Synced writes retain that field as an alias for older installations; current backups export only `subtitleNavigation`.
 - `src/shared/netflix-caption-events.ts`: JSON string message protocol for caption metadata across browser worlds.
@@ -147,12 +150,13 @@ Key areas:
 - `src/options/use-shortcut-editor.ts`: mutually exclusive recording and conflict confirmation, saved-key checks, and recorder focus restoration.
 - `src/components/shortcut-keys-editor.tsx`: shared recording fields, add/remove controls and per-key feedback for up to three keys per action. General, seek and subtitle-size editors retain their own draft and save lifetimes.
 - `src/shared/shortcut-edit.ts`: shortcut-edit snapshots and one evaluation path for preview and authoritative save. It owns entry freshness, atomic assignment-plus-parameter changes, parameter validation, and quota preflight for preferred-speed, seek, and subtitle-size edits. Plain key edits preserve the latest enabled state and retain storage-owned quota errors. The three editors keep draft strings, dialogs, recording, and focus; settings writes remain in storage.
-- `src/shared/use-subtitle-activation.ts`: synchronous browser permission requests, duplicate-request prevention, and cancellation of stale approvals on disable or unmount.
+- [Subtitle activation](../src/shared/use-subtitle-activation.ts) coordinates permissions for navigation and dual subtitles. It ignores stale approvals when the saved language changes, the feature is disabled or the requesting view closes.
+- [Options](../src/options/secondary-subtitles-settings.tsx) applies secondary subtitle edits on Save. The [popup](../src/popup/secondary-subtitles-select.tsx) saves edits immediately and checks the player for available tracks.
 - `src/shared/shortcut-routing.ts`: shared shortcut support and general-shortcut precedence for Options, popup, editing, and playback routing. Playback-context readiness and event interception remain in content.
 - `src/shared/shortcut-bindings.ts`: shortcut actions, default key bindings, key normalization, matching, and display labels.
 - `src/shared/shortcut-assignment.ts`: shared assignment inspection and atomic updates for the editors. It owns key conflicts, seek-pair transfer consequences, browser support, and saved-key revalidation; editors retain their drafts and interaction lifetimes.
 - `src/shared/shortcut-catalog.ts`: shared shortcut identities and relationships: built-in/custom seek pairs, percentage and preferred-speed group membership, and the hold-speed parent. Options, popup, assignment, and feature management consume these facts while retaining their own labels, ordering, visibility, and search behavior.
-- `src/shared/shortcut-settings.ts`: default settings, normalization, and backup-content validation, including version acceptance and strict-current versus migratable-legacy rules. `settings-backup.ts` owns only the file envelope and delegates content parsing here.
+- `src/shared/shortcut-settings.ts`: default settings, general shortcut resets (`resetGeneralShortcuts`), normalization, and backup-content validation, including version acceptance and strict-current versus migratable-legacy rules. `settings-backup.ts` owns only the file envelope and delegates content parsing here.
 - `src/shared/playback-speed.ts`: playback-speed stepping and speed normalization helpers.
 - `src/shared/i18n.ts`: localized options copy and media hint labels.
 - `src/shared/shortcut-search.ts`: shared multilingual shortcut labels, function aliases, language-name keywords, and key matching for Options and the popup. Both UIs consume this index and keep only their presentation-specific row grouping.

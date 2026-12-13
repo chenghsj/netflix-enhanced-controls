@@ -43,7 +43,7 @@ describe('v0.6.4 upgrade compatibility', () => {
       subtitleNavigation: fixture.settings.subtitlePractice,
       secondarySubtitlesEnabled: false,
       secondarySubtitleLanguage: null,
-      secondarySubtitleAppearance: { sizePercent: 100, backgroundOpacityPercent: 0 },
+      secondarySubtitleAppearance: DEFAULT_SETTINGS.secondarySubtitleAppearance,
       subtitleFavorites: [],
       audioFavorites: [],
       subtitleSize: 'medium',
@@ -62,18 +62,18 @@ describe('v0.6.4 upgrade compatibility', () => {
     expect(chrome.permissions.request).not.toHaveBeenCalled()
   })
 
-  it('keeps a secondary subtitle selected in an earlier build enabled', async () => {
+  it('keeps the saved language off when an earlier build omitted the playback flag', async () => {
     const legacySettings = { ...DEFAULT_SETTINGS, version: 34, secondarySubtitleLanguage: 'ja' }
     Reflect.deleteProperty(legacySettings, 'secondarySubtitlesEnabled')
     Reflect.deleteProperty(legacySettings, 'secondarySubtitleAppearance')
     await setSync({ [SETTINGS_STORAGE_KEY]: legacySettings })
 
     expect(await getSettings()).toMatchObject({
-      secondarySubtitleLanguage: 'ja', secondarySubtitlesEnabled: true,
+      secondarySubtitleLanguage: 'ja', secondarySubtitlesEnabled: false,
     })
     await initializeSettingsCompatibility()
     expect((await readSync())[SETTINGS_COMPATIBILITY_KEY]).toMatchObject({
-      secondarySubtitleLanguage: 'ja', secondarySubtitlesEnabled: true,
+      secondarySubtitleLanguage: 'ja', secondarySubtitlesEnabled: false,
       secondarySubtitleAppearance: DEFAULT_SETTINGS.secondarySubtitleAppearance,
     })
   })

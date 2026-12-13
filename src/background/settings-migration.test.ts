@@ -111,9 +111,12 @@ describe('appearance migration lifecycle', () => {
     chrome.storage.sync.set({ [SETTINGS_STORAGE_KEY]: legacy.settings })
     registerSettingsMigration()
     await vi.waitFor(() => expect(chrome.storage.sync.set).toHaveBeenCalledWith(
-      { [SETTINGS_COMPATIBILITY_KEY]: expect.objectContaining({ version: DEFAULT_SETTINGS.version }) }, expect.any(Function),
+      { [SETTINGS_COMPATIBILITY_KEY]: expect.objectContaining({ version: DEFAULT_SETTINGS.version }),
+        shortcutSettingsCompatibilityV35: expect.objectContaining({ version: 35, sharesV34Snapshot: true }),
+        shortcutSettingsCompatibilityV34: expect.objectContaining({ version: 34 }) }, expect.any(Function),
     ))
-    chrome.storage.sync.set({ [SETTINGS_COMPATIBILITY_KEY]: { ...DEFAULT_SETTINGS, autoNextEpisode: true } })
+    await saveSettings({ ...DEFAULT_SETTINGS, autoNextEpisode: true })
+    chrome.storage.sync.set({ [SETTINGS_STORAGE_KEY]: legacy.settings })
     vi.mocked(chrome.storage.sync.set).mockClear()
     registerSettingsMigration()
     await vi.waitFor(async () => expect((await getSettings()).autoNextEpisode).toBe(true))
@@ -126,7 +129,9 @@ describe('appearance migration lifecycle', () => {
     vi.mocked(chrome.storage.sync.set).mockClear()
     registerSettingsMigration()
     await vi.waitFor(() => expect(chrome.storage.sync.set).toHaveBeenCalledWith(
-      { [SETTINGS_COMPATIBILITY_KEY]: settings }, expect.any(Function),
+      { [SETTINGS_COMPATIBILITY_KEY]: { ...settings, sharesV35Snapshot: true },
+        shortcutSettingsCompatibilityV35: expect.objectContaining({ version: 35, sharesV34Snapshot: true }),
+        shortcutSettingsCompatibilityV34: expect.objectContaining({ version: 34 }) }, expect.any(Function),
     ))
     expect(await getSettings()).toEqual(settings)
   })

@@ -360,7 +360,7 @@ const createCommandMap = (
     return true
   },
   toggleSecondarySubtitles: context => {
-    if (isPipDocument(context.targetDoc) || !options.onSecondarySubtitlesToggle) return false
+    if (!options.onSecondarySubtitlesToggle) return false
     const video = findVideo(context.targetDoc)
     if (!video) return false
     options.onSecondarySubtitlesToggle(context.targetDoc, video)

@@ -2,6 +2,7 @@ import { getBrowserCapabilities, isShortcutSupported } from './browser-capabilit
 import { DEFAULT_SETTINGS, LEGACY_PICTURE_IN_PICTURE_BINDING, normalizeSettings, parseSettingsForRecovery } from './shortcut-settings'
 import { DEFAULT_KEY_BINDINGS, getBindingKeys, isKeyBinding, keyBindingsEqual } from './shortcut-bindings'
 import { createShortcutCatalog } from './shortcut-catalog'
+import { featureId, SECONDARY_SUBTITLE_TARGET } from './feature-management'
 import { DEFAULT_SUBTITLE_NAVIGATION_BINDINGS } from './subtitle-navigation'
 import { pipSyncPreset } from './settings-storage-format'
 import { SUBTITLE_NAVIGATION_ACTIONS, type BuiltinShortcutAction, type KeyBinding, type ShortcutAction, type ShortcutSettings, type SubtitleBackgroundPreset } from './shortcut-types'
@@ -16,7 +17,7 @@ const PRE_V27_KEY_DEFAULTS: Partial<Record<BuiltinShortcutAction, KeyBinding>> =
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 
-export const SECONDARY_FEATURE = 'general:toggleSecondarySubtitles'
+export const SECONDARY_FEATURE = featureId(SECONDARY_SUBTITLE_TARGET)
 export const BACKGROUND_FEATURE = 'general:cycleSubtitleBackground'
 
 export const splitSecondarySettings = (settings: ShortcutSettings) => {
@@ -104,14 +105,14 @@ export const recoverCompatibleSettings = (
     restored.pip.subtitleBackground === legacyPipFallback) {
     restored.pip.subtitleBackground = retained.pip.subtitleBackground
   }
-  // v30–33 write a complete visibility list, filtering out unknown actions.
-  if (version < 34 && retained.hiddenFeatures.includes(BACKGROUND_FEATURE) && !restored.hiddenFeatures.includes(BACKGROUND_FEATURE)) {
-    restored.hiddenFeatures = [...restored.hiddenFeatures, BACKGROUND_FEATURE]
-  }
+  // The two v34 clients know different actions and filter their checklist accordingly.
   const rawBindings = isRecord(raw.bindings) ? raw.bindings : {}
-  if (!('toggleSecondarySubtitles' in rawBindings) && retained.hiddenFeatures.includes(SECONDARY_FEATURE) &&
-    !restored.hiddenFeatures.includes(SECONDARY_FEATURE)) {
-    restored.hiddenFeatures = [...restored.hiddenFeatures, SECONDARY_FEATURE]
+  for (const [action, feature] of [
+    ['cycleSubtitleBackground', BACKGROUND_FEATURE], ['toggleSecondarySubtitles', SECONDARY_FEATURE],
+  ] as const) {
+    if (!(action in rawBindings) && retained.hiddenFeatures.includes(feature) && !restored.hiddenFeatures.includes(feature)) {
+      restored.hiddenFeatures = [...restored.hiddenFeatures, feature]
+    }
   }
   if (version < 27) {
     for (const [action, binding] of Object.entries(restored.bindings)) {

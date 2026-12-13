@@ -9,6 +9,8 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // Parallel jsdom renders can starve the options and popup tests of CPU time.
+    maxWorkers: 2,
     setupFiles: ['./vitest.setup.ts'],
     globals: true,
     coverage: {

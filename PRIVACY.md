@@ -2,7 +2,7 @@
 
 Netflix Enhanced Controls does not collect user data for the developer, sell user data, or send it to analytics, advertising, or third-party processing services.
 
-The extension only stores user preferences needed for its single purpose: customizing Netflix playback and subtitle controls. These preferences may include ordinary and subtitle navigation shortcut settings, a secondary subtitle language, enabled or disabled state, language and theme preferences, seek interval, hold-speed settings, playback speed settings, and Picture-in-Picture subtitle appearance settings.
+The extension only stores user preferences needed for its single purpose: customizing Netflix playback and subtitle controls. These preferences may include ordinary and subtitle navigation shortcut settings, the secondary subtitle language, position, size and background opacity, enabled or disabled state, language and theme preferences, seek interval, hold-speed settings, playback speed settings, and Picture-in-Picture subtitle appearance settings.
 
 These settings are stored using browser sync storage (`chrome.storage.sync`) and are used only by the extension to provide its playback and subtitle features.
 
@@ -10,9 +10,11 @@ The extension also stores a local acknowledgement (`chrome.storage.local`) when 
 
 Netflix Enhanced Controls does not use analytics, tracking, advertising, or third-party processing APIs.
 
-When the user requests a subtitle navigation action or enables a secondary subtitle language, the extension retrieves the corresponding Netflix timed-text document from an HTTPS Netflix delivery host (`netflix.com` or `nflxvideo.net`, including subdomains). Access to `nflxvideo.net` is optional and requested when the user enables subtitle navigation or selects a secondary subtitle language. The request uses the subtitle URL supplied by the active Netflix player and may include browser-managed cookies for the delivery host. The extension does not send those URLs, cookies, or subtitle documents to the developer or another processing service.
+Subtitle navigation and dual subtitles retrieve timed-text documents from Netflix delivery hosts over HTTPS (`netflix.com` or `nflxvideo.net`, including subdomains). Dual subtitles can use the primary track to align the second track with the visible Netflix subtitles. Access to `nflxvideo.net` is optional. The extension requests it when you turn on either feature. If the dual subtitle switch opens a language list, the request occurs when you choose a language. Saving a language preference on its own does not request access.
 
-Subtitle documents are parsed locally. Subtitle times and text are held in memory during playback. Browser sync storage contains the language preference. User-facing subtitle failure diagnostics use error codes rather than signed delivery URLs, cookies, or subtitle content. The CDN host permissions are used for document retrieval; content scripts still run only on Netflix pages.
+The request uses the subtitle URL supplied by the active Netflix player and may include browser-managed cookies for the delivery host. The extension does not send those URLs, cookies, or subtitle documents to the developer or another processing service.
+
+Subtitle documents are parsed locally. Subtitle times and text are held in memory during playback. Browser sync storage contains subtitle preferences, including the selected language and appearance. User-facing subtitle failure diagnostics use error codes rather than signed delivery URLs, cookies, or subtitle content. The CDN host permissions are used for document retrieval; content scripts still run only on Netflix pages.
 
 The extension only runs on Netflix pages to handle user-configured keyboard shortcuts, playback options, and subtitle display.
 

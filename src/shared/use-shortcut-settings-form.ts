@@ -10,6 +10,7 @@ import {
   DEFAULT_SETTINGS,
   normalizeSettings,
   normalizeSpeedSettings,
+  resetGeneralShortcuts,
 } from '@/shared/shortcut-settings'
 import type { ShortcutSettings } from '@/shared/shortcut-types'
 import { observeSettings, saveSettings, updateSettings as storageUpdateSettings } from '@/shared/storage'
@@ -193,14 +194,7 @@ export const useShortcutSettingsForm = () => {
     }
   }
 
-  const resetShortcutBindings = () => {
-    updateSettings(current => ({
-      ...current, seekShortcuts: [], preferredSpeedShortcuts: [],
-      hiddenFeatures: current.hiddenFeatures.filter(id => !id.startsWith('group:')),
-      subtitleSizeCycle: DEFAULT_SETTINGS.subtitleSizeCycle, subtitleSizeShortcuts: [],
-      subtitleBackgroundCycle: DEFAULT_SETTINGS.subtitleBackgroundCycle, bindings: DEFAULT_SETTINGS.bindings,
-    }))
-  }
+  const resetShortcutBindings = () => updateSettings(resetGeneralShortcuts)
 
   const resetHoldSpeed = () => {
     updateSettings(current => ({ ...current, holdSpeed: DEFAULT_SETTINGS.holdSpeed }))

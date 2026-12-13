@@ -36,9 +36,9 @@ export function getPopupShortcutCategories(settings: ShortcutSettings, locale: L
   const rows: Record<ShortcutCategory, PopupShortcutRow[]> = {
     playback: [], seeking: [], subtitles: [], volume: [], speed: [],
   }
-  const addGeneral = (category: ShortcutCategory, action: keyof ShortcutSettings['bindings'], label = labels[action], keywords: string[] = []) => {
+  const addGeneral = (category: ShortcutCategory, action: keyof ShortcutSettings['bindings'], label = labels[action], keywords: string[] = [], parentId?: string) => {
     const binding = settings.bindings[action]
-    rows[category].push({ id: action, target: { group: 'general', action }, label, ...binding, keywords: [...searchIndex.general(action, category), ...keywords] })
+    rows[category].push({ id: action, parentId, target: { group: 'general', action }, label, ...binding, keywords: [...searchIndex.general(action, category), ...keywords] })
   }
   for (const { title, actions } of SHORTCUT_GROUPS) {
     for (const action of actions) {
@@ -46,6 +46,9 @@ export function getPopupShortcutCategories(settings: ShortcutSettings, locale: L
         : action === 'cycleSubtitleBackground' ? `${labels[action]} · ${formatSubtitlePercentages(settings.subtitleBackgroundCycle)}`
         : action === 'setPreferredSpeed' ? `${labels[action]} · ${settings.speed.preferred}×` : labels[action]
       addGeneral(title, action, label)
+      if (action === 'cycleSubtitleSize') {
+        for (const shortcut of settings.subtitleSizeShortcuts) addGeneral(title, shortcut.id)
+      }
       if (action === holdSpeed.parentAction && !settings.hiddenFeatures.includes(holdSpeed.id)) {
         const binding = settings.bindings[holdSpeed.parentAction]
         rows.playback.push({
@@ -62,7 +65,6 @@ export function getPopupShortcutCategories(settings: ShortcutSettings, locale: L
       }
     }
   }
-  for (const shortcut of settings.subtitleSizeShortcuts) addGeneral('subtitles', shortcut.id)
   const builtinPair = catalog.groups.seek.pairs[0]
   for (const direction of ['backward', 'forward'] as const) {
     addGeneral('seeking', builtinPair.actions[direction], getRelativeSeekLabel(settings.seek.seconds, locale, direction), searchIndex.seekPair)

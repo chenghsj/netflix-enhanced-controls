@@ -9,7 +9,7 @@ Use this checklist to verify the Firefox-specific build locally. It covers Firef
 3. In Firefox, open `about:debugging#/runtime/this-firefox`.
 4. Choose "Load Temporary Add-on…".
 5. Select `dist/firefox/manifest.json`. After rebuilding, reload the temporary add-on and the Netflix tab before testing again.
-6. Verify Netflix website access is granted so the ordinary shortcuts can run. For subtitle access, use the Subtitle navigation master in Options; it requests Netflix and optional `nflxvideo.net` access from that click. Manual recovery remains available in `about:addons` → Netflix Enhanced Controls → Permissions and Data for Netflix and `nflxvideo.net`.
+6. Verify Netflix website access is granted so the ordinary shortcuts can run. Enable subtitle navigation or dual subtitles to request Netflix and optional `nflxvideo.net` access. For dual subtitles, choose a language through the switch if prompted. Manual recovery remains available in `about:addons` → Netflix Enhanced Controls → Permissions and Data for Netflix and `nflxvideo.net`.
 
 The generated `dist/firefox` directory is disposable. The Chromium build remains in `dist/chromium`.
 
@@ -46,6 +46,10 @@ Firefox Desktop 160.0, extension 0.6.9, reloaded from this checkout's `dist/fire
 ### Local pause-overlay preference check, 2026-11-15
 
 Firefox Desktop 160.0, extension 0.6.9, reloaded from this checkout's `dist/firefox`. The final General settings page showed Hide pause overlay off, an information button, and no inline explanation. The off choice survived reopening the settings page. The tooltip text rendered in the installed page with a synthetic pointer-move probe through DevTools; native hover and keyboard activation were not established by this run. Automated focus-visible tests cover its localized explanation and saved toggle state in all five interface languages. Reloaded Netflix, left playback paused near the initial 257.467-second position, and confirmed that the hiding stylesheet was absent with the preference off. Closed DevTools and left General settings open with the preference off. The final build passed all 1,244 automated tests, ESLint, TypeScript, both browser builds and build verification.
+
+## Dual subtitles
+
+Run the [dual subtitle checks](chrome-real-browser-test.md#dual-subtitle-checks) on the Firefox watch page. Skip extension Picture-in-Picture. Verify that both the popup and Options retain the same language and display state after reopening them.
 
 ## Subtitle navigation smoke test
 

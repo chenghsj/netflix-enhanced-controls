@@ -4,7 +4,9 @@ import type { useShortcutSettingsForm } from '@/shared/use-shortcut-settings-for
 
 type Update = (current: ShortcutSettings) => ShortcutSettings
 const featureState = (settings: ShortcutSettings) => JSON.stringify([
-  settings.enabled, settings.bindings, settings.subtitleNavigation, settings.holdSpeed.enabled, settings.hiddenFeatures,
+  settings.enabled, settings.bindings, settings.subtitleNavigation, settings.holdSpeed.enabled,
+  // Compact sync can restore the same hidden features in a different order.
+  [...settings.hiddenFeatures].sort(),
 ])
 
 export function useFeatureManagement({ settings, updateSettings }: {

@@ -7,6 +7,7 @@ import { EXTERNAL_LINKS } from '@/shared/external-links'
 import { OPTIONS_PAGE_HASHES } from '@/shared/options-navigation'
 import { PLAYBACK_FOCUS_RESTORATION_MESSAGE_TYPE } from '@/shared/playback-focus-restoration'
 import { isCompatibilityDiagnosticsRequest } from '@/shared/diagnostics'
+import { SECONDARY_SUBTITLE_TRACKS_MESSAGE } from '@/shared/netflix-api'
 import { DEFAULT_SETTINGS } from '@/shared/shortcut-settings'
 import { hideFeatures } from '@/shared/feature-management'
 import { getCopy, LOCALE_SHORT_LABELS } from '@/shared/i18n'
@@ -95,6 +96,270 @@ describe('PopupApp', () => {
     expect(screen.getByRole('link', { name: 'Open GitHub repository' })).toHaveAttribute('href', EXTERNAL_LINKS.githubRepository)
     expect(screen.getByRole('link', { name: 'Open a new GitHub issue' })).toHaveAttribute('href', EXTERNAL_LINKS.githubNewIssue)
     expect(screen.getByRole('link', { name: 'Rate this extension in the extension store' })).toHaveAttribute('href', EXTERNAL_LINKS.chromeWebStore)
+  })
+
+  it('keeps language selection separate from the display switch and shortcut in the category and search', async () => {
+    const settings = structuredClone(DEFAULT_SETTINGS)
+    settings.bindings.toggleSecondarySubtitles.enabled = true
+    await saveSettings(settings)
+    render(<PopupApp />)
+    await getPopupShortcuts()
+    expect(screen.queryByRole('combobox', { name: 'Secondary subtitle' })).not.toBeInTheDocument()
+    const request = { type: SECONDARY_SUBTITLE_TRACKS_MESSAGE, retry: false }
+    expect(chrome.tabs.sendMessage).not.toHaveBeenCalledWith(1, request, expect.any(Function))
+    vi.mocked(chrome.tabs.sendMessage).mockImplementationOnce((_id, _msg, options, callback) => {
+      const respond = typeof options === 'function' ? options : callback
+      respond?.({ languages: ['ja', 'en'], primaryEnabled: true, status: 'idle' })
+    })
+    await selectCategory('Subtitles')
+    const parent = screen.getByRole('button', { name: 'Dual subtitles' })
+    expect(parent).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('switch', { name: 'Dual subtitles' })).not.toBeChecked()
+    expect(parent).not.toHaveTextContent('Choose secondary language')
+    expect(parent.querySelector('kbd')).toBeNull()
+    expect(screen.getByText('Dual subtitle shortcut')).not.toBeVisible()
+    expect(chrome.tabs.sendMessage).not.toHaveBeenCalledWith(1, request, expect.any(Function))
+    fireEvent.click(parent)
+    const picker = await screen.findByRole('combobox', { name: 'Secondary subtitle' })
+    expect(picker).toHaveTextContent('Off')
+    expect(screen.getByText('Dual subtitle shortcut')).toBeVisible()
+    expect(screen.getByText('Dual subtitle shortcut')).not.toHaveAttribute('aria-hidden')
+    expect(screen.getByText('Dual subtitle shortcut').parentElement).toHaveTextContent(/Shift.*B/)
+    const group = screen.getByRole('group', { name: 'Dual subtitles' })
+    expect(within(group).queryByText(/Secondary subtitle (position|size|background)/)).toBeNull()
+    expect(within(group).getAllByText('Shift')).toHaveLength(1)
+    await waitFor(() => expect(picker).toBeEnabled())
+    fireEvent.click(picker)
+    fireEvent.click(await screen.findByRole('option', { name: 'English (en)' }))
+    await waitFor(() => expect(picker).toHaveAccessibleDescription(/^English\b/))
+    await waitFor(async () => expect(await getSettings()).toMatchObject({ secondarySubtitleLanguage: 'en', secondarySubtitlesEnabled: false }))
+    expect(chrome.permissions.request).not.toHaveBeenCalled()
+    const toggle = screen.getByRole('switch', { name: 'Dual subtitles' })
+    expect(toggle).not.toBeChecked()
+    expect(toggle).toBeEnabled()
+    fireEvent.click(toggle)
+    await waitFor(async () => expect(await getSettings()).toMatchObject({ secondarySubtitleLanguage: 'en', secondarySubtitlesEnabled: true }))
+    expect(toggle).toBeChecked()
+    expect(parent).toHaveAttribute('aria-expanded', 'true')
+    expect(chrome.permissions.request).toHaveBeenCalledWith({
+      origins: ['*://*.netflix.com/*', 'https://*.nflxvideo.net/*'],
+    })
+
+    const saved = await getSettings()
+    await act(async () => { await saveSettings({ ...saved, bindings: { ...saved.bindings,
+      toggleSecondarySubtitles: { ...saved.bindings.toggleSecondarySubtitles, enabled: false },
+    } }) })
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '副字幕' } })
+    const result = await screen.findByRole('combobox', { name: 'Secondary subtitle' })
+    expect(screen.getByText('Shortcut disabled')).toBeVisible()
+    expect(screen.getByText('Dual subtitle shortcut').parentElement).toHaveTextContent('Shortcut disabled')
+    expect(result).toHaveAccessibleDescription(/^English\b/)
+    fireEvent.click(screen.getByRole('switch', { name: 'Dual subtitles' }))
+    await waitFor(async () => expect(await getSettings()).toMatchObject({
+      secondarySubtitleLanguage: 'en', secondarySubtitlesEnabled: false, bindings: { toggleSecondarySubtitles: { enabled: false } },
+    }))
+    expect(result).toHaveTextContent('English')
+    expect(chrome.permissions.request).toHaveBeenCalledOnce()
+  })
+
+  it.each(['https://example.com/', 'https://www.netflix.com/browse'])('saves a subtitle preference without a player on %s', async url => {
+    vi.mocked(chrome.tabs.query).mockImplementation((_query, callback) => {
+      callback([{ id: 8, url } as chrome.tabs.Tab])
+    })
+    render(<PopupApp />)
+    await selectCategory('Subtitles')
+    const parent = screen.getByRole('button', { name: 'Dual subtitles' })
+    expect(parent).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(parent)
+    const picker = screen.getByRole('combobox', { name: 'Secondary subtitle' })
+    expect(picker).toHaveTextContent('Off')
+    expect(screen.getByText('Dual subtitle shortcut').parentElement).toHaveTextContent(/Shift.*B/)
+    fireEvent.click(picker)
+    fireEvent.change(screen.getByPlaceholderText('Language name or code'), { target: { value: '繁中' } })
+    fireEvent.click(await screen.findByRole('option', { name: 'Traditional Chinese (zh-Hant)' }))
+    await waitFor(async () => expect(await getSettings()).toMatchObject({
+      secondarySubtitlesEnabled: false, secondarySubtitleLanguage: 'zh-Hant',
+      bindings: { toggleSecondarySubtitles: { enabled: true } },
+    }))
+    expect(chrome.permissions.request).not.toHaveBeenCalled()
+    fireEvent.click(parent)
+    expect(parent).toHaveTextContent('Traditional Chinese')
+    const toggle = screen.getByRole('switch', { name: 'Dual subtitles' })
+    fireEvent.click(toggle)
+    await waitFor(async () => expect(await getSettings()).toMatchObject({
+      secondarySubtitlesEnabled: true, secondarySubtitleLanguage: 'zh-Hant',
+      bindings: { toggleSecondarySubtitles: { enabled: true } },
+    }))
+    expect(parent).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(toggle)
+    await waitFor(async () => expect((await getSettings()).secondarySubtitlesEnabled).toBe(false))
+    expect(parent).toHaveTextContent('Traditional Chinese')
+    expect(screen.queryByRole('combobox', { name: 'Secondary subtitle' })).toBeNull()
+    expect(chrome.tabs.sendMessage).not.toHaveBeenCalledWith(expect.anything(),
+      expect.objectContaining({ type: SECONDARY_SUBTITLE_TRACKS_MESSAGE }), expect.any(Function))
+  })
+
+  it('opens the popup language menu from the dual subtitle switch and lets Off clear just the language', async () => {
+    const settings = structuredClone(DEFAULT_SETTINGS)
+    settings.secondarySubtitleAppearance = { position: 'below', sizePercent: 85, backgroundOpacityPercent: 65 }
+    settings.bindings.toggleSecondarySubtitles.enabled = true
+    await saveSettings(settings)
+    render(<PopupApp />)
+    await selectCategory('Subtitles')
+    const toggle = screen.getByRole('switch', { name: 'Dual subtitles' })
+    fireEvent.click(toggle)
+    const off = await screen.findByRole('option', { name: 'Off' })
+    expect(off).toHaveAttribute('data-checked', 'true')
+    expect(chrome.permissions.request).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByRole('option', { name: 'English (en)' }))
+    await waitFor(() => expect(toggle).toBeChecked())
+    expect(chrome.permissions.request).toHaveBeenCalledOnce()
+    const picker = screen.getByRole('combobox', { name: 'Secondary subtitle' })
+    expect(picker).toHaveTextContent('English')
+    fireEvent.click(picker)
+    fireEvent.click(await screen.findByRole('option', { name: 'Off' }))
+    await waitFor(async () => expect(await getSettings()).toEqual(settings))
+    expect(toggle).not.toBeChecked()
+    expect(picker).toHaveTextContent('Off')
+    expect(chrome.permissions.request).toHaveBeenCalledOnce()
+  })
+
+  it('changes an active language without changing visibility, the shortcut or permissions', async () => {
+    const settings = { ...DEFAULT_SETTINGS, secondarySubtitleLanguage: 'ja', secondarySubtitlesEnabled: true }
+    await saveSettings(settings)
+    render(<PopupApp />)
+    await selectCategory('Subtitles')
+    const toggle = screen.getByRole('switch', { name: 'Dual subtitles' })
+    expect(toggle).toBeChecked()
+    fireEvent.click(screen.getByRole('button', { name: 'Dual subtitles' }))
+    const picker = screen.getByRole('combobox', { name: 'Secondary subtitle' })
+    await waitFor(() => expect(picker).toBeEnabled())
+    fireEvent.click(picker)
+    fireEvent.click(await screen.findByRole('option', { name: 'English (en)' }))
+    await waitFor(async () => expect(await getSettings()).toEqual({ ...settings, secondarySubtitleLanguage: 'en' }))
+    expect(toggle).toBeChecked()
+    expect(chrome.permissions.request).not.toHaveBeenCalled()
+  })
+
+  it('keeps the language after denied access and can retry while collapsed', async () => {
+    await saveSettings({ ...DEFAULT_SETTINGS, secondarySubtitleLanguage: 'ja' })
+    vi.mocked(chrome.permissions.request).mockImplementationOnce(() => Promise.resolve(false))
+    render(<PopupApp />)
+    await selectCategory('Subtitles')
+    const toggle = screen.getByRole('switch', { name: 'Dual subtitles' })
+    fireEvent.click(toggle)
+    const warning = await screen.findByText(/Allow Netflix subtitle website access/)
+    expect(warning).toBeVisible()
+    expect(toggle).not.toBeChecked()
+    expect(await getSettings()).toMatchObject({ secondarySubtitleLanguage: 'ja', secondarySubtitlesEnabled: false })
+    fireEvent.click(toggle)
+    await waitFor(() => expect(toggle).toBeChecked())
+    expect(warning).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Dual subtitles' })).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('keeps a pending dual subtitle request while filtering the popup', async () => {
+    await saveSettings({ ...DEFAULT_SETTINGS, secondarySubtitleLanguage: 'ja' })
+    let approve!: (granted: boolean) => void
+    vi.mocked(chrome.permissions.request).mockImplementationOnce(() => new Promise<boolean>(resolve => { approve = resolve }))
+    render(<PopupApp />)
+    await getPopupShortcuts()
+    const search = screen.getByRole('searchbox')
+    fireEvent.change(search, { target: { value: 'dual subtitles' } })
+    fireEvent.click(screen.getByRole('switch', { name: 'Dual subtitles' }))
+    fireEvent.change(search, { target: { value: 'mute' } })
+    expect(screen.queryByRole('switch', { name: 'Dual subtitles' })).toBeNull()
+    await act(async () => approve(true))
+    fireEvent.change(search, { target: { value: 'dual subtitles' } })
+    expect(screen.getByRole('switch', { name: 'Dual subtitles' })).toBeChecked()
+    expect(chrome.permissions.request).toHaveBeenCalledOnce()
+  })
+
+  it.each(['unmount', 'global off then on', 'different language'] as const)('ignores a late subtitle grant after %s', async reason => {
+    await saveSettings({ ...DEFAULT_SETTINGS, secondarySubtitleLanguage: 'ja' })
+    let approve!: (granted: boolean) => void
+    vi.mocked(chrome.permissions.request).mockImplementationOnce(() => new Promise<boolean>(resolve => { approve = resolve }))
+    const view = render(<PopupApp />)
+    await selectCategory('Subtitles')
+    const toggle = screen.getByRole('switch', { name: 'Dual subtitles' })
+    fireEvent.click(toggle)
+    expect(toggle).toBeDisabled()
+    if (reason === 'unmount') view.unmount()
+    else await act(async () => {
+      const settings = await getSettings()
+      if (reason === 'different language') await saveSettings({ ...settings, secondarySubtitleLanguage: 'ko' })
+      else {
+        await saveSettings({ ...settings, enabled: false })
+        await saveSettings(settings)
+      }
+    })
+    await act(async () => { approve(true) })
+    expect(await getSettings()).toMatchObject({
+      secondarySubtitleLanguage: reason === 'different language' ? 'ko' : 'ja', secondarySubtitlesEnabled: false,
+    })
+    if (reason === 'global off then on') {
+      fireEvent.click(toggle)
+      await waitFor(() => expect(toggle).toBeChecked())
+    }
+  })
+
+  it('edits position, size and background directly in the popup without enabling subtitles or changing keys', async () => {
+    await saveSettings({ ...DEFAULT_SETTINGS, secondarySubtitleLanguage: 'ja' })
+    const popup = render(<PopupApp />)
+    await selectCategory('Subtitles')
+    const expand = screen.getByRole('button', { name: 'Dual subtitles' })
+    const group = screen.getByRole('group', { name: 'Dual subtitles' })
+    const dual = within(group)
+    expect(dual.queryByRole('spinbutton')).toBeNull()
+    const reveal = vi.spyOn(group, 'scrollIntoView')
+    fireEvent.click(expand)
+    await waitFor(() => expect(reveal).toHaveBeenCalledWith({ block: 'nearest' }))
+    const language = dual.getByRole('combobox', { name: 'Secondary subtitle' })
+    expect(language).toHaveTextContent('Japanese')
+    expect(language).toAppearBefore(dual.getByText('Dual subtitle shortcut'))
+    const position = dual.getByRole('combobox', { name: 'Position' })
+    expect(language).toAppearBefore(position)
+    expect(position).toHaveTextContent('Above primary subtitles')
+    fireEvent.click(position)
+    fireEvent.click(await screen.findByRole('option', { name: 'Below primary subtitles' }))
+    fireEvent.change(dual.getByRole('spinbutton', { name: 'Size' }), { target: { value: '115' } })
+    fireEvent.change(dual.getByRole('spinbutton', { name: 'Background' }), { target: { value: '55' } })
+    await waitFor(async () => expect(await getSettings()).toMatchObject({
+      secondarySubtitleLanguage: 'ja', secondarySubtitlesEnabled: false,
+      secondarySubtitleAppearance: { position: 'below', sizePercent: 115, backgroundOpacityPercent: 55 },
+      bindings: DEFAULT_SETTINGS.bindings,
+    }))
+    expect(chrome.permissions.request).not.toHaveBeenCalled()
+    expect(chrome.tabs.create).not.toHaveBeenCalled()
+    popup.unmount()
+    render(<PopupApp />)
+    fireEvent.change(await screen.findByRole('searchbox'), { target: { value: '副字幕位置' } })
+    const restored = within(await screen.findByRole('group', { name: 'Dual subtitles' }))
+    expect(restored.getByRole('combobox', { name: 'Position' })).toHaveTextContent('Below primary subtitles')
+    expect(restored.getByRole('spinbutton', { name: 'Size' })).toHaveValue(115)
+    expect(restored.getByRole('spinbutton', { name: 'Background' })).toHaveValue(55)
+  })
+
+  it('normalizes popup percentages on blur or Enter without losing the active language', async () => {
+    await saveSettings({ ...DEFAULT_SETTINGS, secondarySubtitleLanguage: 'ja', secondarySubtitlesEnabled: true })
+    render(<PopupApp />)
+    await selectCategory('Subtitles')
+    fireEvent.click(screen.getByRole('button', { name: 'Dual subtitles' }))
+    const size = screen.getByRole('spinbutton', { name: 'Size' })
+    const opacity = screen.getByRole('spinbutton', { name: 'Background' })
+    fireEvent.change(size, { target: { value: '' } })
+    fireEvent.blur(size)
+    expect(size).toHaveValue(100)
+    fireEvent.change(size, { target: { value: '25' } })
+    expect((await getSettings()).secondarySubtitleAppearance.sizePercent).toBe(100)
+    fireEvent.blur(size)
+    act(() => opacity.focus())
+    fireEvent.change(opacity, { target: { value: '120' } })
+    fireEvent.keyDown(opacity, { key: 'Enter' })
+    await waitFor(async () => expect(await getSettings()).toMatchObject({
+      secondarySubtitleLanguage: 'ja', secondarySubtitlesEnabled: true,
+      secondarySubtitleAppearance: { position: 'above', sizePercent: 50, backgroundOpacityPercent: 100 },
+    }))
   })
 
   it('keeps focus on the selected control when popup settings update', async () => {
@@ -201,12 +466,15 @@ describe('PopupApp', () => {
   it('shows favorite subtitle languages and audio tracks with Options names and no shortcut fields', async () => {
     const settings: ShortcutSettings = structuredClone(DEFAULT_SETTINGS)
     settings.subtitleFavorites = [{ language: 'ja' }, { language: 'en' }]
+    settings.subtitleSizeShortcuts = [{ id: 'subtitle-size:custom', kind: 'fixed', sizes: [150] }]
+    settings.bindings['subtitle-size:custom'] = { enabled: true, key: null }
     settings.audioFavorites = [{ language: 'en', audioDescription: false }, { language: 'en', audioDescription: true }]
     await saveSettings(settings)
     render(<PopupApp />)
     await getPopupShortcuts()
     await selectCategory('Subtitles')
     const subtitles = screen.getByRole('group', { name: getCopy('en').subtitleFavorites.title })
+    expect(subtitles.nextElementSibling).toBe(screen.getByRole('group', { name: 'Dual subtitles' }))
     expect(within(subtitles).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Japanese', 'English'])
     expect(subtitles.querySelector('[data-slot="kbd"]')).toBeNull()
     expect(within(subtitles).queryByText('Not set')).not.toBeInTheDocument()
@@ -427,6 +695,19 @@ describe('PopupApp', () => {
     expect(screen.getByRole('searchbox')).toHaveValue('')
     expect(screen.getByRole('searchbox')).toHaveFocus()
     expect(screen.getByRole('combobox', { name: 'Shortcuts and settings' })).toHaveTextContent('Playback')
+  })
+
+  it('refreshes subtitle size matches after an external cycle edit', async () => {
+    await saveSettings({ ...DEFAULT_SETTINGS, subtitleSizeCycle: [137, 159] })
+    render(<PopupApp />)
+    await getPopupShortcuts()
+    const search = screen.getByRole('searchbox')
+    fireEvent.change(search, { target: { value: '字幕 137%' } })
+    expect(screen.getByText(/^Cycle subtitle size/)).toBeVisible()
+    await act(async () => { await saveSettings({ ...DEFAULT_SETTINGS, subtitleSizeCycle: [143, 159] }) })
+    expect(screen.queryByText(/^Cycle subtitle size/)).toBeNull()
+    fireEvent.change(search, { target: { value: 'Font size 143%' } })
+    expect(screen.getByText(/^Cycle subtitle size/)).toBeVisible()
   })
 
   it('finds translated categories and actions while keeping the current interface language', async () => {

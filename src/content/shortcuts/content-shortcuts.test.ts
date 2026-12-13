@@ -488,7 +488,7 @@ describe('content media shortcuts', () => {
     await saveSettings({ ...DEFAULT_SETTINGS, locale: 'zh-TW', subtitleSize: 150 })
     const press = (repeat = false) => {
       const event = new KeyboardEvent('keydown', {
-        code: 'KeyB', key: 'B', shiftKey: true, repeat, bubbles: true, cancelable: true,
+        code: 'KeyV', key: 'V', shiftKey: true, repeat, bubbles: true, cancelable: true,
       })
       window.dispatchEvent(event)
       return event.defaultPrevented
@@ -540,12 +540,12 @@ describe('content media shortcuts', () => {
     document.body.append(document.createElement('video'))
     const press = (key = 'j') => {
       const event = new KeyboardEvent('keydown', {
-        code: 'Key' + key.toUpperCase(), key, shiftKey: key === 'B', bubbles: true, cancelable: true,
+        code: 'Key' + key.toUpperCase(), key, shiftKey: key === 'V', bubbles: true, cancelable: true,
       })
       window.dispatchEvent(event)
       return event.defaultPrevented
     }
-    expect(press('B')).toBe(false)
+    expect(press('V')).toBe(false)
     const cue = document.createElement('span')
     cue.className = 'player-timedtext-text-container'
     cue.innerHTML = '<span>Test</span>'

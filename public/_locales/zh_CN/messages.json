@@ -3,6 +3,6 @@
     "message": "Netflix Enhanced Controls"
   },
   "extensionDescription": {
-    "message": "自定义 Netflix 播放快捷键。"
+    "message": "自定义 Netflix 播放快捷键，支持双语字幕、字幕导航、播放速度控制和自动跳过片头。"
   }
 }

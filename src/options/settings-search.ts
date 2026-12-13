@@ -34,7 +34,7 @@ export function createSettingsSearch(settings: ShortcutSettings) {
       seekPair: [SEEK_PAIR_COPY[locale].pair, SEEK_SHORTCUT_COPY[locale].seconds, copy.seekSeconds, copy.seekSecondsTooltip],
       seekPercentage: [SEEK_SECTION_COPY[locale].percentage, SEEK_SECTION_COPY[locale].percentageHint, SEEK_SHORTCUT_COPY[locale].percentage],
       secondarySubtitles: [secondary.title, secondary.label, secondary.settings, secondary.size, secondary.backgroundOpacity,
-        secondary.languageLabel, secondary.sizeLabel, secondary.backgroundLabel],
+        secondary.languageLabel, secondary.sizeLabel, secondary.backgroundLabel, secondary.positionLabel, secondary.above, secondary.below],
       subtitleNavigation: [navigation.title, navigation.enabled, navigation.description, SUBTITLE_ACTIVATION_COPY[locale].permission],
       backup: [copy.backupRestore, copy.backupRestoreDesc, copy.exportSettings, copy.importSettings,
         copy.resetDefaults, copy.resetDefaultsDesc, 'JSON'],

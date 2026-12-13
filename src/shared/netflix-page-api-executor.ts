@@ -47,8 +47,8 @@ type NetflixPlayer = {
   setAudioTrack?(track: NetflixAudioTrack): void
   getTextTrackList?(): NetflixTextTrack[]
   getTimedTextTrackList?(): NetflixTextTrack[]
-  getTextTrack?(): NetflixTextTrack | null | undefined
-  getTimedTextTrack?(): NetflixTextTrack | null | undefined
+  getTextTrack?(): NetflixTextTrack | string | null | undefined
+  getTimedTextTrack?(): NetflixTextTrack | string | null | undefined
   setTextTrack?(track: NetflixTextTrack): void
   setTimedTextTrack?(track: NetflixTextTrack): void
   getTimedTextVisibility?(): boolean
@@ -81,6 +81,11 @@ type NetflixVideoPlayerApi = {
 }
 
 type NetflixWindow = typeof window & {
+  __shortcutOverrideSecondaryTracks?: WeakMap<NetflixPlayer, {
+    signature: string
+    expiresAt: number
+    tracks: NetflixTextTrack[]
+  }>
   __shortcutOverrideCancelSubtitleRefresh?: () => void
   __shortcutOverrideFrameStep?: {
     player: NetflixPlayer
@@ -95,6 +100,7 @@ type NetflixWindow = typeof window & {
     window?: Window | null
   }
   netflix?: {
+    player?: { MediaSession?: unknown }
     appContext?: {
       state?: {
         playerApp?: {
@@ -191,12 +197,13 @@ export const executeNetflixPageApi = (
   const isOffTextTrack = (track: NetflixCaptionTrack | null | undefined): boolean =>
     isNoneTextTrack(track) || isForcedNarrativeTextTrack(track)
 
-  function findInternalTrackUrl(
-    player: CaptionPlayer, shared: readonly unknown[], wantedIds: readonly string[], watchId: string, sessionId: string,
-  ): string | null {
+  function findInternalCaptionTracks(
+    player: NetflixPlayer, page: NetflixWindow, wantedIds: ReadonlySet<string>, watchId: string, sessionId: string,
+  ): NetflixCaptionTrack[] {
     type Scope = 'unscoped' | 'current' | 'foreign'
+    const shared = [page.netflix?.player?.MediaSession, page.netflix?.player]
     const sharedObjects = new WeakSet<object>()
-    let url: string | null = null
+    const matches: NetflixCaptionTrack[] = []
 
     function scopeForRecord(properties: PropertyDescriptorMap, inherited: Scope): Scope {
       if (inherited === 'foreign') return 'foreign'
@@ -241,13 +248,8 @@ export const executeNetflixPageApi = (
         try { properties = Object.getOwnPropertyDescriptors(node.value) } catch { continue }
         const scope = scopeForRecord(properties, node.scope)
         if (scope === 'foreign' && !sharedRegistry) continue
-        const matches = scope === 'current' && ['trackId', 'new_track_id', 'id'].some(
-          name => wantedIds.includes(properties[name]?.value),
-        )
-        if (matches) {
-          // Keep checking other representations for an Off flag after finding a URL.
-          if (isOffTextTrack(node.value as NetflixCaptionTrack)) throw new Error('track')
-          url ??= subtitleUrlFromTrack(node.value)
+        if (scope === 'current' && ['trackId', 'new_track_id', 'id'].some(name => wantedIds.has(properties[name]?.value))) {
+          matches.push(node.value as NetflixCaptionTrack)
         }
         const keyedCatalogue = scope !== 'foreign' && (Object.hasOwn(properties, watchId) || Object.hasOwn(properties, sessionId))
         for (const [name, descriptor] of Object.entries(properties)) {
@@ -266,46 +268,60 @@ export const executeNetflixPageApi = (
     // When the shared scan hit its limit, require an explicit title/session
     // identifier even on the player side of the graph.
     scan([player, internal], 'player', sharedComplete ? 'current' : 'unscoped')
-    return url
+    return matches
   }
 
-  type CaptionPlayer = {
-    getCurrentTime(): number
-    getInternalPlayer?(): unknown
-    getTextTrack?(): NetflixCaptionTrack | string | null | undefined
-    getTimedTextTrack?(): NetflixCaptionTrack | string | null | undefined
-    getTextTrackList?(): NetflixCaptionTrack[]
-    getTimedTextTrackList?(): NetflixCaptionTrack[]
-  }
-  type CaptionPage = typeof window & {
-    netflix?: {
-      player?: { MediaSession?: unknown }
-    }
-  }
-
-  function readCaptionTracks(player: CaptionPlayer): NetflixCaptionTrack[] {
+  function readCaptionTracks(player: NetflixPlayer): NetflixCaptionTrack[] {
     const tracks: NetflixCaptionTrack[] = []
     for (const read of [player.getTextTrackList, player.getTimedTextTrackList]) {
       try {
         const list = read?.call(player)
-        if (Array.isArray(list)) tracks.push(...list)
+        if (Array.isArray(list)) tracks.push(...list.filter(Boolean))
       } catch { /* Read the other supported API generation. */ }
     }
     return tracks
   }
 
-  function readSelectedCaptionTrack(player: CaptionPlayer, tracks: readonly NetflixCaptionTrack[]) {
+  function readSelectedCaptionTrack(player: NetflixPlayer, tracks: readonly NetflixCaptionTrack[]) {
     let selected: NetflixCaptionTrack | string | null = null
     for (const read of [player.getTextTrack, player.getTimedTextTrack]) {
       try { selected = read?.call(player) ?? null } catch { /* Try the other API. */ }
       if (selected) break
     }
-    if (!selected) selected = tracks.find(track => (track as NetflixCaptionTrack & { isSelected?: boolean; selected?: boolean }).isSelected || (track as NetflixCaptionTrack & { selected?: boolean }).selected) ?? null
+    if (!selected) selected = tracks.find(track => track.isSelected || track.selected) ?? null
     return selected
   }
 
+  const getWatchId = () => location.pathname.match(/^\/watch\/(\d+)(?:\/|$)/)?.[1]
+  const captionTrackKey = (watchId: string, sessionId: string, id: string) => `${watchId}:${sessionId}:${id}`
+  const hasExplicitCaptionFlags = (track: NetflixCaptionTrack) =>
+    track.isNoneTrack === false && track.isForcedNarrative === false
+
+  function captionAliases(tracks: readonly NetflixCaptionTrack[], initialIds: readonly string[]) {
+    const ids = new Set(initialIds)
+    if (!ids.size) return ids
+    let previousSize: number
+    do {
+      previousSize = ids.size
+      for (const track of tracks) {
+        const aliases = trackIds(track)
+        if (!aliases.some(id => ids.has(id))) continue
+        for (const id of aliases) ids.add(id)
+      }
+    } while (ids.size > previousSize)
+    return ids
+  }
+
+  function captionSnapshot(
+    player: NetflixPlayer, watchId: string, sessionId: string, id: string, url: string | null,
+  ) {
+    const currentMs = player.getCurrentTime()
+    if (!Number.isFinite(currentMs)) throw new Error('player')
+    return { key: captionTrackKey(watchId, sessionId, id), watchId, url, currentMs }
+  }
+
   function readCaptionMetadata(
-    page: CaptionPage, player: CaptionPlayer, sessionId: string, watchId: string,
+    page: NetflixWindow, player: NetflixPlayer, sessionId: string, watchId: string,
     tracks: readonly NetflixCaptionTrack[], selected: NetflixCaptionTrack | string | null,
   ) {
     if (!selected || (typeof selected !== 'string' && isOffTextTrack(selected))) throw new Error('track')
@@ -314,30 +330,20 @@ export const executeNetflixPageApi = (
     if (!id) throw new Error('track')
     // The selected-track API can return only a reference; delivery URLs live in
     // the complete catalog. Match by identity, never silently pick a language.
-    const candidates = tracks.filter(track => matchesTrackIds(track, wantedIds))
-    if (candidates.some(isOffTextTrack)) throw new Error('track')
-    const key = `${watchId}:${sessionId}:${id}`
-    const snapshot = (url: string | null) => {
-      const currentMs = player.getCurrentTime()
-      if (!Number.isFinite(currentMs)) throw new Error('player')
-      return { key, watchId, url, currentMs }
-    }
+    const aliases = captionAliases(tracks, wantedIds)
+    const candidates = tracks.filter(track => trackIds(track).some(id => aliases.has(id)))
+    const records = typeof selected === 'string' ? candidates : [selected, ...candidates]
+    if (records.some(isOffTextTrack)) throw new Error('track')
     // An ID-only object can point to a track whose Off flags exist only in the internal catalogue.
-    const hasExplicitFlags = (track: NetflixCaptionTrack) =>
-      track.isNoneTrack === false && track.isForcedNarrative === false
-    const needsInternalFlags = typeof selected === 'string' ||
-      !(hasExplicitFlags(selected) || candidates.some(hasExplicitFlags))
+    const needsInternalFlags = typeof selected === 'string' || !records.some(hasExplicitCaptionFlags)
     const readingObjectSelection = action === 'getCaptionSelection' && typeof selected !== 'string'
-    if (readingObjectSelection && !needsInternalFlags) return snapshot(null)
-    const aliases = [...new Set([...wantedIds, ...candidates.flatMap(trackIds)])]
-    const publicUrl = (typeof selected === 'object' ? subtitleUrlFromTrack(selected) : null)
-      ?? candidates.map(subtitleUrlFromTrack).find(Boolean)
-    const internalUrl = needsInternalFlags || !publicUrl
-      ? findInternalTrackUrl(player, [page.netflix?.player?.MediaSession, page.netflix?.player], aliases, watchId, sessionId)
-      : null
-    const url = publicUrl ?? internalUrl
+    if (readingObjectSelection && !needsInternalFlags) return captionSnapshot(player, watchId, sessionId, id, null)
+    const publicUrl = records.map(subtitleUrlFromTrack).find(Boolean)
+    const internal = needsInternalFlags || !publicUrl ? findInternalCaptionTracks(player, page, aliases, watchId, sessionId) : []
+    if (internal.some(isOffTextTrack)) throw new Error('track')
+    const url = publicUrl ?? internal.map(subtitleUrlFromTrack).find(Boolean) ?? null
     if (!url && !readingObjectSelection) throw new Error('document')
-    return snapshot(url)
+    return captionSnapshot(player, watchId, sessionId, id, url)
   }
   const defaultVolume = 0.1
   const clampVolume = (volume: number, fallback = defaultVolume): number => {
@@ -410,31 +416,54 @@ export const executeNetflixPageApi = (
     }
     root.setAttribute(SUBTITLE_HIDDEN_ATTR, 'true')
   }
-  const getTextTracks = (player: NetflixPlayer): NetflixTextTrack[] => {
+  function getPlaybackTracks(page: NetflixWindow, player: NetflixPlayer, sessionId: string) {
+    const { tracks: listed, selected, records, offIds } = readSubtitleCatalogue(page, player, getWatchId(), sessionId)
     const tracks: NetflixTextTrack[] = []
-    for (const read of [player.getTextTrackList, player.getTimedTextTrackList]) {
-      try {
-        for (const track of read?.call(player) ?? []) {
-          if (track && !tracks.some(t => t === track || matchesTrackIds(t, trackIds(track)))) {
-            tracks.push(track)
-          }
+    const byId = new Map<string, NetflixTextTrack>()
+    const originals = new Map<NetflixTextTrack, NetflixTextTrack>()
+
+    // Resolve the whole identity before deduplicating. Only public objects can
+    // be passed to Netflix, even when the Off flag lives in a private record.
+    for (const track of listed) {
+      const ids = trackIds(track)
+      if (ids.some(id => byId.has(id)) || (!ids.length && tracks.includes(track))) continue
+      const aliases = captionAliases(records, ids)
+      let resolved = track
+      if (ids.some(id => offIds.has(id))) {
+        const matches = (candidate: NetflixTextTrack) => trackIds(candidate).some(id => aliases.has(id))
+        const candidates = listed.filter(matches)
+        const native = candidates.find(isNoneTextTrack) ?? candidates.find(isForcedNarrativeTextTrack)
+        if (native) resolved = native
+        else {
+          const none = records.some(candidate => matches(candidate) && isNoneTextTrack(candidate))
+          resolved = { ...track, isNoneTrack: none, isForcedNarrative: !none }
+          originals.set(resolved, track)
         }
-      } catch { /* Fall back to the other supported track-list API. */ }
+      }
+      tracks.push(resolved)
+      for (const id of aliases) byId.set(id, resolved)
     }
-    return tracks
+
+    const resolve = (selection: typeof selected) => {
+      if (!selection) return null
+      const ids = typeof selection === 'string' ? [selection] : trackIds(selection)
+      const match = ids.map(id => byId.get(id)).find(Boolean)
+      if (match && isOffTextTrack(match)) return match
+      if (!match && ids.some(id => offIds.has(id))) {
+        const aliases = captionAliases(records, ids)
+        return records.find(track => isOffTextTrack(track) && trackIds(track).some(id => aliases.has(id))) ?? null
+      }
+      if (typeof selection === 'string') return match ?? records.find(track => matchesTrackIds(track, ids)) ?? null
+      return match && match !== selection ? { ...match, ...selection } : selection
+    }
+    const set = player.setTextTrack ?? player.setTimedTextTrack
+    return {
+      tracks, current: resolve(selected),
+      readCurrent: () => resolve(readSelectedCaptionTrack(player, listed)),
+      setTrack: set && ((track: NetflixTextTrack) => set.call(player, originals.get(track) ?? track)),
+    }
   }
-  const getSelectedTextTrack = (
-    player: NetflixPlayer,
-    tracks: NetflixTextTrack[]
-  ): NetflixTextTrack | null => {
-    const selected =
-      player.getTextTrack?.() ??
-      player.getTimedTextTrack?.() ??
-      tracks.find(track => track.isSelected === true || track.selected === true) ??
-      null
-    const match = selected ? tracks.find(track => matchesTrackIds(track, trackIds(selected))) : undefined
-    return match && match !== selected ? { ...match, ...selected } : selected
-  }
+  type PlaybackTracks = ReturnType<typeof getPlaybackTracks>
   const rememberTextTrack = (track: NetflixTextTrack): NetflixTextTrackReference => ({
     id: track.id,
     trackId: track.trackId,
@@ -453,11 +482,10 @@ export const executeNetflixPageApi = (
   }
   const selectOffTextTrack = (
     player: NetflixPlayer,
-    tracks: NetflixTextTrack[],
-    setTextTrack: ((track: NetflixTextTrack) => void) | undefined,
+    { tracks, setTrack, readCurrent }: PlaybackTracks,
     lastOffTrack: NetflixTextTrackReference | undefined
   ): NetflixTextTrack | null => {
-    if (typeof setTextTrack !== 'function') return null
+    if (!setTrack) return null
 
     const audioTrack = player.getAudioTrack?.() ?? player.getTimedAudioTrack?.()
     const offTracks = tracks.filter(isOffTextTrack)
@@ -479,11 +507,11 @@ export const executeNetflixPageApi = (
     )
 
     for (const [index, candidate] of candidates.entries()) {
-      setTextTrack.call(player, candidate)
+      setTrack(candidate)
       const hasMoreCandidates = index < candidates.length - 1
       if (!hasMoreCandidates) return candidate
 
-      const updatedTrack = getSelectedTextTrack(player, tracks)
+      const updatedTrack = readCurrent()
       if (!updatedTrack || isOffTextTrack(updatedTrack) || updatedTrack === candidate) {
         return candidate
       }
@@ -563,8 +591,7 @@ export const executeNetflixPageApi = (
     if (typeof player.setTimedTextVisibility === 'function') return 'visibility-api'
     return 'dom-fallback'
   }
-  const summarizeSubtitleDiagnostics = (player: NetflixPlayer): string => {
-    const tracks = getTextTracks(player)
+  const summarizeSubtitleDiagnostics = (player: NetflixPlayer, tracks: NetflixTextTrack[]): string => {
     if (tracks.length === 0) return '0 tracks'
     const selectableCount = tracks.filter(track => !isOffTextTrack(track)).length
     const offMode = resolveSubtitleOffMode(player, tracks)
@@ -575,9 +602,9 @@ export const executeNetflixPageApi = (
   const readSubtitleState = (
     pageWindow: NetflixWindow,
     player: NetflixPlayer,
-    result: NetflixPageResult
+    result: NetflixPageResult,
+    currentTrack: NetflixTextTrack | null,
   ): void => {
-    const currentTrack = getSelectedTextTrack(player, getTextTracks(player))
     if (!currentTrack) {
       throw new Error('Unable to determine the current Netflix subtitle track.')
     }
@@ -592,18 +619,17 @@ export const executeNetflixPageApi = (
   const toggleSubtitles = (
     pageWindow: NetflixWindow,
     player: NetflixPlayer,
-    result: NetflixPageResult
+    result: NetflixPageResult,
+    playback: PlaybackTracks,
   ): void => {
-    const tracks = getTextTracks(player)
-    const setTextTrack = player.setTextTrack ?? player.setTimedTextTrack
-    const canToggleTrack = typeof setTextTrack === 'function'
+    const { tracks, current: currentTrack, setTrack } = playback
+    const canToggleTrack = typeof setTrack === 'function'
     const canToggleVisibility = typeof player.setTimedTextVisibility === 'function'
     if (tracks.length === 0 || (!canToggleTrack && !canToggleVisibility)) {
       throw new Error('Netflix subtitle track API is unavailable.')
     }
 
     const state = pageWindow.__shortcutOverrideSubtitleState ?? {}
-    const currentTrack = getSelectedTextTrack(player, tracks)
     if (currentTrack && isOffTextTrack(currentTrack)) {
       state.lastOffTrack = rememberTextTrack(currentTrack)
     }
@@ -622,7 +648,7 @@ export const executeNetflixPageApi = (
       if (currentTrack && !isOffTextTrack(currentTrack)) {
         state.lastTrack = rememberTextTrack(currentTrack)
       }
-      const appliedOffTrack = selectOffTextTrack(player, tracks, setTextTrack, state.lastOffTrack)
+      const appliedOffTrack = selectOffTextTrack(player, playback, state.lastOffTrack)
       if (appliedOffTrack) {
         state.lastOffTrack = rememberTextTrack(appliedOffTrack)
         setFallbackSubtitleHidden(player, state, false)
@@ -637,7 +663,7 @@ export const executeNetflixPageApi = (
       setFallbackSubtitleHidden(player, state, false)
       const nextTrack = findRememberedTextTrack(tracks, state.lastTrack)
       if (!nextTrack) throw new Error('No Netflix subtitle track is available.')
-      setTextTrack?.call(player, nextTrack)
+      setTrack?.(nextTrack)
       state.lastTrack = rememberTextTrack(nextTrack)
       state.subtitlesEnabled = true
       result.subtitlesEnabled = true
@@ -680,27 +706,100 @@ export const executeNetflixPageApi = (
     return true
   }
 
-  const getSecondarySubtitleCatalogue = (page: NetflixWindow, player: NetflixPlayer) => {
+  function internalSubtitleTracks(
+    page: NetflixWindow, player: NetflixPlayer, watchId: string, sessionId: string,
+    selected: NetflixTextTrack | string | null, records: readonly NetflixTextTrack[],
+  ) {
+    const ids = new Set(records.flatMap(trackIds))
+    if (typeof selected === 'string') ids.add(selected)
+    // Playback controls need flags only. Leave delivery URLs and the polling cache untouched.
+    if (action !== 'getSecondarySubtitleTracks' && action !== 'getSecondaryCaptionMetadata') {
+      // As in readCaptionMetadata, a string selection can refer to an internal Off record.
+      const flagged = records.filter(track => isOffTextTrack(track) ||
+        (typeof selected !== 'string' && hasExplicitCaptionFlags(track)))
+      const known = captionAliases(records, flagged.flatMap(trackIds))
+      if ([...ids].every(id => known.has(id))) return []
+      return findInternalCaptionTracks(player, page, ids, watchId, sessionId)
+    }
+    const fullyPublic = typeof selected !== 'string' && records.every(track =>
+      isOffTextTrack(track) || (hasExplicitCaptionFlags(track) && getTrackLocale(track) && subtitleUrlFromTrack(track)))
+    if (!ids.size || fullyPublic) {
+      page.__shortcutOverrideSecondaryTracks?.delete(player)
+      return []
+    }
+
+    // Netflix can return fresh public objects on every poll. Compare track data,
+    // and retain only matching internal records so in-place changes stay visible.
+    const cache = page.__shortcutOverrideSecondaryTracks ??= new WeakMap()
+    const signature = JSON.stringify([
+      watchId, sessionId, typeof selected === 'string' ? selected : trackIds(selected),
+      records.map(track => [
+        trackIds(track), track.bcp47, track.language, track.rawTrackType, track.trackType,
+        track.isNoneTrack, track.isForcedNarrative, subtitleUrlFromTrack(track),
+      ]),
+    ])
+    const cached = cache.get(player)
+    const now = Date.now()
+    if (action === 'getSecondarySubtitleTracks' && cached?.signature === signature && cached.expiresAt > now) {
+      return cached.tracks
+    }
+    const tracks = findInternalCaptionTracks(player, page, ids, watchId, sessionId)
+    // Recheck private-only replacements even without a public change. A download
+    // request always looks up fresh records, including newly available URLs.
+    const missingPrimary = typeof selected === 'string' && ![...records, ...tracks].some(track => trackIds(track).includes(selected))
+    cache.set(player, { signature, tracks, expiresAt: now + (missingPrimary ? 5_000 : 30_000) })
+    return tracks
+  }
+
+  function readSubtitleCatalogue(page: NetflixWindow, player: NetflixPlayer, watchId: string | undefined, sessionId: string) {
     const tracks = readCaptionTracks(player)
     const selected = readSelectedCaptionTrack(player, tracks)
-    const primaryIds = typeof selected === 'string' ? [selected] : trackIds(selected)
-    const listedPrimary = tracks.find(track => matchesTrackIds(track, primaryIds))
+    const publicRecords = selected && typeof selected === 'object' ? [selected, ...tracks] : tracks
+    const internal = watchId ? internalSubtitleTracks(page, player, watchId, sessionId, selected, publicRecords) : []
+    const records = [...publicRecords, ...internal]
+    const offIds = captionAliases(records, records.filter(isOffTextTrack).flatMap(trackIds))
+    return { tracks, selected, records, offIds }
+  }
+
+  const getSecondarySubtitleCatalogue = (page: NetflixWindow, player: NetflixPlayer, watchId: string, sessionId: string) => {
+    const { tracks, selected, records, offIds } = readSubtitleCatalogue(page, player, watchId, sessionId)
+    const primaryId = typeof selected === 'string' ? selected : trackIds(selected)[0]
+    const primaryIds = captionAliases(records, primaryId ? [primaryId] : [])
+    const primaryRecords = records.filter(track => trackIds(track).some(id => primaryIds.has(id)))
+    const listedPrimary = primaryRecords.find(track => getTrackLocale(track)) ?? primaryRecords[0]
     const primary = selected && typeof selected === 'object'
       ? { ...listedPrimary, ...selected }
       : listedPrimary
-    const primaryLanguage = primary ? getTrackLocale(primary)?.baseName ?? null : null
-    const primaryEnabled = Boolean(primary && !isOffTextTrack(primary) &&
+    const primaryEnabled = Boolean(primary && !isOffTextTrack(primary) && !offIds.has(primaryId) &&
       !shouldKeepDomSubtitleHide(page.__shortcutOverrideSubtitleState, primary) &&
       player.getTimedTextVisibility?.() !== false)
-    const choices = new Map<string, NetflixTextTrack>()
+    const primaryLanguage = primaryEnabled && primary ? getTrackLocale(primary)?.baseName ?? null : null
+    const choices = new Map<string, NetflixTextTrack[]>()
     for (const track of tracks) {
-      if (isOffTextTrack(track) || !trackIds(track).length) continue
+      const ids = trackIds(track)
+      if (!ids.length || ids.some(id => offIds.has(id) || (primaryEnabled && primaryIds.has(id)))) continue
       const language = getTrackLocale(track)?.baseName
-      if (!language || language === primaryLanguage || matchesTrackIds(track, primaryIds)) continue
-      const existing = choices.get(language)
-      if (!existing || (isClosedCaption(existing) && !isClosedCaption(track))) choices.set(language, track)
+      if (!language || language === primaryLanguage) continue
+      const candidates = choices.get(language)
+      if (candidates) candidates.push(track)
+      else choices.set(language, [track])
     }
-    return { tracks, choices, primaryLanguage, primaryEnabled }
+    return { records, choices, primaryLanguage, primaryEnabled, primaryId }
+  }
+
+  function resolveSecondaryTrack(candidates: readonly NetflixTextTrack[], records: readonly NetflixTextTrack[]) {
+    const ordered = [...candidates].sort((a, b) => Number(isClosedCaption(a)) - Number(isClosedCaption(b)))
+    for (const candidate of ordered) {
+      const ids = trackIds(candidate)
+      const publicUrl = subtitleUrlFromTrack(candidate)
+      if (publicUrl) return { id: ids[0], url: publicUrl }
+      const aliases = captionAliases(records, ids)
+      const matching = records.filter(track => trackIds(track).some(id => aliases.has(id)))
+      const url = matching.map(subtitleUrlFromTrack).find(Boolean)
+      if (url) return { id: ids[0], url }
+    }
+    // Keep the listed track selectable while Netflix is still populating its document.
+    return { id: trackIds(ordered[0])[0], url: null }
   }
 
   const matchesRegionFallback = (candidate: Intl.Locale, favorite: Intl.Locale): boolean => {
@@ -709,7 +808,7 @@ export const executeNetflixPageApi = (
     return !script || getTrackScript(candidate) === script
   }
 
-  const resolveSecondarySubtitleLanguage = (choices: ReadonlyMap<string, NetflixTextTrack>, primaryLanguage: string | null) => {
+  const resolveSecondarySubtitleLanguage = (choices: ReadonlyMap<string, NetflixTextTrack[]>, primaryLanguage: string | null) => {
     if (!secondarySubtitleLanguage || secondarySubtitleLanguage === primaryLanguage) return null
     if (choices.has(secondarySubtitleLanguage)) return secondarySubtitleLanguage
 
@@ -772,9 +871,9 @@ export const executeNetflixPageApi = (
     pageWindow: NetflixWindow,
     player: NetflixPlayer,
     result: NetflixPageResult,
-    direction: -1 | 1
+    direction: -1 | 1,
+    { tracks, current, setTrack }: PlaybackTracks,
   ): void => {
-    const tracks = getTextTracks(player)
     const selectable = tracks.filter(track => !isOffTextTrack(track))
     const candidates = subtitleFavorites.length ? orderFavoriteTracks(selectable) : selectable
     if (!candidates.length) {
@@ -782,13 +881,11 @@ export const executeNetflixPageApi = (
       return
     }
 
-    const setTextTrack = player.setTextTrack ?? player.setTimedTextTrack
-    if (typeof setTextTrack !== 'function') {
+    if (!setTrack) {
       throw new Error('No selectable Netflix subtitle track is available.')
     }
 
     const state = pageWindow.__shortcutOverrideSubtitleState ?? {}
-    const current = getSelectedTextTrack(player, tracks)
     const isVisible = current && !isOffTextTrack(current) &&
       !shouldKeepDomSubtitleHide(state, current) && player.getTimedTextVisibility?.() !== false
     let currentIndex = -1
@@ -804,7 +901,7 @@ export const executeNetflixPageApi = (
     const nextIndex = currentIndex < 0 ? startIndex : (currentIndex + direction + candidates.length) % candidates.length
     const next = candidates[nextIndex]
     if (nextIndex !== currentIndex) {
-      setTextTrack.call(player, next)
+      setTrack(next)
       setFallbackSubtitleHidden(player, state, false)
     }
     state.lastTrack = rememberTextTrack(next)
@@ -1074,30 +1171,35 @@ export const executeNetflixPageApi = (
     }
 
     if (action === 'getCaptionMetadata' || action === 'getCaptionSelection' || action === 'getSecondaryCaptionMetadata' || action === 'getSecondarySubtitleTracks') {
-      const watchId = location.pathname.match(/^\/watch\/(\d+)(?:\/|$)/)?.[1]
+      const watchId = getWatchId()
       if (!watchId) throw new Error('watch')
       if (!selected) throw new Error('player')
       const { player, sessionId } = selected
       if (action === 'getCaptionMetadata' || action === 'getCaptionSelection') {
         const tracks = readCaptionTracks(player)
-        result.captionMetadata = readCaptionMetadata(pageWindow as CaptionPage, player, sessionId, watchId,
+        result.captionMetadata = readCaptionMetadata(pageWindow, player, sessionId, watchId,
           tracks, readSelectedCaptionTrack(player, tracks))
       } else {
-        const { tracks, choices, primaryLanguage, primaryEnabled } = getSecondarySubtitleCatalogue(pageWindow, player)
+        const { records, choices, primaryLanguage, primaryEnabled, primaryId } = getSecondarySubtitleCatalogue(pageWindow, player, watchId, sessionId)
         const resolvedLanguage = resolveSecondarySubtitleLanguage(choices, primaryLanguage)
+        const candidates = resolvedLanguage ? choices.get(resolvedLanguage) : undefined
+        const track = candidates && resolveSecondaryTrack(candidates, records)
         if (action === 'getSecondarySubtitleTracks') {
-          result.secondarySubtitleTracks = { watchId, sessionId, languages: [...choices.keys()], primaryLanguage, primaryEnabled, resolvedLanguage }
+          result.secondarySubtitleTracks = { watchId, sessionId, languages: [...choices.keys()], primaryLanguage, primaryEnabled,
+            primaryTrackKey: primaryEnabled && primaryId ? captionTrackKey(watchId, sessionId, primaryId) : null,
+            resolvedLanguage, resolvedTrackKey: track ? captionTrackKey(watchId, sessionId, track.id) : null }
         } else {
-          const track = resolvedLanguage ? choices.get(resolvedLanguage) : undefined
           if (!primaryEnabled || !track) throw new Error('track')
-          result.captionMetadata = readCaptionMetadata(pageWindow as CaptionPage, player, sessionId, watchId, tracks, track)
+          if (!track.url) throw new Error('document')
+          result.captionMetadata = captionSnapshot(player, watchId, sessionId, track.id, track.url)
         }
       }
     } else if (selected) {
-      const { player } = selected
+      const { player, sessionId } = selected
+      const playbackTracks = () => getPlaybackTracks(pageWindow, player, sessionId)
       if (action === 'diagnose') {
         // Diagnostics only inspect API availability and must not alter playback.
-        result.subtitleDiagnostics = summarizeSubtitleDiagnostics(player)
+        result.subtitleDiagnostics = summarizeSubtitleDiagnostics(player, playbackTracks().tracks)
       } else if (action === 'play') {
         player.play()
       } else if (action === 'pause') {
@@ -1126,11 +1228,11 @@ export const executeNetflixPageApi = (
         player.setMuted(false)
         player.setVolume(restored)
       } else if (action === 'getSubtitleState') {
-        readSubtitleState(window as NetflixWindow, player, result)
+        readSubtitleState(pageWindow, player, result, playbackTracks().current)
       } else if (action === 'toggleSubtitles') {
-        toggleSubtitles(window as NetflixWindow, player, result)
+        toggleSubtitles(pageWindow, player, result, playbackTracks())
       } else if (action === 'cycleSubtitleTrack') {
-        cycleSubtitleTrack(window as NetflixWindow, player, result, value === -1 ? -1 : 1)
+        cycleSubtitleTrack(pageWindow, player, result, value === -1 ? -1 : 1, playbackTracks())
       } else if (action === 'cycleAudioTrack') {
         cycleAudioTrack(player)
       }

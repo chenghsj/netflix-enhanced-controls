@@ -1,4 +1,4 @@
-Customize how you watch Netflix with up to three shortcuts per action.
+Watch Netflix with dual subtitles in your choice of two available languages. Customize playback with up to three keyboard shortcuts per action.
 
 Shortcuts and playback
 
@@ -8,6 +8,8 @@ Shortcuts and playback
 
 Subtitles and Picture-in-Picture
 
+- Turn on subtitles in Netflix, then enable dual subtitles in the toolbar popup and choose a second language. Press Shift + B to show or hide the second track.
+- Place the second track above or below the first. Adjust its size and background opacity in the popup. Shift + V cycles the primary subtitle background.
 - Turn on subtitle navigation to jump between subtitles, replay the current one, or use a separate Play / Pause shortcut. Select a Netflix subtitle track and grant subtitle website access to enable it.
 - Watch in Picture-in-Picture with Netflix subtitles and playback controls on Chrome and Edge 116 or later.
 
@@ -22,6 +24,6 @@ Privacy
 
 No analytics, tracking, or third-party processing services. Settings use browser sync storage.
 
-Optional subtitle navigation retrieves subtitles from Netflix delivery hosts and processes them locally, with timing data kept temporarily in memory.
+Optional subtitle navigation and dual subtitles retrieve subtitles from Netflix servers and process them on your device. Subtitle text and timing data stay temporarily in memory.
 
 Independently developed. No affiliation with, endorsement by, or sponsorship from Netflix.

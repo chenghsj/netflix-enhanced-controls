@@ -10,9 +10,13 @@ export const subtitleNavigationAnnouncement = createFeatureAnnouncement({
 
 export const subtitleBackgroundAnnouncement = createFeatureAnnouncement({
   id: 'subtitle-background',
-  introducedIn: '0.7.6',
+  introducedIn: '0.8.0',
 })
 
-// The sidebar tracks the latest announcement. A fixes-only release leaves it unchanged.
-export const whatsNewAnnouncement = subtitleBackgroundAnnouncement
-export const FEATURE_ANNOUNCEMENTS = [subtitleNavigationAnnouncement, whatsNewAnnouncement] as const
+export const dualSubtitlesAnnouncement = createFeatureAnnouncement({
+  id: 'dual-subtitles',
+  introducedIn: '0.8.0',
+  isEnabled: settings => settings.secondarySubtitlesEnabled,
+})
+
+export const FEATURE_ANNOUNCEMENTS = [subtitleNavigationAnnouncement, subtitleBackgroundAnnouncement, dualSubtitlesAnnouncement] as const

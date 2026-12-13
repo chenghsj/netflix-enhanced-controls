@@ -119,15 +119,15 @@ export const SHORTCUT_CATEGORIES = ['playback', 'seeking', 'subtitles', 'volume'
 export type ShortcutCategory = typeof SHORTCUT_CATEGORIES[number]
 export type OptionsPage = ShortcutCategory | 'general' | 'automation' | 'backup' | 'help' | 'whatsNew'
 
-export type OptionsLink = OptionsPage | 'subtitleNavigation' | 'subtitleBackground'
+export type OptionsLink = OptionsPage | 'subtitleNavigation' | 'subtitleBackground' | 'dualSubtitles'
 
 export const OPTIONS_PAGE_HASHES = {
   playback: '#playback', seeking: '#seeking', subtitles: '#subtitles', subtitleNavigation: '#subtitle-navigation',
   volume: '#volume', speed: '#speed', general: '#general', automation: '#automation', backup: '#backup', help: '#help',
-  whatsNew: '#whats-new', subtitleBackground: '#subtitle-background',
+  whatsNew: '#whats-new', subtitleBackground: '#subtitle-background', dualSubtitles: '#dual-subtitles',
 } as const satisfies Record<OptionsLink, string>
 
 export const getOptionsPageFromHash = (hash: string): OptionsPage => {
   const page = (Object.keys(OPTIONS_PAGE_HASHES) as OptionsLink[]).find(page => OPTIONS_PAGE_HASHES[page] === hash)
-  return page === 'subtitleNavigation' || page === 'subtitleBackground' ? 'subtitles' : page ?? 'playback'
+  return page === 'subtitleNavigation' || page === 'subtitleBackground' || page === 'dualSubtitles' ? 'subtitles' : page ?? 'playback'
 }

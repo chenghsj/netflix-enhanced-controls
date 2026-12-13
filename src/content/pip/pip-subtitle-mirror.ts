@@ -8,7 +8,7 @@ import type {
   SubtitleSize,
 } from '@/shared/shortcut-types'
 
-const PIP_SUBTITLE_ID = 'shortcut-override-pip-subtitle'
+export const PIP_SUBTITLE_ID = 'shortcut-override-pip-subtitle'
 
 const SUBTITLE_SELECTORS = [
   '.player-timedtext',
@@ -163,14 +163,7 @@ const applySubtitleBackground = (
   }
 }
 
-const renderSubtitleBackgroundShape = (
-  root: HTMLElement,
-  background: SubtitleBackground,
-  scale: number
-): void => {
-  root.querySelector(`[${SUBTITLE_BACKGROUND_SHAPE_ATTRIBUTE}]`)?.remove()
-  if (subtitleBackgroundPercent(background) === 0) return
-
+const pipBackgroundPath = (root: HTMLElement, scale: number): string => {
   const rootRect = root.getBoundingClientRect()
   const safeScale = Math.max(scale, 0.001)
   const rects = Array.from(
@@ -187,8 +180,29 @@ const renderSubtitleBackgroundShape = (
       width: rect.width / safeScale,
       height: rect.height / safeScale,
     }))
-  if (rects.length === 0) return
+  return subtitleBackgroundPath(rects, safeScale)
+}
 
+// The mirror owns the SVG. Change only its geometry while a secondary cue
+// displaces individual rows, and restore the original outline with those rows.
+export function repositionPipSubtitleBackground(root: HTMLElement, scale: number) {
+  const path = root.querySelector(`[${SUBTITLE_BACKGROUND_SHAPE_ATTRIBUTE}] > path`)
+  const original = path?.getAttribute('d')
+  if (!path || !original) return
+  path.setAttribute('d', pipBackgroundPath(root, scale))
+  return () => path.setAttribute('d', original)
+}
+
+const renderSubtitleBackgroundShape = (
+  root: HTMLElement,
+  background: SubtitleBackground,
+  scale: number
+): void => {
+  root.querySelector(`[${SUBTITLE_BACKGROUND_SHAPE_ATTRIBUTE}]`)?.remove()
+  if (subtitleBackgroundPercent(background) === 0) return
+
+  const outline = pipBackgroundPath(root, scale)
+  if (!outline) return
   const svg = root.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'svg')
   svg.setAttribute(SUBTITLE_BACKGROUND_SHAPE_ATTRIBUTE, String(background))
   svg.setAttribute('aria-hidden', 'true')
@@ -202,7 +216,7 @@ const renderSubtitleBackgroundShape = (
     zIndex: '0',
   })
   const path = root.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'path')
-  path.setAttribute('d', subtitleBackgroundPath(rects, safeScale))
+  path.setAttribute('d', outline)
   path.setAttribute('fill', subtitleBackgroundColor(background))
   svg.append(path)
   root.prepend(svg)

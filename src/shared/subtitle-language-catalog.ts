@@ -86,3 +86,17 @@ export function getSubtitleLanguageOptions(locale: Locale, available?: readonly 
   })).filter(option => available !== undefined || option.label !== option.value)
     .sort((left, right) => collator.compare(left.label, right.label))
 }
+
+// Keep Off outside the language-tag namespace. Only null goes into settings.
+export const SECONDARY_SUBTITLE_OFF = '__off__'
+
+export function getSecondarySubtitleLanguageOptions(
+  locale: Locale, language: string | null, offLabel: string, available?: readonly string[],
+) {
+  const choices = getSubtitleLanguageOptions(locale, available)
+  const includesLanguage = choices.some(choice => choice.value === language)
+  const options = [{ value: SECONDARY_SUBTITLE_OFF, label: offLabel, keywords: [] }, ...choices]
+  // Keep a saved regional tag available even when the current title lacks it.
+  if (language && !includesLanguage) options.push({ value: language, label: getSubtitleLanguageLabel(language, locale), keywords: [] })
+  return { options, includesLanguage, hasTracks: choices.length > 0 }
+}
