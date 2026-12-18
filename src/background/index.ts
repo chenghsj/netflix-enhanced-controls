@@ -51,7 +51,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
       // Keep diagnostic codes, never signed delivery URLs or response bodies.
       const reason = error instanceof Error ? error.message : ''
       const status = reason.match(/HTTP (\d{3})/)?.[1]
-      const code = error instanceof CaptionPermissionError ? error.code : status ? `CAPTION_HTTP_${status}` : reason.includes('timed out') ? 'CAPTION_TIMEOUT' : reason.includes('rejected') ? 'CAPTION_URL_REJECTED' : reason.includes('Video changed') ? 'VIDEO_CHANGED' : reason.includes('size limit') || reason.includes('2 MB') ? 'CAPTION_TOO_LARGE' : reason.includes('redirect') ? 'CAPTION_REDIRECT' : 'CAPTION_NETWORK'
+      const code = error instanceof CaptionPermissionError ? error.code : status ? `CAPTION_HTTP_${status}` : reason.includes('timed out') ? 'CAPTION_TIMEOUT' : reason.includes('rejected') ? 'CAPTION_URL_REJECTED' : reason.includes('Video changed') ? 'VIDEO_CHANGED' : reason.includes('size limit') || reason.includes('2 MB') ? 'CAPTION_TOO_LARGE' : reason.includes('redirect') ? 'CAPTION_REDIRECT' : reason.includes('empty subtitle') ? 'CAPTION_EMPTY' : reason.includes('unexpected address') ? 'CAPTION_UNEXPECTED_URL' : reason.includes('readable subtitle') ? 'CAPTION_UNREADABLE' : 'CAPTION_NETWORK'
       sendResponse({ error: true, code })
     })
     return true

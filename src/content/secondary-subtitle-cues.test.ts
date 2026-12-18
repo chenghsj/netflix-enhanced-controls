@@ -22,6 +22,11 @@ Three<span xml:space="default"> and
   expect(secondarySubtitleCues(xml)).toEqual([cue(1000, 2000, 'A word\nB & C'), cue(2000, 3000, 'One  &  two\n\nThree and three')])
 })
 
+it('decodes named and numeric WebVTT character references and leaves unknown ones intact', () => {
+  const vtt = 'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\n&quot;It&#39;s&#x2019; &amp;lt; &apos;ok&apos;&quot; &bogus; &#0; &#xD800;'
+  expect(secondarySubtitleCues(vtt)).toEqual([cue(1000, 2000, '"It\'s\u2019 &lt; \'ok\'" &bogus; &#0; &#xD800;')])
+})
+
 it('retains literal line breaks in legacy timedtext documents', () => {
   const xml = '<timedtext><p t="1000" d="1000">First\nSecond</p></timedtext>'
   expect(secondarySubtitleCues(xml)).toEqual([cue(1000, 2000, 'First\nSecond')])

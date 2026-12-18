@@ -1,12 +1,18 @@
 import { MAX_SUBTITLE_CUES, readNetflixSubtitleCues, type SubtitleCue, type SubtitleTiming } from '@/shared/netflix-subtitles'
 
 const vttEntities: Readonly<Record<string, string>> = {
-  amp: '&', lt: '<', gt: '>', nbsp: '\u00a0', lrm: '\u200e', rlm: '\u200f',
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', lrm: '\u200e', rlm: '\u200f',
+}
+const decodeVttEntity = (match: string, name: string) => {
+  if (name[0] !== '#') return vttEntities[name] ?? match
+  const code = name[1] === 'x' || name[1] === 'X' ? Number.parseInt(name.slice(2), 16) : Number(name.slice(1))
+  // Reject NUL, surrogates and out-of-range code points instead of throwing.
+  return code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff) ? String.fromCodePoint(code) : match
 }
 const plainCueText = (text: string): string => text
   .replace(/<rt(?:[ .][^>\n]*)?>[^]*?<\/rt>/gi, '')
   .replace(/<\/?(?:[biucv]|lang|ruby|rt)(?:[ .][^>\n]*)?>|<\d[\d:.]*>/gi, '')
-  .replace(/&(amp|lt|gt|nbsp|lrm|rlm);/g, (_, entity: string) => vttEntities[entity])
+  .replace(/&(#\d{1,7}|#[xX][\da-fA-F]{1,6}|[a-z]+);/g, decodeVttEntity)
 
 export function secondarySubtitleCues(document: string) {
   const cues = readNetflixSubtitleCues(document, plainCueText)
