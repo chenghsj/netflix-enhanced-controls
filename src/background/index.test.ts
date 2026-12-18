@@ -245,4 +245,21 @@ describe('background Netflix API bridge', () => {
       expect(chrome.permissions.contains).toHaveBeenCalledWith({ origins: ['https://a.nflxvideo.net/*'] })
     } finally { vi.unstubAllGlobals() }
   })
+
+  it('reports an empty subtitle document with its own diagnostic code', async () => {
+    vi.mocked(chrome.permissions.contains).mockImplementation(() => Promise.resolve(true) as never)
+    vi.mocked(chrome.tabs.get).mockImplementation(() => Promise.resolve({ id: 42, url: 'https://www.netflix.com/watch/123' }) as never)
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response('  ')))
+    try {
+      await import('@/background/index')
+      const listener = vi.mocked(chrome.runtime.onMessage.addListener).mock.calls.at(-1)?.[0]
+      const respond = vi.fn()
+      listener?.(
+        { type: 'FETCH_NETFLIX_CAPTION', watchId: '123', url: 'https://a.nflxvideo.net/sub' },
+        { id: chrome.runtime.id, frameId: 0, tab: { id: 42 }, url: 'https://www.netflix.com/watch/123' } as chrome.runtime.MessageSender,
+        respond,
+      )
+      await vi.waitFor(() => expect(respond).toHaveBeenCalledWith({ error: true, code: 'CAPTION_EMPTY' }))
+    } finally { vi.unstubAllGlobals() }
+  })
 })
