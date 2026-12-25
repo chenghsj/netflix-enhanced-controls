@@ -9,10 +9,10 @@ import { Label } from '@/components/app-ui/label'
 import { Separator } from '@/components/app-ui/separator'
 import { cn } from '@/lib/utils'
 import { getCopy } from '@/shared/i18n'
-import { getShortcutLabels, SEEK_PAIR_COPY, SEEK_SHORTCUT_COPY } from '@/shared/seek-shortcuts'
+import { getShortcutLabels, SEEK_PAIR_COPY, SEEK_SHORTCUT_COPY } from '@/shared/seek-shortcut-copy'
 import { useNumericLabelDrag } from '@/shared/use-numeric-label-drag'
 import type { Locale, ShortcutSettings } from '@/shared/shortcut-types'
-import { SUBTITLE_NAVIGATION_COPY } from '@/shared/subtitle-navigation'
+import { SUBTITLE_NAVIGATION_COPY } from '@/shared/subtitle-navigation-copy'
 import type { useSeekShortcutEditor } from './use-seek-shortcut-editor'
 
 const EDITOR_COPY: Record<Locale, { description: string; changed: string }> = {

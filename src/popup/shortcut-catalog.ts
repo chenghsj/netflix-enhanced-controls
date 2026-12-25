@@ -1,12 +1,12 @@
 import { getCopy } from '@/shared/i18n'
 import { OPTIONS_LAYOUT_COPY, SHORTCUT_CATEGORIES, type ShortcutCategory } from '@/shared/options-navigation'
-import { getShortcutLabels, getRelativeSeekLabel } from '@/shared/seek-shortcuts'
+import { getShortcutLabels, getRelativeSeekLabel } from '@/shared/seek-shortcut-copy'
 import { createShortcutCatalog } from '@/shared/shortcut-catalog'
 import { createShortcutSearchIndex, matchesShortcutSearch } from '@/shared/shortcut-search'
 import { SHORTCUT_GROUPS } from '@/shared/shortcut-groups'
 import type { ShortcutTarget } from '@/shared/shortcut-routing'
 import { SUBTITLE_NAVIGATION_ACTIONS, type KeyBinding, type Locale, type ShortcutSettings } from '@/shared/shortcut-types'
-import { SUBTITLE_NAVIGATION_COPY } from '@/shared/subtitle-navigation'
+import { SUBTITLE_NAVIGATION_COPY } from '@/shared/subtitle-navigation-copy'
 import { formatSubtitlePercentages } from '@/shared/subtitle-size-shortcuts'
 
 export type PopupShortcutRow = {

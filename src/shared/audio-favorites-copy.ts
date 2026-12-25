@@ -1,4 +1,5 @@
 import { getCopy } from './i18n'
+import { PLAYBACK_COPY } from './playback-copy'
 import type { Locale } from './shortcut-types'
 
 const translations = {
@@ -12,8 +13,7 @@ const translations = {
     reorder: 'Reorder {subtitle}',
     remove: 'Remove {subtitle}',
     limit: 'Add up to {count} audio tracks.',
-    unavailable: 'No favorite audio tracks available',
-    audioDescription: 'Audio Description',
+    ...PLAYBACK_COPY.en.audioFavorites,
   },
   'zh-TW': {
     title: '常用音軌',
@@ -25,8 +25,7 @@ const translations = {
     reorder: '調整 {subtitle} 的順序',
     remove: '移除 {subtitle}',
     limit: '最多可加入 {count} 個音軌。',
-    unavailable: '影片未提供清單中的常用音軌',
-    audioDescription: '口述影像',
+    ...PLAYBACK_COPY['zh-TW'].audioFavorites,
   },
   'zh-CN': {
     title: '常用音轨',
@@ -38,8 +37,7 @@ const translations = {
     reorder: '调整 {subtitle} 的顺序',
     remove: '移除 {subtitle}',
     limit: '最多可添加 {count} 个音轨。',
-    unavailable: '影片未提供列表中的常用音轨',
-    audioDescription: '口述影像',
+    ...PLAYBACK_COPY['zh-CN'].audioFavorites,
   },
   ja: {
     title: 'よく使う音声',
@@ -51,8 +49,7 @@ const translations = {
     reorder: '{subtitle} の順序を変更',
     remove: '{subtitle} を削除',
     limit: '音声は {count} 個まで追加できます。',
-    unavailable: 'よく使う音声はこの作品では利用できません',
-    audioDescription: '音声ガイド',
+    ...PLAYBACK_COPY.ja.audioFavorites,
   },
   ko: {
     title: '자주 쓰는 오디오',
@@ -64,8 +61,7 @@ const translations = {
     reorder: '{subtitle} 순서 변경',
     remove: '{subtitle} 삭제',
     limit: '오디오는 최대 {count}개까지 추가할 수 있습니다.',
-    unavailable: '이 작품에는 자주 쓰는 오디오가 없습니다',
-    audioDescription: '화면 해설',
+    ...PLAYBACK_COPY.ko.audioFavorites,
   },
   es: {
     title: 'Pistas de audio favoritas',
@@ -77,8 +73,7 @@ const translations = {
     reorder: 'Cambiar la posición de {subtitle}',
     remove: 'Quitar {subtitle}',
     limit: 'Puedes agregar hasta {count} pistas de audio.',
-    unavailable: 'No hay pistas de audio favoritas disponibles',
-    audioDescription: 'Audiodescripción',
+    ...PLAYBACK_COPY.es.audioFavorites,
   },
   'pt-BR': {
     title: 'Faixas de áudio favoritas',
@@ -90,8 +85,7 @@ const translations = {
     reorder: 'Mudar a posição de {subtitle}',
     remove: 'Remover {subtitle}',
     limit: 'Você pode adicionar até {count} faixas de áudio.',
-    unavailable: 'Nenhuma faixa de áudio favorita disponível',
-    audioDescription: 'Audiodescrição',
+    ...PLAYBACK_COPY['pt-BR'].audioFavorites,
   },
   fr: {
     title: 'Pistes audio favorites',
@@ -103,8 +97,7 @@ const translations = {
     reorder: 'Déplacer {subtitle}',
     remove: 'Retirer {subtitle}',
     limit: 'Vous pouvez ajouter jusqu’à {count} pistes audio.',
-    unavailable: 'Aucune piste audio favorite n’est disponible',
-    audioDescription: 'Audiodescription',
+    ...PLAYBACK_COPY.fr.audioFavorites,
   },
   de: {
     title: 'Bevorzugte Tonspuren',
@@ -116,8 +109,7 @@ const translations = {
     reorder: '{subtitle} verschieben',
     remove: '{subtitle} entfernen',
     limit: 'Sie können bis zu {count} Tonspuren hinzufügen.',
-    unavailable: 'Keine bevorzugten Tonspuren verfügbar',
-    audioDescription: 'Audiodeskription',
+    ...PLAYBACK_COPY.de.audioFavorites,
   },
   id: {
     title: 'Trek audio favorit',
@@ -129,8 +121,7 @@ const translations = {
     reorder: 'Ubah urutan {subtitle}',
     remove: 'Hapus {subtitle}',
     limit: 'Anda dapat menambahkan hingga {count} trek audio.',
-    unavailable: 'Tidak ada trek audio favorit yang tersedia',
-    audioDescription: 'Deskripsi audio',
+    ...PLAYBACK_COPY.id.audioFavorites,
   },
 } satisfies Record<Locale, Partial<ReturnType<typeof getCopy>['subtitleFavorites']> & {
   audioDescription: string

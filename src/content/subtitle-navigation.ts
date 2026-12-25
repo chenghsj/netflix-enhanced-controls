@@ -2,7 +2,8 @@ import { CaptionDownloadError, fetchCaption } from './netflix-caption-download'
 import { findVideo } from './dom-utils'
 import { SEEK_CONFIRMATION_MS, SubtitleSeekHistory } from './subtitle-seek-history'
 import { normalizeNetflixTimedText } from '@/shared/netflix-subtitles'
-import { subtitleTimings, subtitleTarget, type SubtitleTiming, SUBTITLE_NAVIGATION_FAILURE_COPY, type SubtitleNavigationFailureCode, SUBTITLE_NAVIGATION_COPY, type SubtitleNavigationAction } from '@/shared/subtitle-navigation'
+import { subtitleTimings, subtitleTarget, type SubtitleTiming, SUBTITLE_NAVIGATION_FAILURE_COPY, type SubtitleNavigationFailureCode, type SubtitleNavigationAction } from '@/shared/subtitle-navigation'
+import { PLAYBACK_COPY } from '@/shared/playback-copy'
 import { resolveLocalePreference } from '@/shared/browser-locale'
 import type { Locale, ShortcutSettings } from '@/shared/shortcut-types'
 import type { NetflixPlaybackSession } from './netflix-playback-session'
@@ -76,7 +77,7 @@ type NavigationContext = {
 async function downloadTimings(metadata: CaptionMetadata, doc: Document, locale: Locale, signal: AbortSignal) {
   if (metadata.url === null) throw new SubtitleNavigationFailure('document')
   const manager = getHintManager(doc)
-  const loading: HintRequest = { type: 'text', label: SUBTITLE_NAVIGATION_COPY[locale].loading, durationMs: null, loading: true }
+  const loading: HintRequest = { type: 'text', label: PLAYBACK_COPY[locale].subtitlesLoading, durationMs: null, loading: true }
   manager.show(loading)
   try {
     const caption = await fetchCaption(metadata.url, metadata.watchId, signal)

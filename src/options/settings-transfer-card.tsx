@@ -31,7 +31,7 @@ import {
 } from '@/shared/settings-backup'
 import { SUBTITLE_NAVIGATION_ACTIONS, type Locale, type ShortcutSettings } from '@/shared/shortcut-types'
 import { getShortcutActions } from '@/shared/shortcut-bindings'
-import { SUBTITLE_NAVIGATION_COPY } from '@/shared/subtitle-navigation'
+import { SUBTITLE_NAVIGATION_COPY } from '@/shared/subtitle-navigation-copy'
 import { DEFAULT_SETTINGS } from '@/shared/shortcut-settings'
 
 type SettingsTransferCardProps = {

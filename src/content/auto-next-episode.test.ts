@@ -83,6 +83,28 @@ describe('auto next episode', () => {
     expect(next.click).toHaveBeenCalledTimes(1)
   })
 
+  it('runs its visibility timer only while an end card is in the page', async () => {
+    vi.useFakeTimers()
+    const setIntervalSpy = vi.spyOn(window, 'setInterval')
+    const visibilityChecks = () => setIntervalSpy.mock.calls.filter(([, delay]) => delay === 100).length
+    document.body.append(document.createElement('video'))
+    await enable()
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(visibilityChecks()).toBe(0)
+    const idleTimers = vi.getTimerCount()
+
+    const next = appendButton()
+    next.button.hidden = true
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(visibilityChecks()).toBe(1)
+    expect(vi.getTimerCount()).toBeGreaterThan(idleTimers)
+
+    next.button.remove()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(vi.getTimerCount()).toBe(idleTimers)
+    expect(next.click).not.toHaveBeenCalled()
+  })
+
   it.each(['preference', 'global switch', 'page'])(
     'cancels the pending retry when the %s is disabled or left', async condition => {
       vi.useFakeTimers()

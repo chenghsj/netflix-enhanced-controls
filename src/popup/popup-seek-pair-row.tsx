@@ -2,7 +2,7 @@ import { KeyBindingKbd } from '@/components/key-binding-kbd'
 import { Badge } from '@/components/app-ui/badge'
 import { cn } from '@/lib/utils'
 import { getCopy } from '@/shared/i18n'
-import { SEEK_PAIR_COPY } from '@/shared/seek-shortcuts'
+import { SEEK_PAIR_COPY } from '@/shared/seek-shortcut-copy'
 import type { Locale } from '@/shared/shortcut-types'
 import type { PopupShortcutRow } from './shortcut-catalog'
 

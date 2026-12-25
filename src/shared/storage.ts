@@ -3,7 +3,7 @@ import type { ShortcutSettings, SubtitleBackgroundPreset, UiStyle } from '@/shar
 import { isSubtitleBackgroundPercent } from '@/shared/subtitle-background'
 import { isUiStyle } from '@/shared/ui-styles'
 import { resolveLocalePreference } from '@/shared/browser-locale'
-import { getCopy } from '@/shared/i18n'
+import { PLAYBACK_COPY } from '@/shared/playback-copy'
 import { BACKGROUND_FEATURE, recoverCompatibleSettings, splitBackgroundSettings, splitSecondarySettings } from '@/shared/settings-compatibility'
 import { fitsSyncItem, pipSyncPreset, SETTINGS_STORAGE_KEY, settingsForStorage } from '@/shared/settings-storage-format'
 
@@ -375,7 +375,7 @@ const persistSettings = async (settings: ShortcutSettings): Promise<ShortcutSett
   const normalized = normalizeSettings(settings)
   const values = settingsStorageValues(normalized)
   if (!values) {
-    throw new Error(getCopy(resolveLocalePreference(normalized.locale)).settingsStorageFull)
+    throw new Error(PLAYBACK_COPY[resolveLocalePreference(normalized.locale)].app.settingsStorageFull)
   }
   if (!hasChromeStorage()) {
     for (const [key, value] of Object.entries(values)) {

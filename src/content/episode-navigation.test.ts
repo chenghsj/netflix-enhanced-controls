@@ -264,6 +264,39 @@ describe('episode navigation', () => {
     expect(click).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['next', 1, 'control-next'],
+    ['previous', -1, 'control-episodes'],
+  ] as const)('mounts idle controls for the %s episode on every press', async (_name, direction, uia) => {
+    // Netflix mounts the controls only for a pointer move that reaches the
+    // player and differs from the last position it saw.
+    document.body.innerHTML = '<div class="watch-video"><div data-uia="player"><video></video></div></div>'
+    const player = document.querySelector<HTMLElement>('[data-uia="player"]')!
+    const click = vi.fn()
+    let last = ''
+    player.addEventListener('pointermove', event => {
+      const position = `${event.clientX},${event.clientY}`
+      const moved = position !== last
+      last = position
+      if (!moved || player.querySelector('button')) return
+      const button = document.createElement('button')
+      button.dataset.uia = uia
+      button.addEventListener('click', () => {
+        click()
+        button.outerHTML = direction === 1 ? '' : '<div role="listbox"><div data-uia="episode-pane-item">Previous</div><div data-uia="episode-pane-item" aria-selected="true">Current</div></div>'
+      })
+      player.append(button)
+    })
+
+    for (const presses of [1, 2]) {
+      const navigation = navigateEpisode(document, direction, () => true)
+      await vi.advanceTimersByTimeAsync(1500)
+      expect(await navigation).toBe(true)
+      expect(click).toHaveBeenCalledTimes(presses)
+      player.querySelector('[role="listbox"]')?.remove()
+    }
+  })
+
   it('does not wrap the first episode or choose a selected episode from a hidden picker', async () => {
     document.body.innerHTML = '<div role="listbox"><div data-uia="episode-pane-item" aria-selected="true"><button class="play-button">First episode</button></div></div>'
     const click = vi.fn()

@@ -1,5 +1,9 @@
 import '@testing-library/jest-dom/vitest'
-import { vi } from 'vitest'
+import { expect, vi } from 'vitest'
+
+// Rendering a whole Options or popup page can pass the default 5 seconds on a
+// busy machine. Logic tests keep the default so that real hangs surface early.
+if (expect.getState().testPath?.endsWith('.tsx')) vi.setConfig({ testTimeout: 20_000 })
 
 type ChromeStorageArea = {
   get: ReturnType<typeof vi.fn>

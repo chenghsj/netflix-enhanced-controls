@@ -3,10 +3,10 @@ import { getEditableSettingsSectionKeywords } from '@/shared/editable-settings-s
 import { getCopy } from '@/shared/i18n'
 import { matchesSearchText } from '@/shared/search'
 import { SECONDARY_SUBTITLES_COPY } from '@/shared/secondary-subtitles-copy'
-import { SEEK_PAIR_COPY, SEEK_SECTION_COPY, SEEK_SHORTCUT_COPY } from '@/shared/seek-shortcuts'
+import { SEEK_PAIR_COPY, SEEK_SECTION_COPY, SEEK_SHORTCUT_COPY } from '@/shared/seek-shortcut-copy'
 import { LOCALES, type ShortcutSettings } from '@/shared/shortcut-types'
 import { subtitleLanguageCatalog } from '@/shared/subtitle-language-catalog'
-import { SUBTITLE_NAVIGATION_COPY } from '@/shared/subtitle-navigation'
+import { SUBTITLE_NAVIGATION_COPY } from '@/shared/subtitle-navigation-copy'
 import { SPEED_SHORTCUT_COPY } from '@/shared/speed-shortcut-copy'
 import { SUBTITLE_ACTIVATION_COPY } from './subtitle-activation-copy'
 

@@ -1,7 +1,7 @@
 import type { NetflixPlaybackSession } from '@/content/netflix-playback-session'
 import type { ShortcutCommandController } from '@/content/shortcuts/shortcut-command-controller'
 import { resolveLocalePreference } from '@/shared/browser-locale'
-import { getCopy } from '@/shared/i18n'
+import { PLAYBACK_COPY } from '@/shared/playback-copy'
 import type { ShortcutSettings } from '@/shared/shortcut-types'
 import { findSubtitleSearchRoot, SubtitleMirror } from './pip-subtitle-mirror'
 import { PipControls } from './pip-controls'
@@ -142,7 +142,7 @@ export class AdoptedVideoBinding {
       pip: this.settings.pip,
       subtitleSizeCycle: this.settings.subtitleSizeCycle,
       subtitleBackgroundCycle: this.settings.subtitleBackgroundCycle,
-      copy: getCopy(locale).pipControls,
+      copy: PLAYBACK_COPY[locale].app.pipControls,
     }
   }
 

@@ -1,4 +1,5 @@
 import { isVisibleElement } from './dom-utils'
+import { revealPlayerControls } from './player-controls'
 
 const EPISODE_NAVIGATION_TIMEOUT_MS = 1500
 const VISIBILITY_CHECK_INTERVAL_MS = 100
@@ -107,12 +108,7 @@ export const navigateEpisode = (
     // CSS transitions can reveal a control without changing the DOM.
     const visibilityTimer = view.setInterval(scan, VISIBILITY_CHECK_INTERVAL_MS)
     const timeout = view.setTimeout(() => finish(false), EPISODE_NAVIGATION_TIMEOUT_MS)
-    // Controls can be unmounted while idle. Reveal them through the player UI.
-    const root = doc.querySelector<HTMLElement>('.watch-video, [data-uia="player"]')
-    if (root) {
-      const rect = root.getBoundingClientRect()
-      root.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: rect.x + rect.width / 2, clientY: rect.y + rect.height / 2 }))
-    }
+    revealPlayerControls(doc)
     scan()
   })
 }

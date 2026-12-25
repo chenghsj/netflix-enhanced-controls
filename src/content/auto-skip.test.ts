@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { DEFAULT_SETTINGS } from '@/shared/shortcut-settings'
 import { saveSettings } from '@/shared/storage'
+import { findAutoSkipButton, findSkipIntroButton } from './dom-utils'
 import { setupContentIndexTests } from './shortcuts/content-script.test-support'
 
 const appendButton = (marker: string, label: string, hidden = false) => {
@@ -50,6 +51,27 @@ describe('auto skip on Netflix playback pages', () => {
     await vi.advanceTimersByTimeAsync(100)
     expect(recap.onClick).toHaveBeenCalledTimes(1)
     expect(credits.onClick).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['es', 'Omitir intro', 'Omitir resumen'],
+    ['es-ES', 'Omitir introducción', 'Omitir el resumen'],
+    ['pt-BR', 'Pular abertura', 'Pular resumo'],
+    ['fr', 'Ignorer l’introduction', 'Ignorer le récap'],
+    ['fr with a straight apostrophe', "Passer l'intro", 'Passer le résumé'],
+    ['de', 'Intro überspringen', 'Rückblick überspringen'],
+    ['id', 'Lewati Intro', 'Lewati Ringkasan'],
+  ])('recognizes %s labels when Netflix provides no marker', async (_locale, introLabel, recapLabel) => {
+    const intro = appendButton('', introLabel)
+    expect(findSkipIntroButton(document)).toBe(intro.button)
+    expect(findAutoSkipButton(document, { intro: true, recap: true })).toEqual({ button: intro.button, kind: 'intro' })
+    intro.button.remove()
+
+    const recap = appendButton('', '')
+    recap.button.setAttribute('aria-label', recapLabel)
+    expect(findSkipIntroButton(document)).toBe(recap.button)
+    expect(findAutoSkipButton(document, { intro: true, recap: true })).toEqual({ button: recap.button, kind: 'recap' })
+    expect(findAutoSkipButton(document, { intro: true, recap: false })).toBeNull()
   })
 
   it('waits for a visible control and skips once per episode, even if Netflix replaces the button', async () => {

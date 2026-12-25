@@ -1,4 +1,4 @@
-import { findAutoNextEpisodeButton, findVideo } from '@/content/dom-utils'
+import { findAutoNextEpisodeButton, findVideo, hasAutoNextEpisodeButton } from '@/content/dom-utils'
 import type { ShortcutSettings } from '@/shared/shortcut-types'
 
 const SCAN_DELAY_MS = 50
@@ -33,7 +33,9 @@ export const createAutoNextEpisode = (
       window.clearTimeout(retryTimer)
       retryTimer = undefined
     }
-    if (!/^\/watch\/[^/]+/.test(watchPath) || retryTimer !== undefined || attempts >= MAX_ATTEMPTS) return
+    const canAdvance = /^\/watch\/[^/]+/.test(watchPath) && attempts < MAX_ATTEMPTS
+    updateVisibilityCheck(canAdvance && hasAutoNextEpisodeButton(targetDoc))
+    if (!canAdvance || retryTimer !== undefined) return
     const video = getVideo()
     if (!video || video.seeking) return
     const button = findAutoNextEpisodeButton(targetDoc)
@@ -54,6 +56,17 @@ export const createAutoNextEpisode = (
     if (scanTimer === undefined) scanTimer = window.setTimeout(scan, SCAN_DELAY_MS)
   }
 
+  // CSS animation and layout can reveal an existing button without a DOM
+  // mutation, so check while an end card is in the page. The observer reports
+  // when one is added, and nothing needs to run for the rest of the episode.
+  const updateVisibilityCheck = (needed: boolean) => {
+    if (needed) visibilityTimer ??= window.setInterval(scheduleScan, VISIBILITY_CHECK_INTERVAL_MS)
+    else {
+      window.clearInterval(visibilityTimer)
+      visibilityTimer = undefined
+    }
+  }
+
   const stop = () => {
     observer?.disconnect()
     observer = null
@@ -62,10 +75,9 @@ export const createAutoNextEpisode = (
     }
     window.clearTimeout(scanTimer)
     window.clearTimeout(retryTimer)
-    window.clearInterval(visibilityTimer)
+    updateVisibilityCheck(false)
     scanTimer = undefined
     retryTimer = undefined
-    visibilityTimer = undefined
     attempts = 0
   }
 
@@ -81,9 +93,6 @@ export const createAutoNextEpisode = (
         childList: true,
         attributeFilter: ['aria-disabled', 'aria-hidden', 'class', 'data-uia', 'disabled', 'hidden', 'inert', 'style'],
       })
-      // CSS animation and layout can reveal an existing button without a DOM
-      // mutation. Check during the animation rather than waiting for its end.
-      visibilityTimer = window.setInterval(scheduleScan, VISIBILITY_CHECK_INTERVAL_MS)
       for (const event of ['transitionend', 'animationend', 'playing', 'seeked', 'ended']) {
         targetDoc.addEventListener(event, scheduleScan, true)
       }

@@ -10,7 +10,7 @@ import {
 } from '@/shared/settings-backup'
 import { DEFAULT_SETTINGS } from '@/shared/shortcut-settings'
 import { LOCALES } from '@/shared/shortcut-types'
-import { SUBTITLE_NAVIGATION_COPY } from '@/shared/subtitle-navigation'
+import { SUBTITLE_NAVIGATION_COPY } from '@/shared/subtitle-navigation-copy'
 
 const customSubtitleSettings = () => {
   const settings = structuredClone(DEFAULT_SETTINGS)

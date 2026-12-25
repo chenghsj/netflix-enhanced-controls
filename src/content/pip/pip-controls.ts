@@ -4,7 +4,7 @@ import {
   renderHintIcon,
   type HintIcon,
 } from '@/content/hints/hint-definitions'
-import { EN_PIP_CONTROLS_COPY } from '@/shared/i18n'
+import { PLAYBACK_COPY } from '@/shared/playback-copy'
 import { DEFAULT_SUBTITLE_SIZE_CYCLE } from '@/shared/subtitle-size-shortcuts'
 import { DEFAULT_SUBTITLE_BACKGROUND_CYCLE } from '@/shared/subtitle-background'
 import type { PipSettings } from '@/shared/shortcut-types'
@@ -29,7 +29,7 @@ const DEFAULT_CONTROLS_SETTINGS: PipControlsSettings = {
     subtitleSize: 'medium',
     subtitleBackground: 'translucent',
   },
-  copy: EN_PIP_CONTROLS_COPY,
+  copy: PLAYBACK_COPY.en.app.pipControls,
 }
 
 const withSeconds = (template: string, seconds: number): string =>
