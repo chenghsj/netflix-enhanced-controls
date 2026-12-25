@@ -27,12 +27,41 @@ export function securityHeaders(nonce?: string) {
   }
 }
 
+/** Static assets ignore Range requests, but browsers need them to seek and Safari to play at all. */
+async function videoRange(request: Request, asset: Response) {
+  const headers = new Headers(asset.headers)
+  headers.set('Accept-Ranges', 'bytes')
+  const [, first, last] = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range') ?? '') ?? []
+  const condition = request.headers.get('If-Range')
+  if (
+    request.method !== 'GET' ||
+    (!first && !last) ||
+    (condition && condition !== asset.headers.get('ETag'))
+  ) {
+    return new Response(asset.body, { status: asset.status, headers })
+  }
+
+  const body = await asset.arrayBuffer()
+  const size = body.byteLength
+  const start = first ? Number(first) : Math.max(0, size - Number(last))
+  const end = first && last ? Math.min(Number(last), size - 1) : size - 1
+  headers.delete('Content-Length')
+  if (start > end) {
+    headers.set('Content-Range', `bytes */${size}`)
+    return new Response(null, { status: 416, headers })
+  }
+  headers.set('Content-Range', `bytes ${start}-${end}/${size}`)
+  return new Response(body.slice(start, end + 1), { status: 206, headers })
+}
+
 type Env = { ASSETS: { fetch(request: Request): Promise<Response> } }
 
 export default {
   async fetch(request: Request, env: Env) {
     const asset = await env.ASSETS.fetch(request)
-    if (!asset.headers.get('Content-Type')?.startsWith('text/html')) return asset
+    const type = asset.headers.get('Content-Type')
+    if (asset.status === 200 && type?.startsWith('video/')) return videoRange(request, asset)
+    if (!type?.startsWith('text/html')) return asset
 
     const nonce = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18))))
     const response = new Response(asset.body, asset)

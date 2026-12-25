@@ -37,3 +37,40 @@ test('passes redirects and non-HTML responses through unchanged', async () => {
     expect(result).toBe(asset)
   }
 })
+
+test('serves parts of a video so that browsers can seek', async () => {
+  const get = (headers: Record<string, string> = {}, method = 'GET') =>
+    worker.fetch(new Request('https://example.com/video/clip.mp4', { headers, method }), {
+      ASSETS: {
+        fetch: async () =>
+          new Response(method === 'HEAD' ? null : '0123456789', {
+            headers: { 'Content-Type': 'video/mp4', ETag: '"clip"' },
+          }),
+      },
+    })
+  for (const [range, body, contentRange] of [
+    ['bytes=0-1', '01', 'bytes 0-1/10'],
+    ['bytes=7-', '789', 'bytes 7-9/10'],
+    ['bytes=-4', '6789', 'bytes 6-9/10'],
+    ['bytes=8-99', '89', 'bytes 8-9/10'],
+  ]) {
+    const part = await get({ Range: range })
+    expect(part.status).toBe(206)
+    expect(await part.text()).toBe(body)
+    expect(part.headers.get('content-range')).toBe(contentRange)
+    expect(part.headers.get('content-type')).toBe('video/mp4')
+  }
+  const beyond = await get({ Range: 'bytes=10-' })
+  expect(beyond.status).toBe(416)
+  expect(beyond.headers.get('content-range')).toBe('bytes */10')
+  for (const whole of [
+    await get(),
+    await get({ Range: 'bytes=0-1,4-5' }),
+    await get({ Range: 'bytes=0-1', 'If-Range': '"older"' }),
+  ]) {
+    expect(whole.status).toBe(200)
+    expect(whole.headers.get('accept-ranges')).toBe('bytes')
+    expect(await whole.text()).toBe('0123456789')
+  }
+  expect((await get({ Range: 'bytes=0-1' }, 'HEAD')).status).toBe(200)
+})

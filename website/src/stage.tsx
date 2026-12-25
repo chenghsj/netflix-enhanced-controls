@@ -240,7 +240,7 @@ export function Stage({ autoPlay = false, children }: { autoPlay?: boolean; chil
           playsInline
           preload="none"
           poster="/assets/platform-poster.webp"
-          src="/assets/platform.mp4"
+          src="/video/platform.mp4"
           onLoadedMetadata={(event) => {
             event.currentTarget.currentTime = initialTime.current
           }}
