@@ -1,9 +1,8 @@
 import { createSecondarySubtitles } from './secondary-subtitles'
 import { SECONDARY_SUBTITLE_TRACKS_MESSAGE } from '@/shared/netflix-api'
 import { NETFLIX_CAPTION_ACCESS_MESSAGE } from '@/shared/netflix-caption-permissions'
-import { SECONDARY_SUBTITLES_COPY } from '@/shared/secondary-subtitles-copy'
 import { resolveLocalePreference } from '@/shared/browser-locale'
-import { getCopy } from '@/shared/i18n'
+import { PLAYBACK_COPY } from '@/shared/playback-copy'
 import { getHintManager } from './hints/hint-manager'
 import { createSubtitleNavigation } from './subtitle-navigation'
 import { applySubtitleSize } from './subtitle-size'
@@ -68,11 +67,9 @@ async function toggleSecondarySubtitles(targetDoc: Document, video: HTMLVideoEle
   const watchPath = document.location.pathname
   const active = () => settings.enabled && document.location.pathname === watchPath &&
     video.ownerDocument === targetDoc && targetDoc.defaultView?.closed !== true && findVideo(targetDoc) === video
-  const locale = resolveLocalePreference(settings.locale)
-  const copy = SECONDARY_SUBTITLES_COPY[locale]
-  const appCopy = getCopy(locale)
+  const { app: appCopy, secondarySubtitles: copy, subtitleFavorites } = PLAYBACK_COPY[resolveLocalePreference(settings.locale)]
   const show = (message: string) => getHintManager(targetDoc).show({ type: 'text', label: message })
-  const languageHint = `${copy.title} · ${appCopy.subtitleFavorites.chooseLanguage}`
+  const languageHint = `${copy.title} · ${subtitleFavorites.chooseLanguage}`
   if (!settings.secondarySubtitleLanguage) {
     show(languageHint)
     return

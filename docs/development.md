@@ -158,7 +158,8 @@ Key areas:
 - `src/shared/shortcut-catalog.ts`: shared shortcut identities and relationships: built-in/custom seek pairs, percentage and preferred-speed group membership, and the hold-speed parent. Options, popup, assignment, and feature management consume these facts while retaining their own labels, ordering, visibility, and search behavior.
 - `src/shared/shortcut-settings.ts`: default settings, general shortcut resets (`resetGeneralShortcuts`), normalization, and backup-content validation, including version acceptance and strict-current versus migratable-legacy rules. `settings-backup.ts` owns only the file envelope and delegates content parsing here.
 - `src/shared/playback-speed.ts`: playback-speed stepping and speed normalization helpers.
-- `src/shared/i18n.ts`: localized options copy and media hint labels.
+- `src/shared/playback-copy.ts`: the only translated text loaded on Netflix pages, except the failure messages in `subtitle-navigation.ts`. Content scripts and `storage.ts` read it directly; importing `i18n.ts` or a `*-copy.ts` module there would load the full Options text in every Netflix tab.
+- `src/shared/i18n.ts` and the `*-copy.ts` modules: localized Options and popup copy. They reuse shared strings from `playback-copy.ts`.
 - `src/shared/shortcut-search.ts`: shared multilingual shortcut labels, function aliases, language-name keywords, and key matching for Options and the popup. Both UIs consume this index and keep only their presentation-specific row grouping.
 - `src/options/settings-search.ts`: multilingual section and field-label search for editable Options settings, including saved favorite-subtitle languages and empty percentage groups.
 - `src/shared/subtitle-language-catalog.ts`: language codes, translated names, native names, and common aliases shared by the favorite-subtitle picker and shortcut search.

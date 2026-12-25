@@ -1,0 +1,475 @@
+import type { BuiltinShortcutAction, Locale } from './shortcut-types'
+
+export type PipControlsCopy = Record<
+  'timeline' | 'rewind' | 'forward' | 'play' | 'pause' | 'mute' | 'unmute' | 'volume' |
+  'subtitles' | 'subtitlesEnabled' | 'back' | 'subtitleFontSize' | 'subtitleBackground', string
+>
+
+export type PlaybackCopy = {
+  app: Record<
+    'settingsSaveError' | 'settingsStorageFull' | 'subtitleTrackSwitchFailed' | 'audioTrackSwitchFailed' |
+    'audioTracksUnavailable' | 'frameStepFailed' | 'status', string
+  > & { pipControls: PipControlsCopy }
+  subtitleFavorites: Record<'chooseLanguage' | 'unavailable', string>
+  audioActions: Record<Extract<BuiltinShortcutAction, 'previousAudioTrack' | 'nextAudioTrack'>, string>
+  audioFavorites: Record<'unavailable' | 'audioDescription', string>
+  secondarySubtitles: Record<'title' | 'off' | 'permission', string>
+  subtitlesLoading: string
+  episodeUnavailable: string
+}
+
+// Text that can appear on a Netflix page. Every Netflix tab loads this module,
+// so keep Options and popup text in i18n.ts and the *-copy.ts modules, which
+// spread these strings into their own tables.
+export const PLAYBACK_COPY: Record<Locale, PlaybackCopy> = {
+  en: {
+    app: {
+      settingsSaveError: 'Settings were not saved',
+      settingsStorageFull: 'Settings storage is full. Remove a custom shortcut before saving more.',
+      subtitleTrackSwitchFailed: 'Could not switch subtitles',
+      audioTrackSwitchFailed: 'Could not switch audio tracks',
+      audioTracksUnavailable: 'No audio tracks available',
+      frameStepFailed: 'Could not step to the frame',
+      status: 'Enabled',
+      pipControls: {
+        timeline: 'Seek timeline',
+        rewind: 'Rewind {seconds} seconds',
+        forward: 'Forward {seconds} seconds',
+        play: 'Play',
+        pause: 'Pause',
+        mute: 'Mute',
+        unmute: 'Unmute',
+        volume: 'Volume',
+        subtitles: 'Subtitles',
+        subtitlesEnabled: 'Subtitles',
+        back: 'Back',
+        subtitleFontSize: 'Font size',
+        subtitleBackground: 'Subtitle background',
+      },
+    },
+    subtitleFavorites: {
+      chooseLanguage: 'Choose a language',
+      unavailable: 'No matching subtitles are available.',
+    },
+    audioActions: {
+      previousAudioTrack: 'Previous audio language',
+      nextAudioTrack: 'Next audio language',
+    },
+    audioFavorites: {
+      unavailable: 'No favorite audio tracks available',
+      audioDescription: 'Audio Description',
+    },
+    secondarySubtitles: {
+      title: 'Dual subtitles',
+      off: 'Off',
+      permission: 'Allow Netflix subtitle website access to display the second language.',
+    },
+    subtitlesLoading: 'Loading subtitles…',
+    episodeUnavailable: 'Episode unavailable',
+  },
+  'zh-TW': {
+    app: {
+      settingsSaveError: '設定未儲存',
+      settingsStorageFull: '設定儲存空間已滿，請先移除自訂快捷鍵再儲存。',
+      subtitleTrackSwitchFailed: '無法切換字幕',
+      audioTrackSwitchFailed: '無法切換音軌',
+      audioTracksUnavailable: '沒有可用的音軌',
+      frameStepFailed: '無法切換影格',
+      status: '啟用',
+      pipControls: {
+        timeline: '播放時間軸',
+        rewind: '倒轉 {seconds} 秒',
+        forward: '快轉 {seconds} 秒',
+        play: '播放',
+        pause: '暫停',
+        mute: '靜音',
+        unmute: '解除靜音',
+        volume: '音量',
+        subtitles: '字幕',
+        subtitlesEnabled: '字幕',
+        back: '返回',
+        subtitleFontSize: '字型大小',
+        subtitleBackground: '字幕背景',
+      },
+    },
+    subtitleFavorites: {
+      chooseLanguage: '選擇語言',
+      unavailable: '找不到可切換的字幕。',
+    },
+    audioActions: {
+      previousAudioTrack: '上一種音軌語言',
+      nextAudioTrack: '下一種音軌語言',
+    },
+    audioFavorites: {
+      unavailable: '影片未提供清單中的常用音軌',
+      audioDescription: '口述影像',
+    },
+    secondarySubtitles: {
+      title: '雙語字幕',
+      off: '關閉',
+      permission: '請允許存取 Netflix 字幕網站，以顯示副字幕。',
+    },
+    subtitlesLoading: '正在取得字幕…',
+    episodeUnavailable: '無法切換至該集',
+  },
+  'zh-CN': {
+    app: {
+      settingsSaveError: '设置未保存',
+      settingsStorageFull: '设置存储空间已满，请先移除自定义快捷键再保存。',
+      subtitleTrackSwitchFailed: '无法切换字幕',
+      audioTrackSwitchFailed: '无法切换音轨',
+      audioTracksUnavailable: '没有可用的音轨',
+      frameStepFailed: '无法切换视频帧',
+      status: '启用',
+      pipControls: {
+        timeline: '播放时间轴',
+        rewind: '倒退 {seconds} 秒',
+        forward: '快进 {seconds} 秒',
+        play: '播放',
+        pause: '暂停',
+        mute: '静音',
+        unmute: '取消静音',
+        volume: '音量',
+        subtitles: '字幕',
+        subtitlesEnabled: '字幕',
+        back: '返回',
+        subtitleFontSize: '字体大小',
+        subtitleBackground: '字幕背景',
+      },
+    },
+    subtitleFavorites: {
+      chooseLanguage: '选择语言',
+      unavailable: '找不到可切换的字幕。',
+    },
+    audioActions: {
+      previousAudioTrack: '上一种音轨语言',
+      nextAudioTrack: '下一种音轨语言',
+    },
+    audioFavorites: {
+      unavailable: '影片未提供列表中的常用音轨',
+      audioDescription: '口述影像',
+    },
+    secondarySubtitles: {
+      title: '双语字幕',
+      off: '关闭',
+      permission: '请允许访问 Netflix 字幕网站，以显示第二字幕。',
+    },
+    subtitlesLoading: '正在获取字幕…',
+    episodeUnavailable: '无法切换至该集',
+  },
+  ja: {
+    app: {
+      settingsSaveError: '設定は保存されませんでした',
+      settingsStorageFull: '設定の保存容量がいっぱいです。保存する前にカスタムショートカットを削除してください。',
+      subtitleTrackSwitchFailed: '字幕を切り替えられませんでした',
+      audioTrackSwitchFailed: '音声を切り替えられませんでした',
+      audioTracksUnavailable: '利用できる音声がありません',
+      frameStepFailed: 'フレームを移動できませんでした',
+      status: '有効',
+      pipControls: {
+        timeline: '再生タイムライン',
+        rewind: '{seconds} 秒戻る',
+        forward: '{seconds} 秒進む',
+        play: '再生',
+        pause: '一時停止',
+        mute: 'ミュート',
+        unmute: 'ミュート解除',
+        volume: '音量',
+        subtitles: '字幕',
+        subtitlesEnabled: '字幕',
+        back: '戻る',
+        subtitleFontSize: '文字サイズ',
+        subtitleBackground: '字幕の背景',
+      },
+    },
+    subtitleFavorites: {
+      chooseLanguage: '言語を選択',
+      unavailable: '切り替え可能な字幕がありません。',
+    },
+    audioActions: {
+      previousAudioTrack: '前の音声言語',
+      nextAudioTrack: '次の音声言語',
+    },
+    audioFavorites: {
+      unavailable: 'よく使う音声はこの作品では利用できません',
+      audioDescription: '音声ガイド',
+    },
+    secondarySubtitles: {
+      title: '二言語字幕',
+      off: 'オフ',
+      permission: '第2字幕を表示するには Netflix の字幕サイトへのアクセスを許可してください。',
+    },
+    subtitlesLoading: '字幕を読み込み中…',
+    episodeUnavailable: 'エピソードを切り替えられません',
+  },
+  ko: {
+    app: {
+      settingsSaveError: '설정이 저장되지 않았습니다',
+      settingsStorageFull: '설정 저장 공간이 가득 찼습니다. 저장하기 전에 사용자 지정 단축키를 삭제하세요.',
+      subtitleTrackSwitchFailed: '자막을 전환할 수 없습니다',
+      audioTrackSwitchFailed: '오디오를 전환할 수 없습니다',
+      audioTracksUnavailable: '사용 가능한 오디오가 없습니다',
+      frameStepFailed: '프레임을 이동할 수 없습니다',
+      status: '활성화',
+      pipControls: {
+        timeline: '재생 타임라인',
+        rewind: '{seconds}초 되감기',
+        forward: '{seconds}초 빨리감기',
+        play: '재생',
+        pause: '일시정지',
+        mute: '음소거',
+        unmute: '음소거 해제',
+        volume: '볼륨',
+        subtitles: '자막',
+        subtitlesEnabled: '자막',
+        back: '뒤로',
+        subtitleFontSize: '글자 크기',
+        subtitleBackground: '자막 배경',
+      },
+    },
+    subtitleFavorites: {
+      chooseLanguage: '언어 선택',
+      unavailable: '전환할 수 있는 자막이 없습니다.',
+    },
+    audioActions: {
+      previousAudioTrack: '이전 오디오 언어',
+      nextAudioTrack: '다음 오디오 언어',
+    },
+    audioFavorites: {
+      unavailable: '이 작품에는 자주 쓰는 오디오가 없습니다',
+      audioDescription: '화면 해설',
+    },
+    secondarySubtitles: {
+      title: '이중 자막',
+      off: '끄기',
+      permission: '보조 자막을 표시하려면 Netflix 자막 사이트에 대한 접근을 허용해 주세요.',
+    },
+    subtitlesLoading: '자막을 불러오는 중…',
+    episodeUnavailable: '에피소드를 전환할 수 없습니다',
+  },
+  es: {
+    app: {
+      settingsSaveError: 'No se pudo guardar la configuración',
+      settingsStorageFull: 'El almacenamiento está lleno. Elimina un atajo personalizado para guardar más.',
+      subtitleTrackSwitchFailed: 'No se pudo cambiar de subtítulos',
+      audioTrackSwitchFailed: 'No se pudo cambiar de pista de audio',
+      audioTracksUnavailable: 'No hay pistas de audio disponibles',
+      frameStepFailed: 'No se pudo cambiar de fotograma',
+      status: 'Activo',
+      pipControls: {
+        timeline: 'Barra de progreso',
+        rewind: 'Retroceder {seconds} segundos',
+        forward: 'Avanzar {seconds} segundos',
+        play: 'Reproducir',
+        pause: 'Pausar',
+        mute: 'Silenciar',
+        unmute: 'Activar sonido',
+        volume: 'Volumen',
+        subtitles: 'Subtítulos',
+        subtitlesEnabled: 'Subtítulos',
+        back: 'Volver',
+        subtitleFontSize: 'Tamaño de letra',
+        subtitleBackground: 'Fondo de subtítulos',
+      },
+    },
+    subtitleFavorites: {
+      chooseLanguage: 'Elegir idioma',
+      unavailable: 'No hay subtítulos que coincidan con tu lista.',
+    },
+    audioActions: {
+      previousAudioTrack: 'Idioma de audio anterior',
+      nextAudioTrack: 'Siguiente idioma de audio',
+    },
+    audioFavorites: {
+      unavailable: 'No hay pistas de audio favoritas disponibles',
+      audioDescription: 'Audiodescripción',
+    },
+    secondarySubtitles: {
+      title: 'Subtítulos bilingües',
+      off: 'Desactivado',
+      permission: 'Permite el acceso al sitio de subtítulos de Netflix para mostrar el segundo idioma.',
+    },
+    subtitlesLoading: 'Cargando subtítulos…',
+    episodeUnavailable: 'Episodio no disponible',
+  },
+  'pt-BR': {
+    app: {
+      settingsSaveError: 'Não foi possível salvar as configurações',
+      settingsStorageFull: 'O armazenamento está cheio. Remova um atalho personalizado para salvar mais.',
+      subtitleTrackSwitchFailed: 'Não foi possível trocar as legendas',
+      audioTrackSwitchFailed: 'Não foi possível trocar a faixa de áudio',
+      audioTracksUnavailable: 'Nenhuma faixa de áudio disponível',
+      frameStepFailed: 'Não foi possível mudar de quadro',
+      status: 'Ativo',
+      pipControls: {
+        timeline: 'Barra de progresso',
+        rewind: 'Voltar {seconds} segundos',
+        forward: 'Avançar {seconds} segundos',
+        play: 'Reproduzir',
+        pause: 'Pausar',
+        mute: 'Silenciar',
+        unmute: 'Ativar som',
+        volume: 'Volume',
+        subtitles: 'Legendas',
+        subtitlesEnabled: 'Legendas',
+        back: 'Voltar',
+        subtitleFontSize: 'Tamanho da fonte',
+        subtitleBackground: 'Fundo das legendas',
+      },
+    },
+    subtitleFavorites: {
+      chooseLanguage: 'Escolher idioma',
+      unavailable: 'Nenhuma legenda da lista está disponível.',
+    },
+    audioActions: {
+      previousAudioTrack: 'Idioma de áudio anterior',
+      nextAudioTrack: 'Próximo idioma de áudio',
+    },
+    audioFavorites: {
+      unavailable: 'Nenhuma faixa de áudio favorita disponível',
+      audioDescription: 'Audiodescrição',
+    },
+    secondarySubtitles: {
+      title: 'Legendas bilíngues',
+      off: 'Desativada',
+      permission: 'Permita o acesso ao site de legendas da Netflix para exibir o segundo idioma.',
+    },
+    subtitlesLoading: 'Carregando legendas…',
+    episodeUnavailable: 'Episódio indisponível',
+  },
+  fr: {
+    app: {
+      settingsSaveError: 'Impossible d’enregistrer les paramètres',
+      settingsStorageFull: 'L’espace de stockage est plein. Supprimez un raccourci personnalisé avant d’en ajouter.',
+      subtitleTrackSwitchFailed: 'Impossible de changer de sous-titres',
+      audioTrackSwitchFailed: 'Impossible de changer de piste audio',
+      audioTracksUnavailable: 'Aucune piste audio disponible',
+      frameStepFailed: 'Impossible d’atteindre l’image',
+      status: 'Actif',
+      pipControls: {
+        timeline: 'Barre de progression',
+        rewind: 'Reculer de {seconds} secondes',
+        forward: 'Avancer de {seconds} secondes',
+        play: 'Lire',
+        pause: 'Mettre en pause',
+        mute: 'Couper le son',
+        unmute: 'Rétablir le son',
+        volume: 'Volume',
+        subtitles: 'Sous-titres',
+        subtitlesEnabled: 'Sous-titres',
+        back: 'Retour',
+        subtitleFontSize: 'Taille du texte',
+        subtitleBackground: 'Arrière-plan des sous-titres',
+      },
+    },
+    subtitleFavorites: {
+      chooseLanguage: 'Choisir une langue',
+      unavailable: 'Aucun de vos sous-titres favoris n’est disponible.',
+    },
+    audioActions: {
+      previousAudioTrack: 'Langue audio précédente',
+      nextAudioTrack: 'Langue audio suivante',
+    },
+    audioFavorites: {
+      unavailable: 'Aucune piste audio favorite n’est disponible',
+      audioDescription: 'Audiodescription',
+    },
+    secondarySubtitles: {
+      title: 'Sous-titres bilingues',
+      off: 'Désactivés',
+      permission: 'Autorisez l’accès au site des sous-titres de Netflix pour afficher la seconde langue.',
+    },
+    subtitlesLoading: 'Chargement des sous-titres…',
+    episodeUnavailable: 'Épisode indisponible',
+  },
+  de: {
+    app: {
+      settingsSaveError: 'Einstellungen konnten nicht gespeichert werden',
+      settingsStorageFull: 'Der Speicher ist voll. Entfernen Sie ein benutzerdefiniertes Tastenkürzel, um weitere zu speichern.',
+      subtitleTrackSwitchFailed: 'Untertitel konnten nicht gewechselt werden',
+      audioTrackSwitchFailed: 'Tonspur konnte nicht gewechselt werden',
+      audioTracksUnavailable: 'Keine Tonspuren verfügbar',
+      frameStepFailed: 'Bild konnte nicht erreicht werden',
+      status: 'Aktiv',
+      pipControls: {
+        timeline: 'Wiedergabeleiste',
+        rewind: '{seconds} Sekunden zurück',
+        forward: '{seconds} Sekunden vor',
+        play: 'Wiedergabe starten',
+        pause: 'Pausieren',
+        mute: 'Stummschalten',
+        unmute: 'Ton einschalten',
+        volume: 'Lautstärke',
+        subtitles: 'Untertitel',
+        subtitlesEnabled: 'Untertitel',
+        back: 'Zurück',
+        subtitleFontSize: 'Schriftgröße',
+        subtitleBackground: 'Untertitelhintergrund',
+      },
+    },
+    subtitleFavorites: {
+      chooseLanguage: 'Sprache auswählen',
+      unavailable: 'Keine passenden Untertitel verfügbar.',
+    },
+    audioActions: {
+      previousAudioTrack: 'Vorherige Audiosprache',
+      nextAudioTrack: 'Nächste Audiosprache',
+    },
+    audioFavorites: {
+      unavailable: 'Keine bevorzugten Tonspuren verfügbar',
+      audioDescription: 'Audiodeskription',
+    },
+    secondarySubtitles: {
+      title: 'Zweisprachige Untertitel',
+      off: 'Aus',
+      permission: 'Erlaube den Zugriff auf die Netflix-Untertitelseite, um die zweite Sprache anzuzeigen.',
+    },
+    subtitlesLoading: 'Untertitel werden geladen…',
+    episodeUnavailable: 'Folge nicht verfügbar',
+  },
+  id: {
+    app: {
+      settingsSaveError: 'Pengaturan tidak dapat disimpan',
+      settingsStorageFull: 'Ruang penyimpanan penuh. Hapus pintasan khusus sebelum menambah lagi.',
+      subtitleTrackSwitchFailed: 'Subtitel tidak dapat diganti',
+      audioTrackSwitchFailed: 'Trek audio tidak dapat diganti',
+      audioTracksUnavailable: 'Tidak ada trek audio yang tersedia',
+      frameStepFailed: 'Tidak dapat berpindah ke bingkai',
+      status: 'Aktif',
+      pipControls: {
+        timeline: 'Bilah progres',
+        rewind: 'Mundur {seconds} detik',
+        forward: 'Maju {seconds} detik',
+        play: 'Putar',
+        pause: 'Jeda',
+        mute: 'Bisukan',
+        unmute: 'Aktifkan suara',
+        volume: 'Volume',
+        subtitles: 'Subtitel',
+        subtitlesEnabled: 'Subtitel',
+        back: 'Kembali',
+        subtitleFontSize: 'Ukuran teks',
+        subtitleBackground: 'Latar subtitel',
+      },
+    },
+    subtitleFavorites: {
+      chooseLanguage: 'Pilih bahasa',
+      unavailable: 'Tidak ada subtitel yang cocok.',
+    },
+    audioActions: {
+      previousAudioTrack: 'Bahasa audio sebelumnya',
+      nextAudioTrack: 'Bahasa audio berikutnya',
+    },
+    audioFavorites: {
+      unavailable: 'Tidak ada trek audio favorit yang tersedia',
+      audioDescription: 'Deskripsi audio',
+    },
+    secondarySubtitles: {
+      title: 'Subtitel dwibahasa',
+      off: 'Nonaktif',
+      permission: 'Izinkan akses ke situs subtitel Netflix untuk menampilkan bahasa kedua.',
+    },
+    subtitlesLoading: 'Memuat subtitel…',
+    episodeUnavailable: 'Episode tidak tersedia',
+  },
+}

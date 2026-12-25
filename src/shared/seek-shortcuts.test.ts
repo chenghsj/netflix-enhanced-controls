@@ -3,7 +3,7 @@ import { DEFAULT_SETTINGS, normalizeSettings } from './shortcut-settings'
 import { getShortcutActions } from './shortcut-bindings'
 import { resolvePlaybackShortcut } from './shortcut-routing'
 import { createSettingsBackup, parseSettingsBackup } from './settings-backup'
-import { getSeekShortcutLabel } from './seek-shortcuts'
+import { getSeekShortcutLabel } from './seek-shortcut-copy'
 import type { SeekShortcut, ShortcutSettings } from './shortcut-types'
 import { legacySubtitleNavigation } from './fixtures/legacy-subtitle-navigation'
 

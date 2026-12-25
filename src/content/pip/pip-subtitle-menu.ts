@@ -1,6 +1,6 @@
 import { subtitleSizeFromPercent, subtitleSizePercent } from '@/shared/subtitle-size-shortcuts'
 import { subtitleBackgroundFromPercent, subtitleBackgroundPercent } from '@/shared/subtitle-background'
-import type { PipControlsCopy } from '@/shared/i18n'
+import type { PipControlsCopy } from '@/shared/playback-copy'
 import type { PipSettings, ShortcutSettings } from '@/shared/shortcut-types'
 
 const PIP_CONTROL_MARKER = 'shortcutOverridePipControl'

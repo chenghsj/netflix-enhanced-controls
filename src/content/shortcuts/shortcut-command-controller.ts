@@ -3,7 +3,7 @@ import { TRACK_HINT_VISIBLE_DURATION_MS } from '@/content/hints/hint-constants'
 import { navigateEpisode } from '@/content/episode-navigation'
 import { waitForSkipIntroButton } from '@/content/player-controls'
 import { isShortcutAction } from '@/shared/shortcut-bindings'
-import { SEEK_SHORTCUT_COPY, resolveSeekShortcut } from '@/shared/seek-shortcuts'
+import { resolveSeekShortcut } from '@/shared/seek-shortcuts'
 import { findSkipIntroButton, findVideo, toggleFullscreen } from '@/content/dom-utils'
 import {
   getHintManager,
@@ -24,9 +24,8 @@ import {
 } from './hold-speed-interaction-controller'
 import type { CommandContext, PlaybackDispatcher, ShortcutCommand, ShortcutRequest } from './shortcut-command-types'
 import { resolveLocalePreference } from '@/shared/browser-locale'
-import { getAudioFavoritesCopy } from '@/shared/audio-favorites-copy'
 import { getActiveFavorites } from '@/shared/feature-management'
-import { getCopy } from '@/shared/i18n'
+import { PLAYBACK_COPY } from '@/shared/playback-copy'
 import { formatPlaybackRate, resolveNextPlaybackRate } from '@/shared/playback-speed'
 import { nextSubtitleSize, subtitleSizeFromPercent, subtitleSizePercent } from '@/shared/subtitle-size-shortcuts'
 import { nextSubtitleBackground, subtitleBackgroundPercent } from '@/shared/subtitle-background'
@@ -80,7 +79,7 @@ const formatAudioTrackHint = (track: PlaybackAudioResult['track'], locale: Local
   const name = locale === 'zh-TW' && language?.toLowerCase() === 'ja'
     ? '日語'
     : localizeTrackLanguage(language, locale)
-  if (name) return track.isAudioDescription ? `${name} (${getAudioFavoritesCopy(locale).audioDescription})` : name
+  if (name) return track.isAudioDescription ? `${name} (${PLAYBACK_COPY[locale].audioFavorites.audioDescription})` : name
   // Keep Netflix's label when its language tag is unavailable, omitting the
   // original-audio marker just as the localized language-only label does.
   return track.name?.replace(
@@ -229,9 +228,9 @@ const cycleSubtitleTrack =
 
       const locale = resolveLocalePreference(context.settings.locale)
       let label = formatSubtitleTrackHint(track, locale)
-      if (failureLabel) label = getCopy(locale).subtitleTrackSwitchFailed
+      if (failureLabel) label = PLAYBACK_COPY[locale].app.subtitleTrackSwitchFailed
       else if (noTracksAvailable) {
-        label = getCopy(locale).subtitleFavorites.unavailable
+        label = PLAYBACK_COPY[locale].subtitleFavorites.unavailable
       }
       showHintRequest(context, label
         ? { type: 'media', icon: icons.subtitles, label, durationMs: TRACK_HINT_VISIBLE_DURATION_MS }
@@ -244,7 +243,7 @@ const episodeCommand = (direction: -1 | 1): ShortcutCommand => context => {
   void navigateEpisode(context.targetDoc, direction, context.isCurrentAction).then(success => {
     if (success || !context.isCurrentAction()) return
     const locale = resolveLocalePreference(context.settings.locale)
-    showHintRequest(context, { type: 'text', label: SEEK_SHORTCUT_COPY[locale].unavailable })
+    showHintRequest(context, { type: 'text', label: PLAYBACK_COPY[locale].episodeUnavailable })
   })
   return true
 }
@@ -259,7 +258,7 @@ const frameCommand = (
     if (!context.isCurrentAction()) return
     const icon = direction === -1 ? icons.frameBackward : icons.frameForward
     showHintRequest(context, failureLabel
-      ? { type: 'media', icon, label: getCopy(resolveLocalePreference(context.settings.locale)).frameStepFailed, compact: true }
+      ? { type: 'media', icon, label: PLAYBACK_COPY[resolveLocalePreference(context.settings.locale)].app.frameStepFailed, compact: true }
       : { type: 'playback', icon })
   })
   return true
@@ -279,12 +278,12 @@ const audioTrackCommand = (
   void playbackSession.cycleAudioTrack(direction, isAvailable, favorites).then(({ failureLabel, noTracksAvailable, track }) => {
     if (!isAvailable() || !context.isCurrentAction()) return
     const locale = resolveLocalePreference(context.settings.locale)
-    const copy = getCopy(locale)
-    let label = formatAudioTrackHint(track, locale) ?? copy.actions[action]
+    const copy = PLAYBACK_COPY[locale]
+    let label = formatAudioTrackHint(track, locale) ?? copy.audioActions[action]
     if (noTracksAvailable) label = favorites.length
-      ? getAudioFavoritesCopy(locale).unavailable
-      : copy.audioTracksUnavailable
-    if (failureLabel) label = copy.audioTrackSwitchFailed
+      ? PLAYBACK_COPY[locale].audioFavorites.unavailable
+      : copy.app.audioTracksUnavailable
+    if (failureLabel) label = copy.app.audioTrackSwitchFailed
     showHintRequest(context, {
       type: 'media', icon: icons.volume,
       label, compact: true, durationMs: TRACK_HINT_VISIBLE_DURATION_MS,
