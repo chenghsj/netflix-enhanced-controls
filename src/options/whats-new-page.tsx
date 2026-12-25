@@ -8,7 +8,7 @@ import { OPTIONS_PAGE_HASHES, type OptionsLink } from '@/shared/options-navigati
 import { matchesSearchText } from '@/shared/search'
 import type { Locale, ShortcutSettings } from '@/shared/shortcut-types'
 import { getSubtitleBackgroundNews } from '@/shared/subtitle-background-news'
-import { PREVIOUS_RELEASES, WHATS_NEW_COPY } from './whats-new-copy'
+import { FIX_RELEASES, PREVIOUS_RELEASES, WHATS_NEW_COPY } from './whats-new-copy'
 
 type Update = { title?: string; description: string; settingsPage?: OptionsLink }
 type Release = { version: string; updates: Update[] }
@@ -19,12 +19,14 @@ export function WhatsNewPage({ locale, settings, query }: {
   query: string
 }) {
   const copy = WHATS_NEW_COPY[locale]
+  const summarize = (version: keyof typeof copy.releases): Release => ({ version, updates: [{ description: copy.releases[version] }] })
   const releases: Release[] = [
+    ...FIX_RELEASES.map(summarize),
     { version: subtitleBackgroundAnnouncement.introducedIn, updates: [
       { ...getDualSubtitlesNews(locale, settings), settingsPage: 'dualSubtitles' },
       { ...getSubtitleBackgroundNews(locale, settings), settingsPage: 'subtitleBackground' },
     ] },
-    ...PREVIOUS_RELEASES.map(version => ({ version, updates: [{ description: copy.releases[version] }] })),
+    ...PREVIOUS_RELEASES.map(summarize),
   ]
   const visible = releases.map(({ version, updates }) => ({
     version,

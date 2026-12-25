@@ -47,7 +47,7 @@ Frame feedback shows only the directional frame icon. Audio-language feedback us
 | Picture-in-Picture | `P` | Open/close subtitle-preserving PiP on Chrome/Edge 116+. |
 | Previous frame | `,` | Pause, move back one frame, and remain paused. |
 | Next frame | `.` | Pause, move forward one frame, and remain paused. |
-| Skip intro | `S` | Click a recognized visible Netflix skip button for an intro, recap, or credits. |
+| Skip intro | `S` | Click Netflix's skip button for an intro, recap, or credits. If the player controls are hidden, it shows them first. |
 | Previous episode | `Shift + P` | Use Netflix's episode picker to play the preceding available episode. |
 | Next episode | `Shift + N` | Use Netflix's next-episode control or episode picker. |
 | Forward | `→` | Forward 10 seconds by default; built-in interval: 1–300 seconds. |
@@ -282,7 +282,7 @@ For missing permissions, see [subtitle website access](troubleshooting.md#subtit
 
 - Shortcuts only run in Netflix playback contexts: watch pages or pages with a visible Netflix player.
 - Shortcut handling is skipped while typing in inputs, textareas, or editable content.
-- The Skip intro shortcut clicks a recognized visible Netflix skip button, including intro, recap, or credits. Intro and Recap automation use their own independent preferences.
+- The Skip intro shortcut clicks a recognized Netflix skip button for an intro, recap, or credits. If the player controls are hidden, it shows them and waits up to 1.5 seconds for the button. Netflix may not show the button while playback is paused. Intro and Recap automation use their own independent preferences.
 - Seeking and subtitle toggling use Netflix's internal player API. If Netflix changes that API, these actions may need an extension update.
 - Browser extension pages and content scripts may need a manual reload after manifest, service worker, or content script changes.
 
