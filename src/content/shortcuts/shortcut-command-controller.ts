@@ -1,6 +1,7 @@
 import { isPipDocument } from '@/content/pip/pip-document'
 import { TRACK_HINT_VISIBLE_DURATION_MS } from '@/content/hints/hint-constants'
 import { navigateEpisode } from '@/content/episode-navigation'
+import { waitForSkipIntroButton } from '@/content/player-controls'
 import { isShortcutAction } from '@/shared/shortcut-bindings'
 import { SEEK_SHORTCUT_COPY, resolveSeekShortcut } from '@/shared/seek-shortcuts'
 import { findSkipIntroButton, findVideo, toggleFullscreen } from '@/content/dom-utils'
@@ -386,12 +387,18 @@ const createCommandMap = (
   },
   pictureInPicture: () => false,
   skipIntro: context => {
+    const skip = (button: HTMLElement) => {
+      options.onSeekRequested?.(context.request)
+      button.click()
+    }
     const button = findSkipIntroButton(context.targetDoc)
-    if (!button) return false
-
-    options.onSeekRequested?.(context.request)
-    button.click()
-    return true
+    if (button) {
+      skip(button)
+      return true
+    }
+    // Netflix still receives the key, as it does outside an intro.
+    if (findVideo(context.targetDoc)) waitForSkipIntroButton(context.targetDoc, context.isCurrentAction, skip)
+    return false
   },
   speedUp: context => {
     const video = findVideo(context.targetDoc)

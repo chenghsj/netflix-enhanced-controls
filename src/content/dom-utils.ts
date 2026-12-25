@@ -68,16 +68,25 @@ export const findVideo = (targetDoc: Document): HTMLVideoElement | null => {
   return targetDoc === document ? null : findVisiblePlaybackVideo(document)
 }
 
+// Netflix can typeset a label with either apostrophe.
+const withApostrophes = (label: string) => label.includes("'") ? [label, label.replaceAll("'", '’')] : [label]
+
 // A recap can use the intro marker. A more specific label wins.
 const skipButtonKinds = ['credits', 'recap', 'intro'] as const
 const skipButtonLabels = {
   intro: [
     'skip intro', '略過片頭', '跳過片頭', '跳过片头', '略過介紹', '跳過介紹', '跳过介绍',
     'オープニングをスキップ', 'イントロをスキップ', '인트로 건너뛰기',
+    'omitir intro', 'omitir introducción', 'pular abertura',
+    ...["ignorer l'introduction", "passer l'introduction", "passer l'intro"].flatMap(withApostrophes),
+    'intro überspringen', 'vorspann überspringen', 'lewati intro',
   ],
   recap: [
     'skip recap', '略過前情提要', '跳過前情提要', '跳过前情提要',
     '前回までのあらすじをスキップ', 'あらすじをスキップ', '줄거리 건너뛰기',
+    'omitir resumen', 'omitir el resumen', 'pular resumo',
+    'ignorer le récap', 'ignorer le résumé', 'passer le récap', 'passer le résumé',
+    'rückblick überspringen', 'zusammenfassung überspringen', 'lewati ringkasan',
   ],
   credits: ['skip credits'],
 }
@@ -167,10 +176,15 @@ export const findAutoSkipButton = (
   return null
 }
 
+const autoNextEpisodeSelector =
+  '[data-uia="next-episode-seamless-button"], [data-uia="next-episode-seamless-button-draining"]'
+
+// The end card can be in the page before it is visible or enabled.
+export const hasAutoNextEpisodeButton = (targetDoc: Document): boolean =>
+  targetDoc.querySelector(autoNextEpisodeSelector) !== null
+
 export const findAutoNextEpisodeButton = (targetDoc: Document): HTMLElement | null =>
-  Array.from(targetDoc.querySelectorAll<HTMLElement>(
-    '[data-uia="next-episode-seamless-button"], [data-uia="next-episode-seamless-button-draining"]'
-  )).find(button =>
+  Array.from(targetDoc.querySelectorAll<HTMLElement>(autoNextEpisodeSelector)).find(button =>
     !button.matches(':disabled, [aria-disabled="true"]') &&
     !button.closest('[hidden], [aria-hidden="true"], [inert]') &&
     isVisibleElement(button)

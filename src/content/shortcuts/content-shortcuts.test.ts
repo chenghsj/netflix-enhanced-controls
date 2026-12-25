@@ -1032,6 +1032,32 @@ describe('content media shortcuts', () => {
   })
 
   it.each([
+    ['skips once when the idle skip button mounts after one press', false],
+    ['drops the pending skip when another shortcut follows', true],
+  ])('%s', async (_name, interrupted) => {
+    window.history.replaceState(null, '', '/watch/123')
+    document.body.append(document.createElement('video'))
+    const press = (code: string, key: string) => {
+      const event = new KeyboardEvent('keydown', { code, key, bubbles: true, cancelable: true })
+      window.dispatchEvent(event)
+      return event
+    }
+    // Netflix keeps receiving the key while its button is not in the page.
+    expect(press('KeyS', 's').defaultPrevented).toBe(false)
+    if (interrupted) press('KeyM', 'm')
+
+    const button = document.createElement('button')
+    button.dataset.uia = 'player-skip-intro'
+    button.getBoundingClientRect = () => new DOMRect(0, 0, 120, 32)
+    const click = vi.fn(() => button.remove())
+    button.addEventListener('click', click)
+    document.body.append(button)
+    await new Promise(resolve => setTimeout(resolve, 150))
+
+    expect(click).toHaveBeenCalledTimes(interrupted ? 0 : 1)
+  })
+
+  it.each([
     '略過介紹',
     '略過前情提要',
     '前回までのあらすじをスキップ',
