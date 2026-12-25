@@ -1,10 +1,10 @@
 import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 import { EXTENSION_NAME } from '@/shared/extension-name'
 import { App } from './app'
-import { guide } from './guide'
-import { origin, guidePath, pageFor, repo, stores } from './site'
+import { guides } from './guide'
+import { origin, formerName, pages, pageFor, repo, stores } from './site'
 
-export { origin, guidePath }
+export { origin, pages }
 
 function Metadata({ path }: { path: string }) {
   const page = pageFor(path)
@@ -16,12 +16,9 @@ function Metadata({ path }: { path: string }) {
       </>
     )
   }
-  const url = origin + path
-  const isGuide = page === 'guide'
-  const title = isGuide ? guide.title : `${EXTENSION_NAME} | Custom Keyboard Shortcuts`
-  const description = isGuide
-    ? guide.description
-    : 'Customize Netflix keyboard shortcuts, hold a key for 2× speed, jump between subtitles and keep captions in Picture-in-Picture. Available for Chrome, Edge and Firefox.'
+  const { title, description } = pages[page]
+  const url = origin + pages[page].path
+  const guide = page === 'home' ? null : guides[page]
   const websiteId = origin + '/#website'
   const appId = origin + '/#extension'
   const graph = [
@@ -34,16 +31,16 @@ function Metadata({ path }: { path: string }) {
       description,
       inLanguage: 'en',
       isPartOf: { '@id': websiteId },
-      ...(isGuide
+      ...(guide
         ? { about: { '@id': appId }, breadcrumb: { '@id': url + '#breadcrumb' } }
         : { mainEntity: { '@id': appId } }),
     },
-    isGuide
+    guide
       ? {
           '@type': 'BreadcrumbList',
           '@id': url + '#breadcrumb',
           itemListElement: [
-            { '@type': 'ListItem', position: 1, name: guide.home, item: origin + '/' },
+            { '@type': 'ListItem', position: 1, name: 'Home', item: origin + '/' },
             { '@type': 'ListItem', position: 2, name: guide.label, item: url },
           ],
         }
@@ -51,13 +48,16 @@ function Metadata({ path }: { path: string }) {
           '@type': 'SoftwareApplication',
           '@id': appId,
           name: EXTENSION_NAME,
+          alternateName: formerName,
+          isAccessibleForFree: true,
+          offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD', url: origin + '/#install' },
           url: origin + '/',
           description,
           applicationCategory: 'BrowserApplication',
           applicationSubCategory: 'Browser extension',
           installUrl: Object.values(stores),
           image: origin + '/assets/mark.png',
-          screenshot: origin + '/assets/settings.webp',
+          screenshot: origin + '/assets/change-key.webp',
           sameAs: [repo, ...Object.values(stores)],
         },
   ]
@@ -71,7 +71,10 @@ function Metadata({ path }: { path: string }) {
       <meta name="description" content={description} />
       <meta name="robots" content="max-image-preview:large" />
       <link rel="canonical" href={url} />
-      <meta property="og:type" content="website" />
+      {page === 'home' && (
+        <link rel="preload" as="image" href="/assets/platform-poster.webp" fetchPriority="high" />
+      )}
+      <meta property="og:type" content={guide ? 'article' : 'website'} />
       <meta property="og:site_name" content={EXTENSION_NAME} />
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
@@ -82,9 +85,12 @@ function Metadata({ path }: { path: string }) {
       <meta property="og:image:height" content="630" />
       <meta
         property="og:image:alt"
-        content="Netflix Enhanced Controls and a smiling red TV surrounded by keyboard keys."
+        content="A night platform with a Q key and the words: Same show. Your keys."
       />
       <meta name="twitter:card" content="summary_large_image" />
+      <meta name="twitter:title" content={title} />
+      <meta name="twitter:description" content={description} />
+      <meta name="twitter:image" content={origin + '/assets/share.jpg'} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: json }} />
     </>
   )

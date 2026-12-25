@@ -1,18 +1,12 @@
-# Website artwork
+# Website media
 
-The two original illustrations were generated with OpenAI ImageGen on transparent backgrounds and encoded as WebP for the site. The smaller television image is a responsive export of the same artwork. The extension mark and browser icons are from the repository.
+There are no drawn illustrations on the site. Everything pictured is footage or a capture of the extension.
 
-## Television
+- `platform.mp4` is "Train arriving to a subway station" from [Mixkit](https://mixkit.co/free-stock-video/train-arriving-to-a-subway-station-1622/) (clip 1622). Its page said "Free" (Mixkit Stock Video Free License) on 2026-12-25. Scaled to 1600 × 900, without sound; its 24 frames a second play as 30.
+- `platform-poster.webp` and `platform-empty.webp` are frames of that clip at 10.1 and 12.5 seconds. The demo starts at the first and stops when the platform is empty, so one press of the rewind key brings the train back.
+- `change-key.webp` is a 2× capture of the real Record shortcut window in the settings of the English 0.8.0 extension, dark colours, with Rewind changed from the left arrow to Q.
+- `share.jpg` is a 1200 × 630 browser rendering of the same platform with a Q key and the headline.
+- `atkinson-next.woff2` is the Latin subset of Atkinson Hyperlegible Next, a typeface made to keep letters easy to tell apart. SIL Open Font License, see `atkinson-license.txt`.
+- The extension mark and browser icons are from the repository.
 
-Use case: illustration-story. A single finished custom editorial spot illustration for the right half of a neobrutalist browser extension homepage. Landscape 5:4 composition with transparent background. Draw a charming oversized anthropomorphic retro CRT television character in energetic three-quarter perspective, screen facing slightly left. Its housing is bold poppy red-orange with a deep red side panel with vent slits, short chunky black feet and two thin black rabbit-ear antennas. Very large warm ivory rounded convex screen with a friendly playful smiling face with two black vintage pie-cut cartoon eyes, joyful wide open curved black smile and small red tongue. One bendy black rubber-hose arm extends out on the viewer's right with a large vintage white gloved hand giving a thumbs-up. Two old-fashioned round cream dials and speaker grille on right front panel. Three big chunky accurately drawn mechanical keyboard keycaps float around this TV, at dynamic staggered angles in the foreground and sides, without covering the face: a sunshine yellow 'K' key at upper left, large cream '←' key at lower left, sunny yellow '2×' key lower right. The only lettering on the entire artwork is the three black centered key legends "K", "←", "2×". Black four-point sparkle stars and small black motion ticks give energy. Bold short black oval ground shadow with a little ink stippling. Visually strong continuous hand-inked black outlines, flat solid midcentury screen printed colors, deliberate dot halftone shading on sides, a few thick black offset shadows. Professional polished screen-printed vintage mascot illustration, appealing proportions, sophisticated playful expression. No gradients, no 3D rendering, no characters from existing franchises, no logos, no watermarks, no brand names, no border, no background scenery, no white sticker cutline. Fill canvas with balanced composition, leave a narrow clear margin, no cropped shapes.
-
-## Keyboard
-
-Use case: illustration-story. Create one polished original spot illustration for the bottom of a neobrutalist browser extension website. Isolated, transparent background. A small lively retro mechanical computer keyboard with two big cream white classic cartoon feather wings flying upward to the right, shown in dynamic three-quarter top perspective, diagonally tilted. Poppy red orange case with darker red side and thick continuous black contour outlines. Three neat staggered rows of chunky ivory mechanical keycaps with two yellow accent keys and one long bright golden yellow space bar. All keys completely blank, absolutely no text or markings. A playful curly short black USB cable trails from the back making a loop to the left. Little black four-point sparkles and ink motion strokes communicate flight. Vintage 1930s cartoon charm, midcentury screen printed with deliberate coarse black halftone dots on the side surfaces, confident smooth thick black outlines, crisp flat saturated limited color palette. Playful sophisticated icon. Landscape composition, keep the whole object and its wings and cable visible with a narrow clear margin. No gradient, no drop shadow on the background, no sticker outline, no text, no logos, no face, no watermarks, no border, no background scenery.
-
-## Site images and video
-
-- `settings.webp` is a 2× capture of Playback in a fresh Chromium profile with the unpacked English 0.7.6 extension.
-- `share.jpg` is a 1200 × 630 browser rendering of the product mark, headline and television artwork.
-- `overview.mp4` is a web export of the English cinematic product film at 1280 × 720. It loads when the user opens the player.
-- `film-poster.webp` and `sintel-poster.webp` are frames from their respective videos. The sample uses [Sintel](https://durian.blender.org/) by Blender Foundation under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), cropped and retimed.
+Colours in `src/styles.css` are taken from the clip: tile in shadow, headlights and the line at the platform edge.

@@ -1,70 +1,29 @@
-import { useRef, useSyncExternalStore, type CSSProperties } from 'react'
-import { ArrowRight, ArrowUpRight, Download } from 'lucide-react'
-import { GitHubIcon } from '@/components/github-icon'
+import { useSyncExternalStore, type CSSProperties } from 'react'
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion'
 import { Button } from '@/components/ui/button'
-import { Kbd } from '@/components/ui/kbd'
 import { EXTENSION_NAME } from '@/shared/extension-name'
-import { Demo } from './demo'
+import { guides } from './guide'
 import { Guide } from './guide-page'
-import { Film, SettingsPreview } from './media-dialog'
-import { browsers, guidePath, repo, stores, type Browser, type Page } from './site'
-
-function Brand() {
-  return (
-    <a className="brand" href="/">
-      <img src="/assets/mark.png" width="44" height="44" alt="" />
-      {EXTENSION_NAME}
-    </a>
-  )
-}
+import { Keys } from './key'
+import { browsers, formerName, guidePath, repo, stores, type Browser, type Page } from './site'
+import { Stage } from './stage'
 
 function Header({ page }: { page: Page }) {
   return (
-    <header className="masthead">
-      <div className="wrap">
-        <Brand />
-        <nav aria-label="Main navigation">
-          <a href="/#demo">Live demo</a>
-          <a href={guidePath} aria-current={page === 'guide' ? 'page' : undefined}>
-            Shortcut guide
-          </a>
-          <a href={repo}>
-            <GitHubIcon className="size-5" /> GitHub
-          </a>
-        </nav>
-        <Button asChild className="nav-action">
-          <a href="/#install">
-            <span className="full">Get extension</span>
-            <span className="compact">Install</span>
-            <ArrowUpRight data-icon="inline-end" />
-          </a>
-        </Button>
-      </div>
+    <header className="top" data-over={page === 'home' || undefined}>
+      <a className="name" href="/">
+        <img src="/assets/mark.png" width="32" height="32" alt="" />
+        {EXTENSION_NAME}
+      </a>
+      <nav aria-label="Main navigation">
+        <a href={guidePath} aria-current={page === 'guide' ? 'page' : undefined}>
+          Shortcuts
+        </a>
+        <a href="/#guides">Guides</a>
+        <a href={repo}>GitHub</a>
+        <a href="/#install">Install</a>
+      </nav>
     </header>
-  )
-}
-
-function Footer() {
-  return (
-    <footer className="wrap">
-      <div className="foot-top">
-        <Brand />
-        <nav aria-label="Resources">
-          <a href={repo + '/blob/master/README.md'}>User guide</a>
-          <a href={repo + '/blob/master/PRIVACY.md'}>Privacy</a>
-          <a href={repo}>
-            GitHub <ArrowUpRight className="size-4" aria-hidden="true" />
-          </a>
-        </nav>
-      </div>
-      <p>Independent extension. Unaffiliated with Netflix.</p>
-      <p>
-        Film excerpt and stills from <a href="https://durian.blender.org/">Sintel</a> by Blender
-        Foundation. Cropped and retimed under{' '}
-        <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.
-      </p>
-    </footer>
   )
 }
 
@@ -84,82 +43,89 @@ function getBrowser(): Browser | null {
 const subscribe = () => () => {}
 const getServerBrowser = () => 'Chrome' as const
 
-function BrowserIcon({ browser }: { browser: Browser }) {
-  return <img src={`/assets/${browser.toLowerCase()}.svg`} width="24" height="24" alt="" />
-}
-
-function Hero({ onPlay }: { onPlay: () => void }) {
-  const browser = useSyncExternalStore(subscribe, getBrowser, getServerBrowser)
-  const [first, second] = browsers.filter((item) => item !== browser)
+function StoreLink({ browser, label }: { browser: Browser; label: string }) {
   return (
-    <section className="hero wrap">
-      <div className="pitch">
-        <h1>
-          Your keys. <span>Your pace.</span>
-        </h1>
-        <p className="lead">
-          Customize your Netflix shortcuts. Replay a line of dialogue, skip ahead, or hold a key for 2×
-          speed.
-        </p>
-      </div>
-      <div className="get">
-        <div className="actions">
-          <Button size="lg" asChild>
-            {browser ? (
-              <a href={stores[browser]}>
-                <BrowserIcon browser={browser} /> Add to {browser}
-              </a>
-            ) : (
-              <a href="#install">
-                <Download data-icon="inline-start" /> Choose a browser
-              </a>
-            )}
-          </Button>
-          <Film onPlay={onPlay} />
-        </div>
-        <p className="alternatives">
-          {browser ? (
-            <>
-              Also available for <a href={stores[first]}>{first}</a> and{' '}
-              <a href={stores[second]}>{second}</a>
-            </>
-          ) : (
-            'For Chrome, Edge and Firefox on desktop.'
-          )}
-        </p>
-      </div>
-    </section>
+    <Button asChild size="lg">
+      <a href={stores[browser]}>
+        <img src={`/assets/${browser.toLowerCase()}.svg`} width="22" height="22" alt="" /> {label}
+      </a>
+    </Button>
   )
 }
 
-const groups = [
+function Opening() {
+  const browser = useSyncExternalStore(subscribe, getBrowser, getServerBrowser)
+  return (
+    <Stage autoPlay>
+      <div className="opening">
+        <h1>Same show. Your keys.</h1>
+        <p>
+          {EXTENSION_NAME} is a free browser extension that lets you change the keyboard shortcuts on
+          Netflix.
+        </p>
+        {browser ? (
+          <StoreLink browser={browser} label={`Add to ${browser}`} />
+        ) : (
+          <Button asChild size="lg">
+            <a href="#install">See desktop browsers</a>
+          </Button>
+        )}
+      </div>
+    </Stage>
+  )
+}
+
+const defaults = [
   {
     title: 'Playback',
-    intro: 'Hold the play key for 2× speed. Release it to return to your previous speed.',
     rows: [
-      ['Play / pause', 'Space'],
-      ['Rewind / forward 10 seconds', '← / →'],
+      ['Play or pause', 'Space'],
+      ['Play at 2× until you let go', 'Hold Space'],
+      ['Back or forward 10 seconds', '← / →'],
       ['Skip a visible intro', 'S'],
     ],
   },
   {
     title: 'Subtitles',
-    intro: 'Turn on sentence navigation in settings to jump between lines of dialogue.',
     rows: [
-      ['Previous / next line', 'A / D'],
       ['Show or hide subtitles', 'C'],
-      ['Cycle subtitle size', 'Shift + C'],
+      ['Previous or next line', 'A / D'],
+      ['Change subtitle size', 'Shift + C'],
+      ['Show or hide a second language', 'Shift + B'],
     ],
+    note: 'Turn on sentence navigation before using A and D, and choose a second language before Shift + B.',
   },
   {
-    title: 'Picture-in-Picture',
-    intro: 'Keep the movie and its subtitles above other windows in Chrome or Edge 116 and later.',
+    title: 'Picture-in-Picture and sound',
     rows: [
       ['Open or close Picture-in-Picture', 'P'],
       ['Mute', 'M'],
     ],
+    note: 'Picture-in-Picture keeps your subtitles. It needs desktop Chrome or Edge 116 or later.',
   },
 ]
+
+function Settings() {
+  return (
+    <section className="settings">
+      <img
+        src="/assets/change-key.webp"
+        width="448"
+        height="472"
+        loading="lazy"
+        alt="The Record shortcut window in the extension’s settings, with Rewind changed from the left arrow to Q."
+      />
+      <div>
+        <h2>Press the key you want</h2>
+        <p>
+          Open the settings, pick an action and press its new key. An action can have up to three
+          shortcuts, and a jump can be anything from 1 to 300 seconds.
+        </p>
+        <a href={guidePath}>How to change Netflix shortcuts</a>
+      </div>
+    </section>
+  )
+}
 
 // Keep the server markup free of inline style attributes under style-src 'self'.
 // The accordion dimensions are mapped in styles.css instead.
@@ -168,78 +134,83 @@ const accordionStyle = {
   '--radix-accordion-content-width': undefined,
 } as CSSProperties
 
-function Shortcuts() {
+function Defaults() {
   return (
-    <section id="guide" className="wrap block-pad settings">
+    <section id="guide" className="defaults">
       <div>
-        <h2>Make it yours.</h2>
-        <p className="section-copy">
-          Start with these default shortcuts. Change any key in the extension settings.
-        </p>
-        <Accordion type="single" collapsible defaultValue="Playback">
-          {groups.map(({ title, intro, rows }) => (
-            <AccordionItem key={title} value={title}>
-              <AccordionTrigger>{title}</AccordionTrigger>
-              <AccordionContent style={accordionStyle}>
-                <p>{intro}</p>
-                <dl>
-                  {rows.map(([label, key]) => (
-                    <div key={label}>
-                      <dt>{label}</dt>
-                      <dd>
-                        <Kbd>{key}</Kbd>
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-        <a className="text-link" href={guidePath}>
-          Read the shortcut guide <ArrowRight className="size-5" aria-hidden="true" />
-        </a>
+        <h2>Default shortcuts</h2>
+        <p>These work as soon as you install. Change any of them.</p>
       </div>
-      <SettingsPreview />
+      <Accordion type="multiple" defaultValue={defaults.map(({ title }) => title)}>
+        {defaults.map(({ title, rows, note }) => (
+          <AccordionItem key={title} value={title}>
+            <AccordionTrigger>{title}</AccordionTrigger>
+            <AccordionContent style={accordionStyle}>
+              <dl>
+                {rows.map(([action, key]) => (
+                  <div key={action}>
+                    <dt>{action}</dt>
+                    <dd>
+                      <Keys text={key} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              {note && <p className="note">{note}</p>}
+            </AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
+    </section>
+  )
+}
+
+function Guides() {
+  return (
+    <section id="guides" className="guides">
+      <h2>Step by step</h2>
+      <ul>
+        {Object.values(guides).map((guide) => (
+          <li key={guide.path}>
+            <a href={guide.path}>{guide.heading}</a>
+            <p>{guide.short}</p>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
 
 function Install() {
   return (
-    <section id="install">
-      <div className="wrap install-content">
-        <div>
-          <h2>Pick your browser.</h2>
-          <p className="section-copy">
-            Install the extension, open Netflix, and set your own shortcuts.
-          </p>
-          <div className="actions">
-            {browsers.map((browser) => (
-              <Button key={browser} variant="secondary" size="lg" asChild>
-                <a href={stores[browser]} aria-label={`Install on ${browser}`}>
-                  <BrowserIcon browser={browser} /> {browser}
-                  <ArrowUpRight data-icon="inline-end" />
-                </a>
-              </Button>
-            ))}
-          </div>
+    <section id="install" className="install">
+      <img src="/assets/platform-empty.webp" width="1600" height="900" alt="" loading="lazy" />
+      <div>
+        <h2>Ready for the next episode?</h2>
+        <p>Install the extension, open Netflix and press a key.</p>
+        <div className="stores">
+          {browsers.map((browser) => (
+            <StoreLink key={browser} browser={browser} label={browser} />
+          ))}
         </div>
-        <img src="/assets/keyboard.webp" width="900" height="600" alt="" loading="lazy" />
       </div>
     </section>
   )
 }
 
-function Home() {
-  const sample = useRef<HTMLVideoElement>(null)
+function Footer() {
   return (
-    <>
-      <Hero onPlay={() => sample.current?.pause()} />
-      <Demo videoRef={sample} />
-      <Shortcuts />
-      <Install />
-    </>
+    <footer>
+      <nav aria-label="Resources">
+        <a href={repo + '/blob/master/README.md'}>User guide</a>
+        <a href={repo + '/blob/master/PRIVACY.md'}>Privacy</a>
+        <a href={repo}>GitHub</a>
+      </nav>
+      <p>
+        Independent extension, not affiliated with Netflix. Previously called {formerName}. Station
+        footage from <a href="https://mixkit.co/free-stock-video/train-arriving-to-a-subway-station-1622/">Mixkit</a>.
+      </p>
+    </footer>
   )
 }
 
@@ -251,13 +222,22 @@ export function App({ page }: { page: Page }) {
       </a>
       <Header page={page} />
       <main id="main">
-        {page === 'home' && <Home />}
-        {page === 'guide' && <Guide />}
+        {page === 'home' && (
+          <>
+            <Opening />
+            <Settings />
+            <Defaults />
+            <Guides />
+            <Install />
+          </>
+        )}
+        {page !== 'home' && page !== 'missing' && <Guide page={page} />}
         {page === 'missing' && (
-          <div className="wrap block-pad missing">
-            <h1>Page not found.</h1>
-            <Button asChild>
-              <a href="/">Back to the homepage</a>
+          <div className="missing">
+            <h1>Page not found</h1>
+            <p>The address may have changed. The guides are listed on the homepage.</p>
+            <Button asChild size="lg">
+              <a href="/">Go to the homepage</a>
             </Button>
           </div>
         )}
