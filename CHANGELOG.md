@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.8.1
+
+- `Shift + N` and `Shift + P` change episodes while the Netflix player controls are hidden. They no longer report the episode as unavailable in that state.
+- During playback, `S` skips an intro, recap or credits on the first press while the controls are hidden. It waits up to 1.5 seconds for Netflix to show its skip button, and pressing another shortcut cancels the wait.
+- Skip intro and automatic skipping also look for Spanish, Portuguese, French, German and Indonesian labels on Netflix’s intro and recap buttons.
+- The secondary subtitle shows quotation marks, apostrophes and other special characters instead of codes such as `&quot;` and `&#39;`.
+- Netflix tabs load less extension code, and Auto next episode checks for the next-episode button only while an end card is on the page.
+
 ## v0.8.0
 
 - Firefox Desktop now requires version 142 or later. Chrome and Edge still require version 111 or later.
