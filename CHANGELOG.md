@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.8.2
 
 - Holding an arrow key or a spinner button in the popup’s dual subtitle size and background fields saves the final value when you release it. Before, Chrome could stop saving any setting for about a minute.
 - Scrolling over these fields no longer changes their values.
