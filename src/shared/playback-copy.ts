@@ -16,6 +16,7 @@ export type PlaybackCopy = {
   secondarySubtitles: Record<'title' | 'off' | 'permission', string>
   subtitlesLoading: string
   episodeUnavailable: string
+  commandFailed: string
 }
 
 // Text that can appear on a Netflix page. Every Netflix tab loads this module,
@@ -66,6 +67,7 @@ export const PLAYBACK_COPY: Record<Locale, PlaybackCopy> = {
     },
     subtitlesLoading: 'Loading subtitles…',
     episodeUnavailable: 'Episode unavailable',
+    commandFailed: 'Netflix player did not respond. Reload the tab and retry.',
   },
   'zh-TW': {
     app: {
@@ -111,6 +113,7 @@ export const PLAYBACK_COPY: Record<Locale, PlaybackCopy> = {
     },
     subtitlesLoading: '正在取得字幕…',
     episodeUnavailable: '無法切換至該集',
+    commandFailed: 'Netflix 播放器沒有回應，請重新整理分頁後再試。',
   },
   'zh-CN': {
     app: {
@@ -156,6 +159,7 @@ export const PLAYBACK_COPY: Record<Locale, PlaybackCopy> = {
     },
     subtitlesLoading: '正在获取字幕…',
     episodeUnavailable: '无法切换至该集',
+    commandFailed: 'Netflix 播放器没有响应，请刷新标签页后重试。',
   },
   ja: {
     app: {
@@ -201,6 +205,7 @@ export const PLAYBACK_COPY: Record<Locale, PlaybackCopy> = {
     },
     subtitlesLoading: '字幕を読み込み中…',
     episodeUnavailable: 'エピソードを切り替えられません',
+    commandFailed: 'Netflix プレーヤーが応答しません。タブを再読み込みして再試行してください。',
   },
   ko: {
     app: {
@@ -246,6 +251,7 @@ export const PLAYBACK_COPY: Record<Locale, PlaybackCopy> = {
     },
     subtitlesLoading: '자막을 불러오는 중…',
     episodeUnavailable: '에피소드를 전환할 수 없습니다',
+    commandFailed: 'Netflix 플레이어가 응답하지 않습니다. 탭을 새로고침한 후 다시 시도하세요.',
   },
   es: {
     app: {
@@ -291,6 +297,7 @@ export const PLAYBACK_COPY: Record<Locale, PlaybackCopy> = {
     },
     subtitlesLoading: 'Cargando subtítulos…',
     episodeUnavailable: 'Episodio no disponible',
+    commandFailed: 'El reproductor de Netflix no responde. Recarga la pestaña e inténtalo de nuevo.',
   },
   'pt-BR': {
     app: {
@@ -336,6 +343,7 @@ export const PLAYBACK_COPY: Record<Locale, PlaybackCopy> = {
     },
     subtitlesLoading: 'Carregando legendas…',
     episodeUnavailable: 'Episódio indisponível',
+    commandFailed: 'O player da Netflix não respondeu. Recarregue a aba e tente de novo.',
   },
   fr: {
     app: {
@@ -381,6 +389,7 @@ export const PLAYBACK_COPY: Record<Locale, PlaybackCopy> = {
     },
     subtitlesLoading: 'Chargement des sous-titres…',
     episodeUnavailable: 'Épisode indisponible',
+    commandFailed: 'Le lecteur Netflix ne répond pas. Rechargez l’onglet et réessayez.',
   },
   de: {
     app: {
@@ -426,6 +435,7 @@ export const PLAYBACK_COPY: Record<Locale, PlaybackCopy> = {
     },
     subtitlesLoading: 'Untertitel werden geladen…',
     episodeUnavailable: 'Folge nicht verfügbar',
+    commandFailed: 'Der Netflix-Player reagiert nicht. Laden Sie den Tab neu und versuchen Sie es erneut.',
   },
   id: {
     app: {
@@ -471,5 +481,6 @@ export const PLAYBACK_COPY: Record<Locale, PlaybackCopy> = {
     },
     subtitlesLoading: 'Memuat subtitel…',
     episodeUnavailable: 'Episode tidak tersedia',
+    commandFailed: 'Pemutar Netflix tidak merespons. Muat ulang tab dan coba lagi.',
   },
 }

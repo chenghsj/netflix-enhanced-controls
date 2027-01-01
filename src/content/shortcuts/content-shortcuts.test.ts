@@ -584,6 +584,39 @@ describe('content media shortcuts', () => {
     await vi.waitFor(async () => expect((await getSettings()).subtitleSize).toBe('large'))
   })
 
+  it('toggles subtitles once while the key is held', () => {
+    document.body.append(document.createElement('video'))
+    // Reply, so no command stays queued for the next test.
+    vi.mocked(chrome.runtime.sendMessage).mockClear().mockImplementation((_message: unknown, respond: unknown) => {
+      (respond as (response: unknown) => void)({ success: true, result: { subtitleToggleCalled: true, subtitlesEnabled: true } })
+    })
+    for (let index = 0; index < 5; index += 1) {
+      const event = new KeyboardEvent('keydown', { code: 'KeyC', key: 'c', repeat: index > 0, bubbles: true, cancelable: true })
+      window.dispatchEvent(event)
+      expect(event.defaultPrevented).toBe(true)
+    }
+    const toggles = vi.mocked(chrome.runtime.sendMessage).mock.calls.filter(([message]) =>
+      (message as unknown as { action?: string }).action === 'toggleSubtitles')
+    expect(toggles).toHaveLength(1)
+  })
+
+  it.each([
+    ['ArrowRight', 'ArrowRight', 'Netflix 播放器沒有回應，請重新整理分頁後再試。'],
+    ['KeyC', 'c', '無法切換字幕'],
+  ])('explains a failed %s command in the interface language', async (code, key, message) => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    await saveSettings({ ...DEFAULT_SETTINGS, locale: 'zh-TW' })
+    document.body.append(document.createElement('video'))
+    vi.mocked(chrome.runtime.sendMessage).mockImplementation((_message: unknown, respond: unknown) => {
+      (respond as (response: unknown) => void)({ success: true, result: { playerApiFound: false, playerFound: false } })
+    })
+    window.dispatchEvent(new KeyboardEvent('keydown', { code, key, bubbles: true, cancelable: true }))
+    await vi.waitFor(() => expect(document.body).toHaveTextContent(message))
+    expect(document.body).not.toHaveTextContent('failed')
+    expect(warn).toHaveBeenCalledWith('Netflix command failed.', expect.stringContaining('no Netflix API'))
+    warn.mockRestore()
+  })
+
   it('enables WASD as a group while preserving typing and modified keys', async () => {
     document.body.append(document.createElement('video'))
     const press = (extra: KeyboardEventInit = {}) => {

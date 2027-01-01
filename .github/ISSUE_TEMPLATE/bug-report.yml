@@ -14,6 +14,7 @@ body:
       options:
         - Google Chrome
         - Microsoft Edge
+        - Mozilla Firefox
         - Other Chromium-based browser
     validations:
       required: true

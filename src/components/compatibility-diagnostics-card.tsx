@@ -10,6 +10,7 @@ import { useMemo, useState } from 'react'
 
 import { Button } from '@/components/app-ui/button'
 import { cn } from '@/lib/utils'
+import { getBrowserCapabilities } from '@/shared/browser-capabilities'
 import {
   formatCompatibilityDiagnosticsReport,
 } from '@/shared/diagnostics'
@@ -65,7 +66,9 @@ export function CompatibilityDiagnosticsCard({
   const readinessPolicy = createCompatibilityReadinessPolicy()
   const showPageBridgeDiagnostic = readinessPolicy.requirePageBridge
   const coreReady = readinessPolicy.isCoreReady(state)
-  const compatible = coreReady && diagnostics?.pipSupported === true
+  // A browser without Picture-in-Picture support, such as Firefox, has no fault to report.
+  const pipExpected = getBrowserCapabilities().supportsSubtitlePreservingPip
+  const compatible = coreReady && (!pipExpected || diagnostics?.pipSupported === true)
 
   const report = useMemo(() => {
     const extensionVersion =
@@ -202,6 +205,7 @@ export function CompatibilityDiagnosticsCard({
                   : copy.diagnosticsUnsupportedValue
               }
               passed={diagnostics.pipSupported}
+              neutral={!pipExpected}
             />
           </div>
         </>

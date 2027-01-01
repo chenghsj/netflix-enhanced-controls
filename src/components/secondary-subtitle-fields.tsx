@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useEffect, useEffectEvent, useId, useState, type ReactNode } from 'react'
 
 import { Input } from '@/components/app-ui/input'
 import { Label } from '@/components/app-ui/label'
@@ -20,16 +20,30 @@ function PercentageField({ label, tooltip, infoLabel, value, min, max, onChange,
   const id = useId()
   // Partial numbers and drag previews stay local. A drag only writes on release.
   const [draft, setDraft] = useState<string | null>(null)
+  // Holding an arrow key or a spinner button changes the value many times a
+  // second, and sync storage limits writes per minute. Save when it is released.
+  const [held, setHeld] = useState(false)
   const [initial] = useState(value)
   const text = draft ?? String(value)
   const normalize = (number: number) => Number.isFinite(number)
     ? Math.min(max, Math.max(min, Math.round(number))) : popup ? value : initial
   const commit = () => {
+    setHeld(false)
     if (draft === null) return
     setDraft(null)
     const next = normalize(Number.parseFloat(draft))
     if (next !== value) onChange(next)
   }
+  // The pointer can be released outside the field.
+  const release = useEffectEvent(commit)
+  useEffect(() => {
+    if (!held) return
+    const onRelease = () => release()
+    for (const event of ['pointerup', 'pointercancel']) window.addEventListener(event, onRelease)
+    return () => {
+      for (const event of ['pointerup', 'pointercancel']) window.removeEventListener(event, onRelease)
+    }
+  }, [held])
   const dragLabelProps = useNumericLabelDrag({
     value: text || String(value), min, max, step: 1,
     onValueChange: next => setDraft(next === String(value) ? null : next), onDragCommit: commit,
@@ -50,10 +64,18 @@ function PercentageField({ label, tooltip, infoLabel, value, min, max, onChange,
             if (!popup) onChange(normalize(next))
             return
           }
+          if (held) {
+            setDraft(input)
+            return
+          }
           setDraft(null)
           if (next !== value) onChange(next)
         }}
+        onWheel={event => event.currentTarget.blur()}
+        onPointerDown={() => { if (popup) setHeld(true) }}
+        onKeyUp={() => { if (held) commit() }}
         onBlur={commit} onKeyDown={event => {
+          if (popup && event.repeat && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) setHeld(true)
           if (event.key === 'Enter' && popup) {
             event.preventDefault()
             event.currentTarget.blur()

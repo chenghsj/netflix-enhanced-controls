@@ -274,6 +274,7 @@ const routeKeydown = (
 
   if (event.repeat && (
     action === 'setPreferredSpeed' || settings.preferredSpeedShortcuts.some(shortcut => shortcut.id === action) ||
+    action === 'toggleSubtitles' ||
     action === 'cycleSubtitleTrack' || action === 'previousSubtitleTrack' ||
     action === 'previousAudioTrack' || action === 'nextAudioTrack' ||
     action === 'cycleSubtitleSize' || action === 'cycleSubtitleBackground' ||

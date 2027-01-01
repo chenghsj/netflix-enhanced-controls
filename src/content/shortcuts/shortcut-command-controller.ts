@@ -13,6 +13,7 @@ import {
 } from '@/content/hints/hint-manager'
 import {
   createNetflixPlaybackSession,
+  logCommandFailure,
   type PlaybackAudioResult,
   type PlaybackCommandResult,
   type PlaybackSubtitleResult,
@@ -103,10 +104,11 @@ const showCommandFailure = (
   void completion.then(result => {
     if (!result.failureLabel || !context.isCurrentAction()) return
 
+    logCommandFailure(result.failureLabel)
     showHintRequest(context, {
       type: 'media',
       icon,
-      label: result.failureLabel,
+      label: PLAYBACK_COPY[resolveLocalePreference(context.settings.locale)].commandFailed,
     })
   })
 }
@@ -144,17 +146,7 @@ const seekCommand =
       seconds,
     })
     onSeekRequested?.(context.request)
-    void playbackSession.seekBy(direction * seconds * 1000).then(result => {
-      if (!context.isCurrentAction()) return
-
-      if (result.failureLabel) {
-        showHintRequest(context, {
-          type: 'media',
-          icon: failureIcon,
-          label: result.failureLabel,
-        })
-      }
-    })
+    showCommandFailure(context, playbackSession.seekBy(direction * seconds * 1000), failureIcon)
     return true
   }
 
@@ -189,10 +181,11 @@ const toggleSubtitles = (
     if (!context.isCurrentAction()) return
 
     if (enabled === null) {
+      if (result.failureLabel) logCommandFailure(result.failureLabel)
       showHintRequest(context, {
         type: 'media',
         icon: icons.subtitles,
-        label: result.failureLabel ?? 'Unable to toggle subtitles',
+        label: PLAYBACK_COPY[resolveLocalePreference(context.settings.locale)].app.subtitleTrackSwitchFailed,
       })
       return
     }

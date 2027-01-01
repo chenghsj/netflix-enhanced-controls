@@ -159,9 +159,37 @@ describe('background Netflix API bridge', () => {
         } }),
       })))
       expect(chrome.scripting.executeScript).toHaveBeenCalledWith(expect.objectContaining({
-        target: { tabId: 42 }, world: 'MAIN', args: ['getCaptionMetadata', undefined],
+        target: { tabId: 42 }, world: 'MAIN', args: ['getCaptionMetadata'],
       }))
     } finally { window.history.replaceState(null, '', '/') }
+  })
+
+  it.each([
+    [{ action: 'pause' }, ['pause']],
+    [{ action: 'seek', value: 5_000 }, ['seek', 5_000]],
+    [{ action: 'setMuted', value: 0 }, ['setMuted', 0]],
+    [{ action: 'cycleSubtitleTrack' }, ['cycleSubtitleTrack', null, []]],
+    [{ action: 'cycleAudioTrack' }, ['cycleAudioTrack', null, [], []]],
+    [{ action: 'getSecondarySubtitleTracks', secondarySubtitleLanguage: 'ja' }, ['getSecondarySubtitleTracks', null, [], [], 'ja']],
+    [{ action: 'getSecondarySubtitleTracks' }, ['getSecondarySubtitleTracks']],
+  ])('injects %o without undefined arguments, which Chrome rejects', async (request, args) => {
+    vi.mocked(chrome.scripting.executeScript).mockImplementation(async () => [])
+    await import('@/background/index')
+    const listener = vi.mocked(chrome.runtime.onMessage.addListener).mock.calls.at(-1)?.[0]
+    const respond = vi.fn()
+    listener?.({ type: 'EXECUTE_NETFLIX_API', ...request }, { tab: { id: 42 } } as chrome.runtime.MessageSender, respond)
+    await vi.waitFor(() => expect(respond).toHaveBeenCalledWith({ success: true, result: undefined }))
+    expect(vi.mocked(chrome.scripting.executeScript).mock.calls.at(-1)?.[0]).toMatchObject({ args })
+    expect((vi.mocked(chrome.scripting.executeScript).mock.calls.at(-1)?.[0] as { args?: unknown[] }).args).toHaveLength(args.length)
+  })
+
+  it('responds when the browser rejects an injection synchronously', async () => {
+    vi.mocked(chrome.scripting.executeScript).mockImplementation(() => { throw new Error('Value is unserializable.') })
+    await import('@/background/index')
+    const listener = vi.mocked(chrome.runtime.onMessage.addListener).mock.calls.at(-1)?.[0]
+    const respond = vi.fn()
+    listener?.({ type: 'EXECUTE_NETFLIX_API', action: 'pause' }, { tab: { id: 42 } } as chrome.runtime.MessageSender, respond)
+    await vi.waitFor(() => expect(respond).toHaveBeenCalledWith({ success: false, error: 'Value is unserializable.' }))
   })
 
   it('cycles favorites backward in the serialized player executor', async () => {
@@ -223,7 +251,7 @@ describe('background Netflix API bridge', () => {
     expect(chrome.scripting.executeScript).toHaveBeenCalledWith(expect.objectContaining({
       args: ['cycleAudioTrack', 1, [], [{ language: 'en', audioDescription: true }]],
     }))
-    expect(respond).toHaveBeenCalledWith({ success: true, result: expect.objectContaining({ audioTrackSwitchCalled: true }) })
+    await vi.waitFor(() => expect(respond).toHaveBeenCalledWith({ success: true, result: expect.objectContaining({ audioTrackSwitchCalled: true }) }))
   })
 
   it('returns a specific permission error without requesting the subtitle CDN', async () => {

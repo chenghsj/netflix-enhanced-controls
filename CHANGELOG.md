@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Holding an arrow key or a spinner button in the popup’s dual subtitle size and background fields saves the final value when you release it. Before, Chrome could stop saving any setting for about a minute.
+- Scrolling over these fields no longer changes their values.
+- Holding `C` switches subtitles once.
+- Firefox no longer shows a compatibility warning only because Picture-in-Picture is unavailable there.
+- On Chrome and Edge, play, pause and other commands work again when the extension has to use its backup connection to the Netflix player.
+- Messages about failed playback commands appear in your interface language.
+
 ## v0.8.1
 
 - `Shift + N` and `Shift + P` change episodes while the Netflix player controls are hidden. They no longer report the episode as unavailable in that state.

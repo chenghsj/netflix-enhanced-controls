@@ -121,7 +121,7 @@ type NetflixWindow = typeof window & {
 
 export const executeNetflixPageApi = (
   action: NetflixApiAction,
-  value?: number,
+  value?: number | null,
   subtitleFavorites: readonly SubtitleFavorite[] = [],
   audioFavorites: readonly AudioFavorite[] = [],
   secondarySubtitleLanguage?: string
@@ -1206,7 +1206,7 @@ export const executeNetflixPageApi = (
         player.pause()
       } else if (action === 'stepFrame') {
         stepFrame(pageWindow, player, video)
-      } else if ((action === 'seek' || action === 'seekTo') && value !== undefined) {
+      } else if ((action === 'seek' || action === 'seekTo') && typeof value === 'number') {
         const currentTime = player.getCurrentTime()
         result.currentTime = currentTime
         result.targetTime = action === 'seek' ? currentTime + value : value
@@ -1218,11 +1218,11 @@ export const executeNetflixPageApi = (
           catch (error) { cancelRefresh?.(); throw error }
         } else player.seek(result.targetTime)
         result.seekCalled = true
-      } else if (action === 'setVolume' && value !== undefined) {
+      } else if (action === 'setVolume' && typeof value === 'number') {
         player.setVolume(clampVolume(value))
       } else if (action === 'setMuted') {
         player.setMuted(Boolean(value))
-      } else if (action === 'unmuteWithVolume' && value !== undefined) {
+      } else if (action === 'unmuteWithVolume' && typeof value === 'number') {
         const restored = normalizeRestoreVolume(value)
         player.setVolume(restored)
         player.setMuted(false)

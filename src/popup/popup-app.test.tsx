@@ -362,6 +362,43 @@ describe('PopupApp', () => {
     }))
   })
 
+  it.each(['key', 'spinner'])('saves a held percentage %s once it is released', async input => {
+    await saveSettings({ ...DEFAULT_SETTINGS, secondarySubtitleLanguage: 'ja' })
+    render(<PopupApp />)
+    await selectCategory('Subtitles')
+    fireEvent.click(screen.getByRole('button', { name: 'Dual subtitles' }))
+    const size = screen.getByRole('spinbutton', { name: 'Size' })
+    const savedSize = async () => (await getSettings()).secondarySubtitleAppearance.sizePercent
+    act(() => size.focus())
+    vi.mocked(chrome.storage.sync.set).mockClear()
+    if (input === 'spinner') fireEvent.pointerDown(size)
+    for (let value = 101; value <= 250; value += 1) {
+      if (input === 'key') fireEvent.keyDown(size, { key: 'ArrowUp', repeat: value > 101 })
+      fireEvent.change(size, { target: { value: String(value) } })
+    }
+    expect(size).toHaveValue(250)
+    if (input === 'key') fireEvent.keyUp(size, { key: 'ArrowUp' })
+    else fireEvent.pointerUp(document.body)
+    await waitFor(async () => expect(await savedSize()).toBe(250))
+    // A key press saves its first step at once, then the final value.
+    expect(chrome.storage.sync.set).toHaveBeenCalledTimes(input === 'key' ? 2 : 1)
+
+    fireEvent.keyDown(size, { key: 'ArrowDown' })
+    fireEvent.change(size, { target: { value: '249' } })
+    await waitFor(async () => expect(await savedSize()).toBe(249))
+  })
+
+  it('releases a percentage field on wheel so scrolling cannot change it', async () => {
+    await saveSettings({ ...DEFAULT_SETTINGS, secondarySubtitleLanguage: 'ja' })
+    render(<PopupApp />)
+    await selectCategory('Subtitles')
+    fireEvent.click(screen.getByRole('button', { name: 'Dual subtitles' }))
+    const size = screen.getByRole('spinbutton', { name: 'Size' })
+    act(() => size.focus())
+    fireEvent.wheel(size, { deltaY: -100 })
+    expect(size).not.toHaveFocus()
+  })
+
   it('keeps focus on the selected control when popup settings update', async () => {
     render(<PopupApp />)
     await getPopupShortcuts()
@@ -1455,6 +1492,8 @@ describe('PopupApp', () => {
     await openCompatibilityDiagnostics()
     expect(await screen.findByText('Netflix player API')).toBeInTheDocument()
     expect(screen.queryByText('Page bridge')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('dialog')).getByText('Unsupported')).toHaveClass('text-muted-foreground')
+    expect(screen.queryByText('Some playback features may be unavailable.')).not.toBeInTheDocument()
   })
 
   it('keeps a disabled animated compatibility control visible while checking', async () => {

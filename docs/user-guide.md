@@ -111,7 +111,7 @@ With a saved language, the switch toggles the second track directly. The popup a
 | Background | 0% | Set the secondary background from transparent to solid black (100%). |
 | Dual subtitle shortcut | `Shift + B`, enabled if available | Toggle the saved language during playback. With no language selected, the shortcut shows a reminder. |
 
-Changes in the popup save immediately. In Options, the pencil on the **Secondary subtitle** row opens all four fields. **Cancel** discards edits. **Save** applies them without requesting access or turning on the feature. The separate shortcut row controls whether the key works. Disabling the shortcut leaves subtitle visibility unchanged.
+Changes in the popup save immediately. While you hold an arrow key or a spinner button, the final value saves on release. In Options, the pencil on the **Secondary subtitle** row opens all four fields. **Cancel** discards edits. **Save** applies them without requesting access or turning on the feature. The separate shortcut row controls whether the key works. Disabling the shortcut leaves subtitle visibility unchanged.
 
 `Shift + V` cycles the primary subtitle background. The secondary background keeps the opacity you chose. When the extension can match lines in the two tracks, it follows the visible primary subtitle. If a primary line spans several secondary lines, the intermediate changes and pauses keep their timing. Unmatched lines use their original times.
 

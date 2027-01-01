@@ -2,6 +2,7 @@ import { CaptionPermissionError, fetchNetflixCaptionText } from './netflix-capti
 import {
   NETFLIX_API_MESSAGE_TYPE,
   isNetflixApiAction,
+  type NetflixApiAction,
   type NetflixApiMessage,
 } from '@/shared/netflix-api'
 import { executeNetflixPageApi } from '@/shared/netflix-page-api-executor'
@@ -21,6 +22,29 @@ registerActionIcon()
 chrome.action?.onClicked.addListener(() => {
   chrome.runtime.openOptionsPage()
 })
+
+// Chrome rejects the whole injection when any argument is undefined. Omit missing
+// trailing arguments and use null for a missing value before later ones.
+const executorArguments = (action: NetflixApiAction, message: Partial<NetflixApiMessage>): Parameters<typeof executeNetflixPageApi> => {
+  const value = message.value ?? null
+  if (action === 'cycleSubtitleTrack') return [action, value, normalizeSubtitleFavorites(message.subtitleFavorites)]
+  if (action === 'cycleAudioTrack') return [action, value, [], normalizeAudioFavorites(message.audioFavorites)]
+  if (action === 'getSecondaryCaptionMetadata' || action === 'getSecondarySubtitleTracks') {
+    const language = normalizeSubtitleFavorites([{ language: message.secondarySubtitleLanguage }])[0]?.language
+    return language === undefined ? [action] : [action, null, [], [], language]
+  }
+  return value === null ? [action] : [action, value]
+}
+
+// Chrome throws invalid injections synchronously. Async turns that into a
+// rejection, so the sender always receives a response.
+const executeInPage = async (tabId: number, action: NetflixApiAction, message: Partial<NetflixApiMessage>) =>
+  chrome.scripting.executeScript({
+    target: { tabId },
+    world: 'MAIN',
+    func: executeNetflixPageApi,
+    args: executorArguments(action, message),
+  })
 
 chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
   if (isPlaybackFocusRestorationRequest(message)) {
@@ -71,19 +95,7 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
     return false
   }
 
-  chrome.scripting
-    .executeScript({
-      target: { tabId },
-      world: 'MAIN',
-      func: executeNetflixPageApi,
-      args: apiMessage.action === 'cycleSubtitleTrack'
-        ? [apiMessage.action, apiMessage.value, normalizeSubtitleFavorites(apiMessage.subtitleFavorites)]
-        : apiMessage.action === 'cycleAudioTrack'
-          ? [apiMessage.action, apiMessage.value, [], normalizeAudioFavorites(apiMessage.audioFavorites)]
-          : apiMessage.action === 'getSecondaryCaptionMetadata' || apiMessage.action === 'getSecondarySubtitleTracks'
-            ? [apiMessage.action, undefined, [], [], normalizeSubtitleFavorites([{ language: apiMessage.secondarySubtitleLanguage }])[0]?.language]
-            : [apiMessage.action, apiMessage.value],
-    })
+  void executeInPage(tabId, apiMessage.action, apiMessage)
     .then(injectionResults => sendResponse({ success: true, result: injectionResults[0]?.result }))
     .catch(error =>
       sendResponse({
