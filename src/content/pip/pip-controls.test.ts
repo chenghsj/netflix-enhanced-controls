@@ -279,6 +279,7 @@ describe('PipControls', () => {
 
     controls.updateSettings({
       seekSeconds: 25,
+      commandFailed: 'Netflix 播放器沒有回應',
       subtitleSizeCycle: [80, 100, 125],
       subtitleBackgroundCycle: [0, 55, 80],
       pip: {
@@ -484,7 +485,7 @@ describe('PipControls', () => {
     await flushPromises()
 
     expect(videoArea.querySelector('[data-pip-control="error"]')).toHaveTextContent(
-      'Seek failed: Netflix rejected seek'
+      'Netflix player did not respond. Reload the tab and retry.'
     )
     expect(timeline).toHaveValue('30')
 

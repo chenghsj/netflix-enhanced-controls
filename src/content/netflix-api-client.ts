@@ -87,7 +87,7 @@ export const sendNetflixApi = async (
 
   // Relative commands can advance twice if the page handled
   // the request but its response arrived late.
-  if (action === 'seek' || action === 'stepFrame' || action === 'cycleSubtitleTrack' || action === 'cycleAudioTrack') return pageResponse
+  if (action === 'seek' || action === 'stepFrame' || action === 'toggleSubtitles' || action === 'cycleSubtitleTrack' || action === 'cycleAudioTrack') return pageResponse
 
   const backgroundResponse = await sendNetflixBackgroundApi(action, value, undefined, undefined, secondarySubtitleLanguage)
   return backgroundResponse.success ? backgroundResponse : pageResponse

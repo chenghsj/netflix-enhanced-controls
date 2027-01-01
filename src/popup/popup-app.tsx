@@ -67,7 +67,7 @@ export function PopupApp() {
     else if (diagnosticsState.status === 'unavailable') statusText = copy.diagnosticsRetrying
     else if (diagnosticsState.status === 'ready') {
       if (!playerReady) statusText = copy.diagnosticsPending
-      else if (!diagnosticsState.diagnostics.pipSupported) statusText = copy.diagnosticsWarning
+      else if (browserCapabilities.supportsSubtitlePreservingPip && !diagnosticsState.diagnostics.pipSupported) statusText = copy.diagnosticsWarning
     }
   }
 

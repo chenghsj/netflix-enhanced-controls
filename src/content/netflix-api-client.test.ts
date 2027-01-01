@@ -25,6 +25,7 @@ describe('Netflix API client', () => {
     ['cycleAudioTrack', -1],
     ['cycleSubtitleTrack', undefined],
     ['cycleSubtitleTrack', -1],
+    ['toggleSubtitles', undefined],
   ] as const)('does not replay a timed-out %s through the background API', async (action, value) => {
     const responsePromise = sendNetflixApi(action, value)
 

@@ -143,6 +143,7 @@ export class AdoptedVideoBinding {
       subtitleSizeCycle: this.settings.subtitleSizeCycle,
       subtitleBackgroundCycle: this.settings.subtitleBackgroundCycle,
       copy: PLAYBACK_COPY[locale].app.pipControls,
+      commandFailed: PLAYBACK_COPY[locale].commandFailed,
     }
   }
 

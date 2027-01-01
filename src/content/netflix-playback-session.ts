@@ -140,6 +140,12 @@ const getCommandFailureLabel = (
   return null
 }
 
+// Failure labels name internal actions. Keep them for bug reports and show the
+// viewer localized text instead.
+export const logCommandFailure = (failureLabel: string): void => {
+  console.warn('Netflix command failed.', failureLabel)
+}
+
 const createNoOpResult = (): PlaybackCommandResult => ({
   response: { success: true },
   failureLabel: null,

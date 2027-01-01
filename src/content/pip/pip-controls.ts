@@ -1,4 +1,4 @@
-import type { PlaybackCommandResult } from '@/content/netflix-playback-session'
+import { logCommandFailure, type PlaybackCommandResult } from '@/content/netflix-playback-session'
 import {
   mediaHintIcons,
   renderHintIcon,
@@ -18,7 +18,7 @@ const IDLE_HIDE_DELAY_MS = 3_000
 
 type PipControlAction = 'playPause' | 'seekBackward' | 'seekForward' | 'mute'
 
-export type PipControlsSettings = PipSubtitleMenuSettings & { seekSeconds: number }
+export type PipControlsSettings = PipSubtitleMenuSettings & { seekSeconds: number; commandFailed: string }
 
 const DEFAULT_CONTROLS_SETTINGS: PipControlsSettings = {
   seekSeconds: 10,
@@ -30,6 +30,7 @@ const DEFAULT_CONTROLS_SETTINGS: PipControlsSettings = {
     subtitleBackground: 'translucent',
   },
   copy: PLAYBACK_COPY.en.app.pipControls,
+  commandFailed: PLAYBACK_COPY.en.commandFailed,
 }
 
 const withSeconds = (template: string, seconds: number): string =>
@@ -609,7 +610,10 @@ export class PipControls {
       seekTo: this.seekTo,
       onScrubStart: this.onScrubStart,
       onReveal: () => this.revealControls(),
-      onError: message => this.showError(message),
+      onError: failureLabel => {
+        logCommandFailure(failureLabel)
+        this.showError(this.settings.commandFailed)
+      },
     })
     this.rewindButton = rewindButton
     this.playbackButton = playbackButton
